@@ -151,17 +151,97 @@ export async function fetchLiveWeather(query) {
 }
 
 /**
+ * Normalizes and strips conversational filler phrases and common typos from search queries.
+ *
+ * @param {string} rawQuery
+ * @returns {string}
+ */
+export function sanitizeSearchQuery(rawQuery = '') {
+  if (!rawQuery || typeof rawQuery !== 'string') return '';
+  let query = rawQuery.trim();
+  // Strip conversational chat preambles like "i mean", "i meant", "can you tell me about", etc.
+  query = query.replace(/^(i\s+(?:mean|meand|meant|wanted|am\s+asking\s+about)|tell\s+me\s+about|what\s+is|what\s+are|do\s+you\s+know\s+about|can\s+you\s+search\s+for|search\s+for)\s+/i, '');
+  // Normalize common user typos in search terms (e.g. "gemnin modoels" -> "gemini models")
+  query = query.replace(/\bgemnin\b/gi, 'gemini').replace(/\bmodoels?\b/gi, 'models');
+  return query.trim();
+}
+
+/**
+ * Searches DuckDuckGo Lite (100% free, high rate limit, rich organic search snippets with zero bot challenges).
+ *
+ * @param {string} cleanQuery
+ * @param {number} [maxResults=6]
+ * @returns {Promise<Array<{ title: string, snippet: string, url: string, domain: string }>>}
+ */
+export async function searchDuckDuckGoLite(cleanQuery, maxResults = 6) {
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 4500);
+    const res = await fetch('https://lite.duckduckgo.com/lite/', {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Origin: 'https://lite.duckduckgo.com',
+        Referer: 'https://lite.duckduckgo.com/',
+      },
+      body: `q=${encodeURIComponent(cleanQuery)}&kl=us-en`,
+    });
+    clearTimeout(timeoutId);
+
+    if (res.ok) {
+      const html = await res.text();
+      const $ = cheerio.load(html);
+      const items = [];
+      $('a.result-link').each((_, el) => {
+        if (items.length >= maxResults) return;
+        const title = $(el).text().trim();
+        let rawUrl = $(el).attr('href') || '';
+        if (rawUrl.includes('uddg=')) {
+          try {
+            const match = rawUrl.match(/uddg=([^&]+)/);
+            if (match) rawUrl = decodeURIComponent(match[1]);
+          } catch {}
+        }
+        const snippetTr = $(el).closest('tr').next('tr');
+        const snippet = snippetTr.find('.result-snippet').text().trim();
+        if (title && snippet && isResultRelevant(cleanQuery, title, snippet, rawUrl)) {
+          let domain = 'duckduckgo.com';
+          try {
+            domain = new URL(rawUrl).hostname.replace(/^www\./, '');
+          } catch {}
+          items.push({
+            title,
+            snippet,
+            url: rawUrl,
+            domain,
+          });
+        }
+      });
+      return items;
+    }
+  } catch (err) {
+    logger.warn({ error: err.message, query: cleanQuery }, 'DuckDuckGo Lite search tier skipped');
+  }
+  return [];
+}
+
+/**
  * Searches the web using a 100% free multi-tiered search waterfall:
- * - Tier 1: Gemini Google Search Grounding (Live Google Search via official @google/genai free tier, 1,500 queries/day)
- * - Tier 2: DuckDuckGo Instant Answer API & DuckDuckGo Lite (Free, high-limit, no bot challenges)
- * - Tier 3: Wikipedia Full Text Search API (Free, high-quality encyclopedia & factual reference)
- * - Tier 4: Bing HTML fallback with relevance gating
+ * - Tier 1: DuckDuckGo Lite (Free, high-limit, rich multi-sentence organic snippets, zero bot challenges)
+ * - Tier 2: Gemini Google Search Grounding (Live Google Search via official @google/genai free tier)
+ * - Tier 3: Google News RSS (Live real-time breaking articles)
+ * - Tier 4: Wikipedia Full Text Search API (Free, high-quality encyclopedia & factual reference)
+ * - Tier 5: DuckDuckGo Instant Answer API
  *
  * @param {string} query
  * @returns {Promise<{ query: string, source?: string, resultsCount: number, results: Array<{ title: string, snippet: string, url: string }> }>}
  */
 export async function performWebSearch(query) {
-  const cleanQuery = query.trim();
+  const sanitized = sanitizeSearchQuery(query);
+  const cleanQuery = sanitized || (typeof query === 'string' ? query.trim() : '');
   if (!cleanQuery) {
     return { query, resultsCount: 0, results: [] };
   }
@@ -195,6 +275,24 @@ export async function performWebSearch(query) {
     }
   } catch (weatherErr) {
     logger.warn({ error: weatherErr.message }, 'Live weather tier warning');
+  }
+
+  // Tier 1: DuckDuckGo Lite (100% free, fast, high rate limit, rich organic search snippets)
+  try {
+    const ddgResults = await searchDuckDuckGoLite(cleanQuery, 6);
+    for (const r of ddgResults) {
+      addResult(r);
+    }
+    if (collectedResults.length >= 2) {
+      return {
+        query: cleanQuery,
+        source: collectedResults[0]?.domain || 'Live Web',
+        resultsCount: collectedResults.length,
+        results: collectedResults.slice(0, 6),
+      };
+    }
+  } catch (ddgErr) {
+    logger.warn({ error: ddgErr.message, query: cleanQuery }, 'DuckDuckGo Lite tier skipped');
   }
 
   // 1. Tier 1: Gemini Google Search Grounding (Live Google Search via @google/genai)

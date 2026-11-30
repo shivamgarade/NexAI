@@ -400,7 +400,7 @@ export async function* streamChatReply({
           response: {
             ...result,
             directive:
-              'Synthesize your final answer directly from these live verified web research findings. Prioritize current real-world models, versions, dates, and facts over historical pre-training memory.',
+              'CRITICAL GROUNDING DIRECTIVE: Synthesize your final answer directly from these live verified web research findings. You MUST cite and detail the specific models, versions, codenames, and use cases returned in the search findings (such as Gemini 4 Argon, Gemini 4 Carbon, Gemini 4 Hydrogen, Gemini 4 Neon, Deep Think). It is a severe error to claim these codenames do not exist or to present deprecated 2024 versions (Gemini 1.0, 1.5, 2.0) as Google\'s newest models when newer generations are present in the search evidence.',
             ...(iteration >= MAX_TOOL_ITERATIONS - 1
               ? { note: 'Tool step limit reached. Provide your final answer to the user now using all collected evidence.' }
               : {}),

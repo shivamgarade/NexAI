@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import PropTypes from 'prop-types';
 import mermaid from 'mermaid';
@@ -18,6 +18,47 @@ import { toast } from '@/store/uiStore';
 import { cn } from '@/lib/utils/cn';
 import styles from './DiagramLightbox.module.scss';
 
+/**
+ * Extracts natural base dimensions from an SVG string using viewBox or width/height attributes.
+ */
+function getSvgBaseDimensions(svgString) {
+  if (!svgString || typeof svgString !== 'string') return null;
+  const vbMatch = svgString.match(/viewBox=["']\s*([-\d.]+)\s+([-\d.]+)\s+([\d.]+)\s+([\d.]+)\s*["']/i);
+  if (vbMatch) {
+    const w = parseFloat(vbMatch[3]);
+    const h = parseFloat(vbMatch[4]);
+    if (w > 0 && h > 0) {
+      return { width: w, height: h };
+    }
+  }
+  const wMatch = svgString.match(/\bwidth=["']([\d.]+)p?x?["']/i);
+  const hMatch = svgString.match(/\bheight=["']([\d.]+)p?x?["']/i);
+  if (wMatch && hMatch) {
+    const w = parseFloat(wMatch[1]);
+    const h = parseFloat(hMatch[1]);
+    if (w > 0 && h > 0) {
+      return { width: w, height: h };
+    }
+  }
+  return null;
+}
+
+/**
+ * Prepares SVG markup for high-DPI resolution-independent rendering.
+ * Strips restrictive inline max-width styles and ensures vector precision attributes.
+ */
+function prepareLightboxSvg(svgString) {
+  if (!svgString || typeof svgString !== 'string') return '';
+  let cleaned = svgString;
+  // Remove hardcoded max-width styles that Mermaid injects (e.g. style="max-width: 600px;")
+  cleaned = cleaned.replace(/style="([^"]*?)max-width:\s*[\d.]+px;?([^"]*?)"/gi, 'style="$1$2"');
+  // Inject vector rendering precision attributes on root <svg> if missing
+  if (!cleaned.includes('shape-rendering=')) {
+    cleaned = cleaned.replace(/<svg\b/i, '<svg shape-rendering="geometricPrecision" text-rendering="geometricPrecision" ');
+  }
+  return cleaned;
+}
+
 export function DiagramLightbox({
   isOpen,
   onClose,
@@ -34,6 +75,24 @@ export function DiagramLightbox({
   const viewportRef = useRef(null);
   const dragStartRef = useRef({ x: 0, y: 0 });
   const panStartRef = useRef({ x: 0, y: 0 });
+
+  const svgToDisplay = renderedSvg || initialSvg || '';
+  const baseDims = useMemo(() => getSvgBaseDimensions(svgToDisplay), [svgToDisplay]);
+  const cleanSvg = useMemo(() => prepareLightboxSvg(svgToDisplay), [svgToDisplay]);
+
+  // Compute layout dimensions scaled by zoom so vectors are re-rasterized at native physical DPI
+  const layoutDims = useMemo(() => {
+    if (!baseDims) return null;
+    const maxW = typeof window !== 'undefined' ? Math.max(320, window.innerWidth * 0.85) : 800;
+    const maxH = typeof window !== 'undefined' ? Math.max(240, window.innerHeight * 0.78) : 600;
+    const fitRatio = Math.min(1, maxW / baseDims.width, maxH / baseDims.height);
+    const baseW = Math.max(280, Math.round(baseDims.width * fitRatio));
+    const baseH = Math.max(180, Math.round(baseDims.height * fitRatio));
+    return {
+      width: Math.round(baseW * zoom),
+      height: Math.round(baseH * zoom),
+    };
+  }, [baseDims, zoom]);
 
   // Sync or compile SVG whenever lightbox opens or content updates
   useEffect(() => {
@@ -315,14 +374,22 @@ export function DiagramLightbox({
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
       >
-        {renderedSvg || initialSvg ? (
+        {cleanSvg ? (
           <div
             className={styles.diagramCanvas}
-            style={{
-              transform: `translate3d(${pan.x}px, ${pan.y}px, 0px) scale(${zoom})`,
-              transformOrigin: 'center center',
-            }}
-            dangerouslySetInnerHTML={{ __html: renderedSvg || initialSvg || '' }}
+            style={
+              layoutDims
+                ? {
+                    transform: `translate(${pan.x}px, ${pan.y}px)`,
+                    width: `${layoutDims.width}px`,
+                    height: `${layoutDims.height}px`,
+                  }
+                : {
+                    transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+                    transformOrigin: 'center center',
+                  }
+            }
+            dangerouslySetInnerHTML={{ __html: cleanSvg }}
           />
         ) : (
           <div className={styles.loadingPlaceholder}>
