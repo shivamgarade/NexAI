@@ -271,24 +271,20 @@ export async function performWebSearch(query) {
         const finalUrl = sourceUrl && isValidUrl(sourceUrl) ? sourceUrl : link;
 
         if (title && finalUrl && isResultRelevant(cleanQuery, title, descText, finalUrl)) {
+          const cleanHeadline = title.replace(/\s+-\s+.*$/, '').replace(/&nbsp;/g, ' ').trim();
+          const cleanSnippet = pubDate
+            ? `Reported ${pubDate} by ${sourceName || 'News Media'}: "${cleanHeadline}". Real-time live report.`
+            : `Published by ${sourceName || 'News Media'}: "${cleanHeadline}".`;
+
           addResult({
-            title: sourceName ? `${title.replace(/\s+-\s+.*$/, '')} (${sourceName})` : title,
-            snippet: descText ? `${title} — ${descText}` : `${title} (${pubDate})`,
+            title: sourceName ? `${cleanHeadline} (${sourceName})` : cleanHeadline,
+            snippet: cleanSnippet,
             url: finalUrl,
             publishedAt: pubDate,
             domain: sourceName || (sourceUrl ? new URL(sourceUrl).hostname : 'news.google.com'),
           });
         }
       });
-
-      if (collectedResults.length >= 3) {
-        return {
-          query: cleanQuery,
-          source: 'Google Live Search',
-          resultsCount: collectedResults.length,
-          results: collectedResults.slice(0, 6),
-        };
-      }
     }
   } catch (rssErr) {
     logger.warn({ error: rssErr.message, query: cleanQuery }, 'Google Live Search tier bypassed, attempting other search tiers');
@@ -324,15 +320,6 @@ export async function performWebSearch(query) {
             domain: 'en.wikipedia.org',
           });
         }
-      }
-
-      if (collectedResults.length >= 2) {
-        return {
-          query: cleanQuery,
-          source: 'Wikipedia & Live Web',
-          resultsCount: collectedResults.length,
-          results: collectedResults.slice(0, 6),
-        };
       }
     }
   } catch (wikiErr) {

@@ -399,6 +399,8 @@ export async function* streamChatReply({
           ...(call.id ? { id: call.id } : {}),
           response: {
             ...result,
+            directive:
+              'Synthesize your final answer directly from these live verified web research findings. Prioritize current real-world models, versions, dates, and facts over historical pre-training memory.',
             ...(iteration >= MAX_TOOL_ITERATIONS - 1
               ? { note: 'Tool step limit reached. Provide your final answer to the user now using all collected evidence.' }
               : {}),
