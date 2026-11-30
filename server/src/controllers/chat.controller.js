@@ -126,10 +126,11 @@ export async function sendMessage(req, res, next) {
     }
 
     // Save incoming user message
+    const userSafeContent = (content && content.trim()) || (Array.isArray(attachments) && attachments.length > 0 ? '[Media attachment]' : ' ');
     await Message.create({
       chatId: chat._id,
       role: 'user',
-      content,
+      content: userSafeContent,
       attachments: Array.isArray(attachments) ? attachments : [],
     });
 
@@ -407,13 +408,13 @@ export async function sendMessage(req, res, next) {
         ? 'I completed the research actions above, but no further details were found.'
         : 'Response completed.');
 
-    // Save assistant message with steps and grounding citations
+    // Save assistant message with steps and grounding citations (guaranteed non-empty string)
     const assistantMessage = await Message.create({
       chatId: chat._id,
       role: 'assistant',
-      content: safeContent,
-      thoughts,
-      tokensUsed,
+      content: safeContent || 'Response completed.',
+      thoughts: thoughts || '',
+      tokensUsed: tokensUsed || 0,
       skillId: activeSkill ? activeSkill._id : null,
       steps: finalizedSteps,
       groundingMetadata: recordedGrounding,

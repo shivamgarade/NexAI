@@ -112,7 +112,7 @@ export default defineConfig({
   },
   server: {
     fs: {
-      allow: ['..', 'D:/dev/projects/NexAI'],
+      allow: ['..', 'D:/dev/projects/NexAI', 'D:/dev/projects/personal-use/NexAI', 'D:/1_projects/Production_ready/NexAI'],
     },
     port: 5173,
     proxy: {
@@ -125,6 +125,6 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
-    setupFiles: path.resolve(__dirname, './src/test/setup.js'),
+    setupFiles: ['./src/test/setup.js'],
   },
 });

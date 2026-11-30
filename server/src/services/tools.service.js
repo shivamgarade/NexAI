@@ -21,7 +21,7 @@ export function isResultRelevant(query, title = '', snippet = '', url = '') {
 
   const textToSearch = `${title} ${snippet} ${url}`.toLowerCase();
 
-  // Known bot-deflection filler domains, VPN ad portals, and crawler traps
+  // Known spam domains, VPN affiliates, Chinese video portals, and bot-deflection filler
   const botDeflectionPatterns = [
     'surfshark',
     'nordvpn',
@@ -37,9 +37,22 @@ export function isResultRelevant(query, title = '', snippet = '', url = '') {
     'cargo tracking',
     'unsupported device models youtube',
     'primetime channel subscription',
+    'jimeng',
+    'jianying',
+    '11ai.cn',
+    'ai-321',
+    'seedance',
+    'douyin',
   ];
 
   if (botDeflectionPatterns.some((pattern) => textToSearch.includes(pattern))) {
+    return false;
+  }
+
+  // If query is in Latin/English characters, reject Chinese/CJK localized spam results
+  const hasCjk = /[\u4e00-\u9fa5\u3040-\u30ff]/.test(title + snippet);
+  const queryHasCjk = /[\u4e00-\u9fa5\u3040-\u30ff]/.test(query);
+  if (hasCjk && !queryHasCjk) {
     return false;
   }
 
@@ -65,6 +78,79 @@ export function isResultRelevant(query, title = '', snippet = '', url = '') {
 }
 
 /**
+ * Resolves live real-time weather using Open-Meteo API (100% free, zero keys required).
+ * Handles city/region lookups with geocoding.
+ *
+ * @param {string} query
+ * @returns {Promise<object|null>}
+ */
+export async function fetchLiveWeather(query) {
+  try {
+    const isWeatherQuery = /\b(weather|temperature|temp|forecast|climate|rain|humidity|wind)\b/i.test(query);
+    if (!isWeatherQuery) return null;
+
+    const cleanLocation = query
+      .replace(/\b(weather|temperature|temp|forecast|climate|current|today|live|conditions|in|at|of|for)\b/gi, ' ')
+      .trim();
+    if (!cleanLocation) return null;
+
+    const words = cleanLocation.split(/\s+/).filter((w) => w.length > 2);
+    const candidates = [cleanLocation, words.slice(0, 2).join(' '), ...words];
+
+    for (const candidate of candidates) {
+      if (!candidate) continue;
+      const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(candidate)}&count=1&language=en&format=json`;
+      const geoRes = await fetch(geoUrl);
+      if (!geoRes.ok) continue;
+      const geoData = await geoRes.json();
+      const loc = geoData.results?.[0];
+      if (!loc) continue;
+
+      const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current_weather=true`;
+      const wRes = await fetch(weatherUrl);
+      if (!wRes.ok) continue;
+      const wData = await wRes.json();
+      const curr = wData.current_weather;
+      if (!curr) continue;
+
+      const wmoMap = {
+        0: 'Clear sky',
+        1: 'Mainly clear',
+        2: 'Partly cloudy',
+        3: 'Overcast',
+        45: 'Foggy',
+        48: 'Depositing rime fog',
+        51: 'Light drizzle',
+        53: 'Moderate drizzle',
+        55: 'Dense drizzle',
+        61: 'Slight rain',
+        63: 'Moderate rain',
+        65: 'Heavy rain',
+        71: 'Slight snowfall',
+        73: 'Moderate snowfall',
+        75: 'Heavy snowfall',
+        80: 'Slight rain showers',
+        81: 'Moderate rain showers',
+        82: 'Violent rain showers',
+        95: 'Thunderstorm',
+      };
+      const condition = wmoMap[curr.weathercode] || 'Clear';
+      const placeName = [loc.name, loc.admin1, loc.country].filter(Boolean).join(', ');
+
+      return {
+        title: `Live Weather Report for ${placeName}`,
+        snippet: `Current temperature in ${placeName} is ${curr.temperature}°C (${Math.round((curr.temperature * 9) / 5 + 32)}°F). Sky condition: ${condition}. Wind speed: ${curr.windspeed} km/h (direction ${curr.winddirection}°). Verified via Open-Meteo Meteorological Service.`,
+        url: `https://open-meteo.com/en/docs?latitude=${loc.latitude}&longitude=${loc.longitude}`,
+        domain: 'open-meteo.com',
+      };
+    }
+  } catch (err) {
+    logger.warn({ error: err.message }, 'Live weather lookup warning');
+  }
+  return null;
+}
+
+/**
  * Searches the web using a 100% free multi-tiered search waterfall:
  * - Tier 1: Gemini Google Search Grounding (Live Google Search via official @google/genai free tier, 1,500 queries/day)
  * - Tier 2: DuckDuckGo Instant Answer API & DuckDuckGo Lite (Free, high-limit, no bot challenges)
@@ -78,6 +164,37 @@ export async function performWebSearch(query) {
   const cleanQuery = query.trim();
   if (!cleanQuery) {
     return { query, resultsCount: 0, results: [] };
+  }
+
+  const collectedResults = [];
+  const seenUrls = new Set();
+
+  function addResult(item) {
+    if (!item?.url || !item?.title) return;
+    const normUrl = item.url.replace(/\/+$/, '').toLowerCase();
+    if (!seenUrls.has(normUrl)) {
+      seenUrls.add(normUrl);
+      collectedResults.push(item);
+    }
+  }
+
+  // Tier 0: Instant Real-Time Meteorological Weather Lookup for weather queries
+  try {
+    const weatherResult = await fetchLiveWeather(cleanQuery);
+    if (weatherResult) {
+      addResult(weatherResult);
+      // If the query was primarily asking for weather, return immediately with verified live data
+      if (/\b(weather|temperature|temp|climate|forecast)\b/i.test(cleanQuery)) {
+        return {
+          query: cleanQuery,
+          source: 'Open-Meteo Meteorological Service',
+          resultsCount: 1,
+          results: [weatherResult],
+        };
+      }
+    }
+  } catch (weatherErr) {
+    logger.warn({ error: weatherErr.message }, 'Live weather tier warning');
   }
 
   // 1. Tier 1: Gemini Google Search Grounding (Live Google Search via @google/genai)
@@ -96,26 +213,27 @@ export async function performWebSearch(query) {
       const candidate = response.candidates?.[0];
       const grounding = candidate?.groundingMetadata;
       const chunks = grounding?.groundingChunks || [];
-      const results = [];
-      const seenUrls = new Set();
 
       for (const chunk of chunks) {
-        if (chunk.web?.uri && !seenUrls.has(chunk.web.uri)) {
-          seenUrls.add(chunk.web.uri);
-          results.push({
-            title: chunk.web.title || cleanQuery,
-            snippet: (chunk.web.title ? `${chunk.web.title}: ` : '') + (response.text?.slice(0, 260) || ''),
-            url: chunk.web.uri,
-          });
+        if (chunk.web?.uri) {
+          const title = chunk.web.title || cleanQuery;
+          const snippet = (chunk.web.title ? `${chunk.web.title}: ` : '') + (response.text?.slice(0, 260) || '');
+          if (isResultRelevant(cleanQuery, title, snippet, chunk.web.uri)) {
+            addResult({
+              title,
+              snippet,
+              url: chunk.web.uri,
+            });
+          }
         }
       }
 
-      if (results.length > 0) {
+      if (collectedResults.length >= 3) {
         return {
           query: cleanQuery,
           source: 'Google Search (Grounding)',
-          resultsCount: results.length,
-          results: results.slice(0, 6),
+          resultsCount: collectedResults.length,
+          results: collectedResults.slice(0, 6),
         };
       }
     }
@@ -140,9 +258,8 @@ export async function performWebSearch(query) {
     if (rssRes.ok) {
       const xml = await rssRes.text();
       const $ = cheerio.load(xml, { xmlMode: true });
-      const googleResults = [];
       $('item').each((_, el) => {
-        if (googleResults.length >= 6) return;
+        if (collectedResults.length >= 6) return;
         const title = $(el).find('title').text().trim();
         const link = $(el).find('link').text().trim();
         const pubDate = $(el).find('pubDate').text().trim();
@@ -151,11 +268,10 @@ export async function performWebSearch(query) {
         const descRaw = $(el).find('description').text();
         const descText = descRaw.replace(/<[^>]+>/g, '').trim();
 
-        // Extract real destination link if available from sourceUrl or use link
         const finalUrl = sourceUrl && isValidUrl(sourceUrl) ? sourceUrl : link;
 
         if (title && finalUrl && isResultRelevant(cleanQuery, title, descText, finalUrl)) {
-          googleResults.push({
+          addResult({
             title: sourceName ? `${title.replace(/\s+-\s+.*$/, '')} (${sourceName})` : title,
             snippet: descText ? `${title} — ${descText}` : `${title} (${pubDate})`,
             url: finalUrl,
@@ -165,12 +281,12 @@ export async function performWebSearch(query) {
         }
       });
 
-      if (googleResults.length > 0) {
+      if (collectedResults.length >= 3) {
         return {
           query: cleanQuery,
           source: 'Google Live Search',
-          resultsCount: googleResults.length,
-          results: googleResults,
+          resultsCount: collectedResults.length,
+          results: collectedResults.slice(0, 6),
         };
       }
     }
@@ -178,109 +294,7 @@ export async function performWebSearch(query) {
     logger.warn({ error: rssErr.message, query: cleanQuery }, 'Google Live Search tier bypassed, attempting other search tiers');
   }
 
-  // 2. Tier 2: DuckDuckGo Instant Answer API & DuckDuckGo Lite (100% Free, no JS challenge)
-  try {
-    const ddgResults = [];
-
-    // 2a. DDG Instant Answer API
-    try {
-      const iaUrl = `https://api.duckduckgo.com/?q=${encodeURIComponent(cleanQuery)}&format=json&no_html=1&skip_disambig=1`;
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 4000);
-      const iaRes = await fetch(iaUrl, { signal: controller.signal });
-      clearTimeout(timeoutId);
-
-      if (iaRes.ok) {
-        const data = await iaRes.json();
-        if (data.AbstractText && data.AbstractURL) {
-          ddgResults.push({
-            title: data.Heading || cleanQuery,
-            snippet: data.AbstractText,
-            url: data.AbstractURL,
-          });
-        }
-        if (Array.isArray(data.RelatedTopics)) {
-          for (const topic of data.RelatedTopics) {
-            if (topic.Text && topic.FirstURL && ddgResults.length < 5) {
-              ddgResults.push({
-                title: topic.Text.split(' - ')[0] || cleanQuery,
-                snippet: topic.Text,
-                url: topic.FirstURL,
-              });
-            }
-          }
-        }
-      }
-    } catch {
-      // Continue to DDG Lite
-    }
-
-    // 2b. DuckDuckGo Lite HTML (lightweight text-only engine, bypasses heavy bot challenges)
-    if (ddgResults.length < 3) {
-      const liteUrl = 'https://lite.duckduckgo.com/lite/';
-      const liteController = new AbortController();
-      const liteTimeout = setTimeout(() => liteController.abort(), 5000);
-
-      const liteRes = await fetch(liteUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-          Accept: 'text/html',
-        },
-        body: `q=${encodeURIComponent(cleanQuery)}`,
-        signal: liteController.signal,
-      });
-      clearTimeout(liteTimeout);
-
-      if (liteRes.ok) {
-        const html = await liteRes.text();
-        const $ = cheerio.load(html);
-
-        $('tr').each((_, row) => {
-          if (ddgResults.length >= 6) return;
-          const link = $(row).find('a.result-link');
-          const snippet = $(row).find('.result-snippet');
-          const href = link.attr('href');
-          const title = link.text().trim();
-          const snipText = snippet.text().trim();
-
-          if (title && href) {
-            let finalUrl = href;
-            if (href.includes('uddg=')) {
-              try {
-                const match = href.match(/uddg=([^&]+)/);
-                if (match && match[1]) {
-                  finalUrl = decodeURIComponent(match[1]);
-                }
-              } catch {}
-            }
-            if (finalUrl.startsWith('http') && isResultRelevant(cleanQuery, title, snipText)) {
-              ddgResults.push({
-                title,
-                snippet: snipText || title,
-                url: finalUrl,
-              });
-            }
-          }
-        });
-      }
-    }
-
-    if (ddgResults.length > 0) {
-      return {
-        query: cleanQuery,
-        source: 'DuckDuckGo',
-        resultsCount: ddgResults.length,
-        results: ddgResults.slice(0, 6),
-      };
-    }
-  } catch (ddgErr) {
-    logger.warn({ error: ddgErr.message, query: cleanQuery }, 'DuckDuckGo free search tier failed, attempting Wikipedia search');
-  }
-
-  // 3. Tier 3: Wikipedia Full Text Search API (Zero quota, high-quality reference data)
+  // 2. Tier 2: Wikipedia Full Text Search API (Zero quota, high-quality reference data)
   try {
     const wikiUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleanQuery)}&format=json&utf8=1&srlimit=6`;
     const controller = new AbortController();
@@ -292,7 +306,6 @@ export async function performWebSearch(query) {
     if (response.ok) {
       const data = await response.json();
       const searchItems = data?.query?.search || [];
-      const results = [];
 
       for (const item of searchItems) {
         const cleanSnippet = (item.snippet || '')
@@ -302,19 +315,23 @@ export async function performWebSearch(query) {
           .replace(/&#039;/g, "'")
           .replace(/&amp;/g, '&');
 
-        results.push({
-          title: item.title,
-          snippet: cleanSnippet || item.title,
-          url: `https://en.wikipedia.org/wiki/${encodeURIComponent(item.title.replace(/ /g, '_'))}`,
-        });
+        const wikiUrlLink = `https://en.wikipedia.org/wiki/${encodeURIComponent(item.title.replace(/ /g, '_'))}`;
+        if (isResultRelevant(cleanQuery, item.title, cleanSnippet, wikiUrlLink)) {
+          addResult({
+            title: item.title,
+            snippet: cleanSnippet || item.title,
+            url: wikiUrlLink,
+            domain: 'en.wikipedia.org',
+          });
+        }
       }
 
-      if (results.length > 0) {
+      if (collectedResults.length >= 2) {
         return {
           query: cleanQuery,
-          source: 'Wikipedia Search',
-          resultsCount: results.length,
-          results: results.slice(0, 6),
+          source: 'Wikipedia & Live Web',
+          resultsCount: collectedResults.length,
+          results: collectedResults.slice(0, 6),
         };
       }
     }
@@ -322,10 +339,47 @@ export async function performWebSearch(query) {
     logger.warn({ error: wikiErr.message, query: cleanQuery }, 'Wikipedia search fallback failed');
   }
 
+  // 3. Tier 3: DuckDuckGo Instant Answer API
+  try {
+    const iaUrl = `https://api.duckduckgo.com/?q=${encodeURIComponent(cleanQuery)}&format=json&no_html=1&skip_disambig=1`;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 3500);
+    const iaRes = await fetch(iaUrl, { signal: controller.signal });
+    clearTimeout(timeoutId);
+
+    if (iaRes.ok) {
+      const data = await iaRes.json();
+      if (data.AbstractText && data.AbstractURL && isResultRelevant(cleanQuery, data.Heading, data.AbstractText, data.AbstractURL)) {
+        addResult({
+          title: data.Heading || cleanQuery,
+          snippet: data.AbstractText,
+          url: data.AbstractURL,
+          domain: 'duckduckgo.com',
+        });
+      }
+      if (Array.isArray(data.RelatedTopics)) {
+        for (const topic of data.RelatedTopics) {
+          if (topic.Text && topic.FirstURL && isResultRelevant(cleanQuery, topic.Text, topic.Text, topic.FirstURL)) {
+            addResult({
+              title: topic.Text.split(' - ')[0] || cleanQuery,
+              snippet: topic.Text,
+              url: topic.FirstURL,
+              domain: 'duckduckgo.com',
+            });
+            if (collectedResults.length >= 6) break;
+          }
+        }
+      }
+    }
+  } catch (iaErr) {
+    logger.warn({ error: iaErr.message }, 'DuckDuckGo Instant Answer tier skipped');
+  }
+
   return {
     query: cleanQuery,
-    resultsCount: 0,
-    results: [],
+    source: collectedResults.length > 0 ? (collectedResults[0].domain || 'Live Web') : 'Web Search',
+    resultsCount: collectedResults.length,
+    results: collectedResults.slice(0, 6),
   };
 }
 

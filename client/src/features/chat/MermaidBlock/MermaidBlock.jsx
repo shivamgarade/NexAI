@@ -61,6 +61,30 @@ function initMermaid(isDark) {
   mermaidInitialized = true;
 }
 
+function sanitizeMermaidChart(rawCode = '') {
+  if (!rawCode || typeof rawCode !== 'string') return '';
+  let cleaned = rawCode.trim();
+
+  // Strip code fences if present (```mermaid ... ```)
+  cleaned = cleaned.replace(/^```(?:mermaid)?\s*/i, '').replace(/\s*```$/, '').trim();
+
+  // Fix unquoted node labels with special characters
+  // 1. In Mermaid, '&' is a reserved junction operator (A & B --> C & D).
+  // Inside node labels like [Simulations & cryptography], it breaks the parser.
+  // Replace unquoted '&' inside node brackets [...] with 'and'
+  cleaned = cleaned.replace(/\[([^\]"]*?)&([^\]"]*?)\]/g, (match, p1, p2) => {
+    return `["${p1.trim()} and ${p2.trim()}"]`;
+  });
+
+  // 2. Ensure unquoted labels containing parentheses, colons, or quotes are quoted
+  // e.g. A[Label (Extra Info)] -> A["Label (Extra Info)"]
+  cleaned = cleaned.replace(/(\b\w+\b)\[([^\]"\n]*?[()&,:/][^\]"\n]*?)\]/g, (match, id, text) => {
+    return `${id}["${text.trim().replace(/"/g, "'")}"]`;
+  });
+
+  return cleaned;
+}
+
 export const MermaidBlock = React.memo(function MermaidBlock({ chart = '', isStreaming = false }) {
   const { isDark } = useTheme();
   const cleanChart = useMemo(() => (chart || '').trim(), [chart]);
@@ -128,12 +152,49 @@ export const MermaidBlock = React.memo(function MermaidBlock({ chart = '', isStr
       renderCountRef.current += 1;
       const renderId = `nexai-mermaid-${Date.now()}-${renderCountRef.current}`;
 
+      let chartToRender = cleanChart;
       try {
         // First validate syntax with parse
-        await mermaid.parse(cleanChart);
+        await mermaid.parse(chartToRender);
+      } catch (directErr) {
+        // If direct parse failed, attempt auto-sanitization (e.g. unquoted & or parentheses)
+        const sanitized = sanitizeMermaidChart(cleanChart);
+        if (sanitized && sanitized !== cleanChart) {
+          try {
+            await mermaid.parse(sanitized);
+            chartToRender = sanitized;
+          } catch {
+            // Keep direct error if sanitization also fails
+            if (isMounted) {
+              const badNode = document.getElementById(renderId);
+              if (badNode) badNode.remove();
+              const dNode = document.getElementById(`d${renderId}`);
+              if (dNode) dNode.remove();
+              if (!isStreaming) {
+                setError(directErr?.message || 'Invalid Mermaid syntax');
+              }
+              setIsLoading(false);
+            }
+            return;
+          }
+        } else {
+          if (isMounted) {
+            const badNode = document.getElementById(renderId);
+            if (badNode) badNode.remove();
+            const dNode = document.getElementById(`d${renderId}`);
+            if (dNode) dNode.remove();
+            if (!isStreaming) {
+              setError(directErr?.message || 'Invalid Mermaid syntax');
+            }
+            setIsLoading(false);
+          }
+          return;
+        }
+      }
 
+      try {
         // Render SVG diagram
-        const { svg } = await mermaid.render(renderId, cleanChart);
+        const { svg } = await mermaid.render(renderId, chartToRender);
 
         if (isMounted) {
           svgCache.set(cacheKey, svg);

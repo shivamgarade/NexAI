@@ -239,17 +239,20 @@
   justify-content: center;
   will-change: transform;
   pointer-events: none; // Allows clicks & drags to pass through to the viewport
-  max-width: 92vw;
-  max-height: 85vh;
+  width: max-content;
+  height: max-content;
+  min-width: 280px;
+  min-height: 180px;
 
   svg {
     display: block;
     max-width: 90vw !important;
     max-height: 82vh !important;
-    width: 100% !important;
+    width: auto !important;
     height: auto !important;
-    min-width: 320px;
+    min-width: 280px;
     filter: drop-shadow(0 8px 32px rgba(0, 0, 0, 0.45));
+    overflow: visible;
   }
 }
 
