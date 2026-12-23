@@ -4,7 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { env } from '../config/env.js';
 import { logger } from '../utils/logger.js';
-import LibraryItem from '../models/LibraryItem.js';
+import { LibraryItem } from '../models/LibraryItem.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
