@@ -43,8 +43,8 @@ export function NexAiLogo({
     >
       <defs>
         <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="var(--color-logo-primary, #2563eb)" />
-          <stop offset="100%" stopColor="var(--color-logo-accent, #60a5fa)" />
+          <stop offset="0%" stopColor="var(--color-logo-primary, #2f7d63)" />
+          <stop offset="100%" stopColor="var(--color-logo-accent, #6bbfa1)" />
         </linearGradient>
       </defs>
 

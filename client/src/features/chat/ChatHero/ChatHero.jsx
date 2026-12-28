@@ -610,7 +610,7 @@ export function ChatHero({ onSendPrompt, initialPrompt, onClearInitialPrompt }) 
         {/* Context-Aware Gemini-inspired Hero Headline */}
         <div className={styles.greetingHeader}>
           <div className={styles.sparkleIcon}>
-            <NexAiLogo size={42} glow className={styles.heroLogoSvg} />
+            <NexAiLogo size={42} className={styles.heroLogoSvg} />
           </div>
           <h1 className={styles.heroHeadline}>{greeting.headline}</h1>
           <p className={styles.heroSubtitle}>{greeting.subtitle}</p>

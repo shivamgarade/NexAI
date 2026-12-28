@@ -1,7 +1,17 @@
 import { create } from 'zustand';
+import { DEFAULT_PALETTE_ID, normalizePaletteId } from '@/constants/palettes';
 
 const initialTheme =
   typeof window !== 'undefined' ? localStorage.getItem('nexai_theme') || 'dark' : 'dark';
+
+const initialPalette =
+  typeof window !== 'undefined'
+    ? normalizePaletteId(localStorage.getItem('nexai_palette') || DEFAULT_PALETTE_ID)
+    : DEFAULT_PALETTE_ID;
+
+if (typeof document !== 'undefined') {
+  document.documentElement.dataset.palette = initialPalette;
+}
 
 const initialSidebarCollapsed =
   typeof window !== 'undefined'
@@ -10,6 +20,7 @@ const initialSidebarCollapsed =
 
 export const useUiStore = create((set, get) => ({
   theme: initialTheme,
+  palette: initialPalette,
   isDrawerOpen: false,
   isSidebarCollapsed: initialSidebarCollapsed,
   toasts: [],
@@ -43,6 +54,15 @@ export const useUiStore = create((set, get) => ({
       document.documentElement.dataset.theme = effectiveTheme;
     }
     set({ theme });
+  },
+
+  setPalette: (palette) => {
+    const normalized = normalizePaletteId(palette);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('nexai_palette', normalized);
+      document.documentElement.dataset.palette = normalized;
+    }
+    set({ palette: normalized });
   },
 
   toggleTheme: () => {

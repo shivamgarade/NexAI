@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none" width="100%" height="100%">
   <defs>
     <linearGradient id="nexai-logo-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="var(--color-logo-primary, var(--color-accent, #2563eb))" />
-      <stop offset="100%" stop-color="var(--color-logo-accent, var(--color-accent-text, #60a5fa))" />
+      <stop offset="0%" stop-color="var(--color-logo-primary, var(--color-accent, #2f7d63))" />
+      <stop offset="100%" stop-color="var(--color-logo-accent, var(--color-accent-text, #6bbfa1))" />
     </linearGradient>
   </defs>
   <path d="M166.8,36.3L158.0,33.7L149.1,32.1L133.5,32.1L119.0,34.7L104.4,40.4L85.7,52.9L44.6,83.1L37.3,91.4L31.1,101.3L28.0,108.0L23.8,124.7L23.3,143.4L23.8,166.8L23.3,203.7L23.8,216.2L23.3,437.8L23.8,439.3L27.4,442.4L30.6,442.4L33.2,441.4L44.6,432.6L47.7,431.0L55.5,424.8L109.6,386.3L116.4,380.0L121.6,371.2L123.6,362.9L123.1,161.1L124.7,156.4L127.3,151.7L129.9,149.1L136.6,145.5L139.2,145.0L147.0,145.5L150.2,146.5L154.3,149.1L210.5,195.4L215.2,198.5L219.9,203.2L224.5,206.3L256.3,232.3L263.0,238.6L265.1,239.6L288.0,258.3L303.6,271.9L308.3,275.0L312.4,279.1L317.1,282.3L343.6,304.1L345.7,305.1L350.4,305.1L353.5,303.6L356.1,298.9L356.1,197.0L354.0,188.7L348.8,177.7L345.7,173.6L339.5,167.3L302.5,138.7L275.0,116.4L270.8,113.8L191.3,49.8L181.4,43.0Z" fill="url(#nexai-logo-gradient)" />

@@ -1,36 +1,37 @@
 [data-theme='light'] {
-  --color-bg-app: var(--gray-50);
-  --color-bg-surface: var(--gray-0);
-  --color-bg-elevated: #fafafa;
-  --color-bg-hover: var(--gray-100);
-  --color-border: var(--gray-200);
-  --color-border-subtle: #eeeeee;
-  --color-text-primary: var(--gray-900);
-  --color-text-secondary: var(--gray-600);
-  --color-text-muted: var(--gray-500);
-  --color-accent: var(--cobalt-600);
-  --color-accent-hover: var(--cobalt-700);
-  --color-accent-contrast: var(--gray-0);
-  --color-accent-secondary: var(--cobalt-700);
-  --color-accent-text: var(--cobalt-600);
-  --color-accent-gradient: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  /* Default Brand Identity: Deep Pine + Warm Beige Stone */
+  --color-bg-app: #f6f6f4;
+  --color-bg-surface: #ffffff;
+  --color-bg-elevated: #f0f1ee;
+  --color-bg-hover: #e7e9e4;
+  --color-border: #e2e4df;
+  --color-border-subtle: #eceee9;
+  --color-text-primary: #161816;
+  --color-text-secondary: #4e5550;
+  --color-text-muted: #6c746f;
+  --color-accent: #2b725b;
+  --color-accent-hover: #235e4a;
+  --color-accent-contrast: #ffffff;
+  --color-accent-secondary: #235e4a;
+  --color-accent-text: #235e4a;
+  --color-accent-gradient: linear-gradient(135deg, #2b725b 0%, #235e4a 100%);
 
   /* NexAI Brand Logo Tokens */
-  --color-logo-primary: var(--cobalt-600);
-  --color-logo-accent: var(--cobalt-500);
-  --color-logo-glow: rgba(37, 99, 235, 0.25);
-  --color-logo-gradient: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+  --color-logo-primary: #2b725b;
+  --color-logo-accent: #3f9176;
+  --color-logo-glow: rgba(43, 114, 91, 0.14);
+  --color-logo-gradient: linear-gradient(135deg, #2b725b 0%, #3f9176 100%);
 
-  --color-success: var(--green-500);
-  --color-warning: var(--amber-500);
-  --color-danger: var(--red-500);
-  --color-info: var(--cobalt-600);
-  --color-focus-ring: rgba(37, 99, 235, 0.24);
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.05);
-  --shadow-md: 0 6px 20px rgb(0 0 0 / 0.08);
-  --shadow-lg: 0 16px 48px rgb(0 0 0 / 0.12);
+  --color-success: #2b725b;
+  --color-warning: #b07d1d;
+  --color-danger: #c43e3e;
+  --color-info: #1b6871;
+  --color-focus-ring: rgba(43, 114, 91, 0.24);
+  --shadow-sm: 0 1px 2px rgb(22 24 22 / 0.05);
+  --shadow-md: 0 6px 20px rgb(22 24 22 / 0.08);
+  --shadow-lg: 0 16px 48px rgb(22 24 22 / 0.12);
 
-  /* Modern Glass Effect Tokens */
+  /* Glass Surface Tokens */
   --glass-bg: rgba(255, 255, 255, 0.88);
-  --glass-border: rgba(0, 0, 0, 0.08);
+  --glass-border: rgba(22, 24, 22, 0.08);
 }
