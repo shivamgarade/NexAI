@@ -344,6 +344,8 @@ export const listItems = asyncHandler(async (req, res) => {
       filter.type = 'link';
     } else if (tab === 'notes_links') {
       filter.type = { $in: ['link', 'note'] };
+    } else if (tab === 'notes_docs') {
+      filter.type = { $in: ['link', 'note', 'document'] };
     } else if (tab === 'documents') {
       filter.type = 'document';
     } else if (tab === 'files') {
@@ -401,6 +403,7 @@ export const listItems = asyncHandler(async (req, res) => {
         all: countAll,
         notes_links: countNotes,
         documents: countDocs,
+        notes_docs: countNotes + countDocs,
         files: countFiles,
         images: countImages,
         interviews: countInterviews,
@@ -597,6 +600,8 @@ export const searchItems = asyncHandler(async (req, res) => {
       typeFilter = 'link';
     } else if (tab === 'notes_links') {
       typeFilter = { $in: ['link', 'note'] };
+    } else if (tab === 'notes_docs') {
+      typeFilter = { $in: ['link', 'note', 'document'] };
     } else if (tab === 'documents') {
       typeFilter = 'document';
     } else if (tab === 'files') {

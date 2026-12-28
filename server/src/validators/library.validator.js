@@ -70,7 +70,18 @@ export const queryLibrarySchema = z.object({
   tag: z.string().optional(),
   type: z.enum(['link', 'note', 'document', 'file', 'interview', 'image']).optional(),
   tab: z
-    .enum(['all', 'notes', 'bookmarks', 'links', 'notes_links', 'documents', 'files', 'images', 'interviews'])
+    .enum([
+      'all',
+      'notes',
+      'bookmarks',
+      'links',
+      'notes_links',
+      'notes_docs',
+      'documents',
+      'files',
+      'images',
+      'interviews',
+    ])
     .optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
@@ -82,6 +93,17 @@ export const searchLibrarySchema = z.object({
   q: z.string().min(1, 'Query parameter "q" is required and cannot be empty'),
   type: z.enum(['link', 'note', 'document', 'file', 'interview', 'image']).optional(),
   tab: z
-    .enum(['all', 'notes', 'bookmarks', 'links', 'notes_links', 'documents', 'files', 'images', 'interviews'])
+    .enum([
+      'all',
+      'notes',
+      'bookmarks',
+      'links',
+      'notes_links',
+      'notes_docs',
+      'documents',
+      'files',
+      'images',
+      'interviews',
+    ])
     .optional(),
 });

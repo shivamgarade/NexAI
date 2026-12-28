@@ -40,6 +40,7 @@ export function GeneratedImageCard({
   onDelete,
   isSaving = false,
   compact = false,
+  square = false,
   className,
 }) {
   const navigate = useNavigate();
@@ -129,8 +130,8 @@ export function GeneratedImageCard({
   return (
     <figure className={cn(styles.card, compact && styles.compact, className)}>
       <div
-        className={styles.mediaFrame}
-        style={{ aspectRatio: aspectCss }}
+        className={cn(styles.mediaFrame, square && styles.squareFrame)}
+        style={square ? undefined : { aspectRatio: aspectCss }}
         onClick={openLightbox}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -192,5 +193,6 @@ GeneratedImageCard.propTypes = {
   onDelete: PropTypes.func,
   isSaving: PropTypes.bool,
   compact: PropTypes.bool,
+  square: PropTypes.bool,
   className: PropTypes.string,
 };

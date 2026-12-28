@@ -33,7 +33,7 @@ describe('libraryStore Zustand Store (Step 8)', () => {
       tags: [],
       activeTag: null,
       activeTab: 'all',
-      counts: { all: 0, notes_links: 0, documents: 0, files: 0, interviews: 0 },
+      counts: { all: 0, notes_links: 0, documents: 0, notes_docs: 0, files: 0, interviews: 0 },
       searchQuery: '',
       isLoading: false,
       isSearching: false,
@@ -168,13 +168,14 @@ describe('libraryStore Zustand Store (Step 8)', () => {
     expect(useLibraryStore.getState().isDocGenModalOpen).toBe(false);
     expect(useLibraryStore.getState().docDraft).toBeNull();
     expect(useLibraryStore.getState().counts.documents).toBe(1);
+    expect(useLibraryStore.getState().counts.notes_docs).toBe(1);
   });
 
   it('deletes library item upon confirmation and decrements counts', async () => {
     const itemToDelete = { _id: 'del-1', title: 'To Delete', type: 'document' };
     useLibraryStore.setState({
       items: [itemToDelete, { _id: 'keep-1', title: 'Keep', type: 'note' }],
-      counts: { all: 2, notes_links: 1, documents: 1, files: 0, interviews: 0 },
+      counts: { all: 2, notes_links: 1, documents: 1, notes_docs: 2, files: 0, interviews: 0 },
       total: 2,
       itemToDelete,
       isConfirmDeleteOpen: true,
@@ -187,6 +188,7 @@ describe('libraryStore Zustand Store (Step 8)', () => {
     expect(useLibraryStore.getState().items).toHaveLength(1);
     expect(useLibraryStore.getState().items[0]._id).toBe('keep-1');
     expect(useLibraryStore.getState().counts.documents).toBe(0);
+    expect(useLibraryStore.getState().counts.notes_docs).toBe(1);
     expect(useLibraryStore.getState().isConfirmDeleteOpen).toBe(false);
     expect(useLibraryStore.getState().itemToDelete).toBeNull();
   });
