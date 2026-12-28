@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, act } from '@testing-library/react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import InterviewPage from './InterviewPage';
@@ -38,7 +38,7 @@ describe('InterviewPage Header Quota Alignment', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/1,491 \/ 1,500/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /1,491 \/ 1,500/ })).toBeInTheDocument();
     expect(screen.queryByText(/0 credits/i)).not.toBeInTheDocument();
   });
 
@@ -65,5 +65,63 @@ describe('InterviewPage Header Quota Alignment', () => {
     );
 
     expect(screen.getByText(/1 credit$/)).toBeInTheDocument();
+  });
+
+  it('keeps sticky header visible on Scorecard view and hides it during Active Arena', () => {
+    useWalletStore.setState({
+      governance: {
+        billingEnforcementMode: 'quota_free',
+        dailyGeminiQuotaLimit: 1500,
+        dailyRequestsRemaining: 1491,
+      },
+      fetchWallet: vi.fn(),
+    });
+
+    useInterviewStore.setState({
+      currentSession: {
+        _id: 'sess-1',
+        role: 'Full-Stack Engineer',
+        difficulty: 'mid',
+        topic: 'React Hooks',
+        status: 'incomplete',
+      },
+      scorecard: {
+        isIncomplete: true,
+        rating: 'Incomplete',
+        overallScore: 0,
+        summary: 'Session concluded early.',
+      },
+    });
+
+    const { rerender } = render(
+      <MemoryRouter>
+        <InterviewPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('Interview Arena')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /1,491 \/ 1,500/ })).toBeInTheDocument();
+
+    act(() => {
+      useInterviewStore.setState({
+        scorecard: null,
+        messages: [
+          {
+            role: 'assistant',
+            content: 'Explain closure scope in JavaScript.',
+            requiresCode: false,
+          },
+        ],
+      });
+    });
+
+    rerender(
+      <MemoryRouter>
+        <InterviewPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByText('Interview Arena')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Open menu/i })).toBeInTheDocument();
   });
 });

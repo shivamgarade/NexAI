@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CreditCard, Mic, Menu, Zap } from 'lucide-react';
+import { Mic, Menu } from 'lucide-react';
+import { CreditBadge } from '@/components/common/CreditBadge';
 import { IconButton } from '@/components/ui/IconButton';
 import {
   InterviewSetup,
@@ -8,7 +9,6 @@ import {
   Scorecard,
 } from '@/features/interview';
 import { useInterviewStore } from '@/store/interviewStore';
-import { useAuthStore } from '@/store/authStore';
 import { useWalletStore } from '@/store/walletStore';
 import { useUiStore } from '@/store/uiStore';
 import { ROUTES } from '@/constants/routes';
@@ -18,20 +18,12 @@ import styles from './InterviewPage.module.scss';
 export default function InterviewPage() {
   const navigate = useNavigate();
   const setDrawerOpen = useUiStore((state) => state.setDrawerOpen);
-  const user = useAuthStore((state) => state.user);
-  const governance = useWalletStore((state) => state.governance);
   const fetchWallet = useWalletStore((state) => state.fetchWallet);
-
-  const creditsRemaining = user?.wallet?.creditsRemaining ?? 0;
-  const isQuotaMode = governance?.billingEnforcementMode !== 'credit_strict';
-  const quotaRemaining = governance?.dailyRequestsRemaining ?? 1500;
-  const quotaLimit = governance?.dailyGeminiQuotaLimit ?? 1500;
 
   const {
     currentSession,
     messages,
     scorecard,
-    archivedLibraryItem,
     isStarting,
     isStreaming,
     isConcluding,
@@ -85,7 +77,7 @@ export default function InterviewPage() {
 
   // Lock outer window scroll only on desktop split-cockpit view so mobile/tablet can scroll naturally
   useEffect(() => {
-    if (!isArenaActive || typeof window === 'undefined') {
+    if (!isArenaActive || typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
       document.body.style.overflow = '';
       return undefined;
     }
@@ -103,13 +95,9 @@ export default function InterviewPage() {
     };
   }, [isArenaActive]);
 
-  const quotaTooltip = isQuotaMode
-    ? `Daily Quota: ${quotaRemaining.toLocaleString()} / ${quotaLimit.toLocaleString()} calls remaining. Click to view usage.`
-    : `Wallet Credits: ${creditsRemaining.toLocaleString()} remaining. Click to recharge.`;
-
   return (
     <div className={cn(styles.pageContainer, isArenaActive && styles.arenaPageContainer)}>
-      {!currentSession && (
+      {!isArenaActive && (
         <header className={styles.stickyHeader}>
           <div className={styles.commandRow}>
             <div className={styles.navLeft}>
@@ -129,36 +117,11 @@ export default function InterviewPage() {
             </div>
 
             <div className={styles.actionsGroup}>
-              <button
-                type="button"
-                className={styles.creditPill}
-                onClick={handleRechargeClick}
-                title={quotaTooltip}
-                aria-label={quotaTooltip}
-              >
-                {isQuotaMode ? (
-                  <>
-                    <Zap size={13} className={styles.quotaIcon} />
-                    <span>
-                      {quotaRemaining.toLocaleString()} / {quotaLimit.toLocaleString()}
-                      <span className={styles.quotaSuffix}> daily</span>
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <CreditCard size={13} />
-                    <span>
-                      {creditsRemaining.toLocaleString()}{' '}
-                      {creditsRemaining === 1 ? 'credit' : 'credits'}
-                    </span>
-                  </>
-                )}
-              </button>
+              <CreditBadge onClick={handleRechargeClick} size="sm" />
             </div>
           </div>
         </header>
       )}
-
 
       {/* Main Content View Switcher */}
       <div className={cn(styles.contentArea, isArenaActive && styles.arenaContentArea)}>
@@ -166,7 +129,6 @@ export default function InterviewPage() {
           <Scorecard
             session={currentSession}
             scorecard={scorecard}
-            archivedLibraryItem={archivedLibraryItem}
             onReset={resetSession}
           />
         ) : currentSession ? (
@@ -179,6 +141,7 @@ export default function InterviewPage() {
             onStopStreaming={stopStreaming}
             onConclude={concludeInterview}
             onReset={resetSession}
+            onOpenMenu={() => setDrawerOpen(true)}
             isListening={isListening}
             setIsListening={setIsListening}
             isSpeaking={isSpeaking}

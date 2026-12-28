@@ -21,9 +21,12 @@ import {
   Sparkles,
   FastForward,
   FileText,
+  Menu,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { IconButton } from '@/components/ui/IconButton';
 import { Badge } from '@/components/ui/Badge';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { InterviewCodeEditor, STARTER_TEMPLATES } from '../InterviewCodeEditor/InterviewCodeEditor';
 import { useWalletStore } from '@/store/walletStore';
 import { toast } from '@/components/ui/Toast';
@@ -107,6 +110,7 @@ export function InterviewArena({
   onStopStreaming,
   onConclude,
   onReset,
+  onOpenMenu,
   isListening = false,
   setIsListening,
   isSpeaking = false,
@@ -472,8 +476,20 @@ export function InterviewArena({
       {/* 1. TOP BAR: Clean, single unified header                      */}
       {/* ------------------------------------------------------------- */}
       <header className={styles.topBar}>
-        {/* Left: Back to setup & Role */}
+        {/* Left: Mobile Menu, Back to setup & Role */}
         <div className={styles.navGroup}>
+          {onOpenMenu && (
+            <div className={styles.mobileMenuBtn}>
+              <IconButton
+                icon={<Menu size={18} />}
+                label="Open menu"
+                size="sm"
+                variant="ghost"
+                onClick={onOpenMenu}
+              />
+            </div>
+          )}
+
           {onReset && (
             <button
               type="button"
@@ -490,7 +506,7 @@ export function InterviewArena({
           <div className={styles.roleIdentity}>
             <span className={styles.roleTitle}>{session?.role || 'Technical Interview'}</span>
             <span className={styles.dotSeparator}>·</span>
-            <Badge variant="accent" size="sm" className={styles.difficultyBadge}>
+            <Badge tone="accent" className={styles.difficultyBadge}>
               {session?.difficulty}
             </Badge>
           </div>
@@ -822,6 +838,7 @@ export function InterviewArena({
                   starterCode={currentStarterCode}
                   suggestedLanguage={latestAssistantMessage?.suggestedLanguage || null}
                   isExecuting={isStreaming}
+                  embedded
                 />
               </div>
             ) : (
@@ -914,54 +931,20 @@ export function InterviewArena({
       {/* ------------------------------------------------------------- */}
       {/* 3. Conclude Confirmation Modal Dialog                         */}
       {/* ------------------------------------------------------------- */}
-      {showConcludeConfirm && (
-        <div
-          className={styles.modalBackdrop}
-          onClick={() => setShowConcludeConfirm(false)}
-          role="presentation"
-        >
-          <div
-            className={styles.confirmModal}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="conclude-modal-title"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className={styles.confirmHeader}>
-              <div className={styles.confirmIconWrap}>
-                <Award size={18} className={styles.confirmAwardIcon} />
-              </div>
-              <h3 id="conclude-modal-title">Conclude Technical Interview?</h3>
-            </div>
-            <p className={styles.confirmBody}>
-              Are you ready to submit your interview session for comprehensive AI competency
-              evaluation? A full scorecard and performance report will be generated.
-            </p>
-            <div className={styles.confirmActions}>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setShowConcludeConfirm(false)}
-                disabled={isConcluding}
-              >
-                Continue Interview
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => {
-                  setShowConcludeConfirm(false);
-                  onConclude();
-                }}
-                loading={isConcluding}
-                leftIcon={<Award size={14} />}
-              >
-                Conclude & Grade
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={showConcludeConfirm}
+        title="Conclude Technical Interview?"
+        description="Are you ready to submit your interview session for comprehensive AI competency evaluation? A full scorecard and performance report will be generated."
+        confirmLabel="Conclude & Grade"
+        cancelLabel="Continue Interview"
+        tone="primary"
+        loading={isConcluding}
+        onConfirm={() => {
+          setShowConcludeConfirm(false);
+          onConclude();
+        }}
+        onCancel={() => setShowConcludeConfirm(false)}
+      />
     </div>
   );
 }
@@ -990,6 +973,7 @@ InterviewArena.propTypes = {
   onStopStreaming: PropTypes.func,
   onConclude: PropTypes.func.isRequired,
   onReset: PropTypes.func,
+  onOpenMenu: PropTypes.func,
   isListening: PropTypes.bool,
   setIsListening: PropTypes.func,
   isSpeaking: PropTypes.bool,

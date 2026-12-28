@@ -301,13 +301,12 @@ export function InterviewSetup({
                           <span className={styles.sessionRole}>{sess.role}</span>
                           {isCompleted && score !== undefined ? (
                             <Badge
-                              variant={score >= 80 ? 'success' : score >= 60 ? 'warning' : 'danger'}
-                              size="sm"
+                              tone={score >= 80 ? 'success' : score >= 60 ? 'warning' : 'danger'}
                             >
                               {score}/100
                             </Badge>
                           ) : (
-                            <Badge variant="accent" size="sm">
+                            <Badge tone="accent">
                               In Progress
                             </Badge>
                           )}
