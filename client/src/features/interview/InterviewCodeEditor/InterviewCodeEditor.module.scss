@@ -6,9 +6,9 @@
   width: 100%;
   height: 100%;
   min-height: 380px;
-  background-color: #0c0c0e;
+  background-color: var(--color-bg-app);
   border-radius: var(--radius-md, 8px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--color-border);
   overflow: hidden;
   position: relative;
 }
@@ -19,8 +19,8 @@
   justify-content: space-between;
   height: 38px;
   padding: 0 var(--space-3);
-  background-color: #121215;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background-color: var(--color-bg-elevated);
+  border-bottom: 1px solid var(--color-border);
   flex-shrink: 0;
   user-select: none;
 }
@@ -35,29 +35,29 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  background-color: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-sm, 4px);
   padding: 2px 8px;
 }
 
 .langIcon {
-  color: var(--color-accent, #6366f1);
+  color: var(--color-accent-text);
   flex-shrink: 0;
 }
 
 .langSelect {
   background: transparent;
   border: none;
-  color: #e4e4e7;
+  color: var(--color-text-primary);
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
   outline: none;
 
   option {
-    background-color: #18181b;
-    color: #e4e4e7;
+    background-color: var(--color-bg-elevated);
+    color: var(--color-text-primary);
   }
 }
 
@@ -75,27 +75,28 @@
   border-radius: var(--radius-sm, 4px);
   font-size: 11.5px;
   font-weight: 500;
-  color: #a1a1aa;
-  background-color: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  color: var(--color-text-secondary);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
   cursor: pointer;
   transition: all var(--duration-fast, 120ms);
 
   &:hover {
-    color: #ffffff;
-    background-color: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.12);
+    color: var(--color-text-primary);
+    background-color: var(--color-bg-hover);
+    border-color: var(--color-border);
   }
 
   &.runBtn {
-    background-color: rgba(99, 102, 241, 0.15);
-    border-color: rgba(99, 102, 241, 0.35);
-    color: #a5b4fc;
+    background-color: color-mix(in srgb, var(--color-accent) 14%, transparent);
+    border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
+    color: var(--color-accent-text);
     font-weight: 600;
 
     &:hover {
-      background-color: rgba(99, 102, 241, 0.25);
-      color: #ffffff;
+      background-color: var(--color-accent);
+      border-color: var(--color-accent);
+      color: var(--color-accent-contrast);
     }
 
     &:disabled {
@@ -106,7 +107,7 @@
 }
 
 .successIcon {
-  color: #34d399;
+  color: var(--color-success);
 }
 
 /* Editor Canvas: Gutter + Textarea */
@@ -115,15 +116,15 @@
   flex: 1 1 auto;
   position: relative;
   overflow: hidden;
-  background-color: #0c0c0e;
+  background-color: var(--color-bg-app);
 }
 
 .gutter {
   width: 44px;
-  background-color: #0c0c0e;
-  border-right: 1px solid rgba(255, 255, 255, 0.05);
-  color: #52525b;
-  font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+  background-color: var(--color-bg-app);
+  border-right: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
   font-size: 12.5px;
   line-height: 22px;
   padding: 12px 6px 12px 0;
@@ -147,8 +148,8 @@
   border: none;
   outline: none;
   resize: none;
-  color: #f4f4f5;
-  font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+  color: var(--color-text-primary);
+  font-family: var(--font-mono);
   font-size: 13px;
   line-height: 22px;
   tab-size: 2;
@@ -157,7 +158,7 @@
   @include custom-scrollbar;
 
   &::placeholder {
-    color: #52525b;
+    color: var(--color-text-muted);
   }
 }
 
@@ -165,8 +166,8 @@
 .consoleDrawer {
   display: flex;
   flex-direction: column;
-  background-color: #111114;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: var(--color-bg-surface);
+  border-top: 1px solid var(--color-border);
   max-height: 180px;
   flex-shrink: 0;
 }
@@ -177,7 +178,7 @@
   justify-content: space-between;
   height: 32px;
   padding: 0 var(--space-3);
-  background-color: #141418;
+  background-color: var(--color-bg-elevated);
   cursor: pointer;
   user-select: none;
 }
@@ -188,36 +189,36 @@
   gap: 6px;
   font-size: 11.5px;
   font-weight: 600;
-  color: #a1a1aa;
+  color: var(--color-text-secondary);
 }
 
 .statusSuccessPill {
   font-size: 10px;
   padding: 1px 6px;
   border-radius: var(--radius-full);
-  background: rgba(16, 185, 129, 0.15);
-  color: #10b981;
+  background: color-mix(in srgb, var(--color-success) 15%, transparent);
+  color: var(--color-success);
 }
 
 .statusErrorPill {
   font-size: 10px;
   padding: 1px 6px;
   border-radius: var(--radius-full);
-  background: rgba(239, 68, 68, 0.15);
-  color: #ef4444;
+  background: color-mix(in srgb, var(--color-danger) 15%, transparent);
+  color: var(--color-danger);
 }
 
 .toggleConsoleBtn {
   background: none;
   border: none;
-  color: #71717a;
+  color: var(--color-text-muted);
   cursor: pointer;
 }
 
 .consoleBody {
   padding: var(--space-2) var(--space-3);
   overflow-y: auto;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.5;
   @include custom-scrollbar;
@@ -227,7 +228,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #a5b4fc;
+  color: var(--color-accent-text);
 }
 
 .spinIcon {
@@ -242,21 +243,21 @@
 .metricsRow {
   display: flex;
   gap: var(--space-4);
-  color: #71717a;
+  color: var(--color-text-muted);
   font-size: 11px;
   margin-bottom: 6px;
 
   strong {
-    color: #e4e4e7;
+    color: var(--color-text-primary);
   }
 }
 
 .errorBox {
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.25);
+  background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 28%, transparent);
   border-radius: var(--radius-sm);
   padding: 6px 10px;
-  color: #f87171;
+  color: var(--color-danger);
   margin-bottom: 6px;
 }
 
@@ -272,20 +273,20 @@
   gap: 8px;
   padding: 3px 8px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--color-bg-elevated);
   font-size: 11.5px;
 
   &.casePassed {
     .caseBadge {
-      color: #34d399;
-      background: rgba(52, 211, 153, 0.12);
+      color: var(--color-success);
+      background: color-mix(in srgb, var(--color-success) 14%, transparent);
     }
   }
 
   &.caseFailed {
     .caseBadge {
-      color: #f87171;
-      background: rgba(248, 113, 113, 0.12);
+      color: var(--color-danger);
+      background: color-mix(in srgb, var(--color-danger) 14%, transparent);
     }
   }
 }
@@ -298,16 +299,16 @@
 }
 
 .caseName {
-  color: #a1a1aa;
+  color: var(--color-text-secondary);
 }
 
 .caseOutput {
-  color: #71717a;
+  color: var(--color-text-muted);
   margin-left: auto;
 }
 
 .emptyConsoleNotice {
-  color: #52525b;
+  color: var(--color-text-muted);
   margin: 0;
   font-style: italic;
 }

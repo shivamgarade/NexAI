@@ -16,8 +16,8 @@ describe('NexAiLogo Component', () => {
     const { container } = render(<NexAiLogo size={24} />);
     const stops = container.querySelectorAll('stop');
     expect(stops.length).toBe(2);
-    expect(stops[0]).toHaveAttribute('stop-color', 'var(--color-logo-primary, #10e7b2)');
-    expect(stops[1]).toHaveAttribute('stop-color', 'var(--color-logo-accent, #00f0ff)');
+    expect(stops[0]).toHaveAttribute('stop-color', 'var(--color-logo-primary, #2563eb)');
+    expect(stops[1]).toHaveAttribute('stop-color', 'var(--color-logo-accent, #60a5fa)');
   });
 
   it('supports solid custom color override', () => {

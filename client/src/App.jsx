@@ -75,22 +75,57 @@ export default function App() {
     }
 
     // 7. Custom Colors (Background, Foreground, Accent)
+    // Only override theme SCSS tokens when the user has explicitly selected a custom color.
+    // Ignore stale legacy defaults (such as '#A2FF00') so theme tokens remain authoritative.
+    const rootStyle = document.documentElement.style;
     const colors = settings.customColors || {};
     const isDark = effectiveTheme === 'dark';
-    if (isDark) {
-      const bg = colors.darkBg || '#070708';
-      const fg = colors.darkFg || '#FFFFFF';
-      const accent = colors.darkAccent || '#A2FF00';
-      document.documentElement.style.setProperty('--color-bg-app', bg);
-      document.documentElement.style.setProperty('--color-text-primary', fg);
-      document.documentElement.style.setProperty('--color-accent', accent);
+    const rawBg = isDark ? colors.darkBg : colors.lightBg;
+    const rawFg = isDark ? colors.darkFg : colors.lightFg;
+    const rawAccent = isDark ? colors.darkAccent : colors.lightAccent;
+    const isLegacyAccent =
+      typeof rawAccent === 'string' && rawAccent.trim().toUpperCase() === '#A2FF00';
+    const accent = !isLegacyAccent && rawAccent ? rawAccent : null;
+
+    if (rawBg) {
+      rootStyle.setProperty('--color-bg-app', rawBg);
     } else {
-      const bg = colors.lightBg || '#F9F9F9';
-      const fg = colors.lightFg || '#101010';
-      const accent = colors.lightAccent || '#007ACC';
-      document.documentElement.style.setProperty('--color-bg-app', bg);
-      document.documentElement.style.setProperty('--color-text-primary', fg);
-      document.documentElement.style.setProperty('--color-accent', accent);
+      rootStyle.removeProperty('--color-bg-app');
+    }
+
+    if (rawFg) {
+      rootStyle.setProperty('--color-text-primary', rawFg);
+    } else {
+      rootStyle.removeProperty('--color-text-primary');
+    }
+
+    const accentTokens = [
+      '--color-accent',
+      '--color-accent-hover',
+      '--color-accent-secondary',
+      '--color-accent-text',
+      '--color-accent-gradient',
+      '--color-focus-ring',
+      '--color-logo-primary',
+      '--color-logo-accent',
+      '--color-logo-glow',
+      '--color-logo-gradient',
+    ];
+
+    if (accent) {
+      const hover = `color-mix(in srgb, ${accent} 85%, black)`;
+      rootStyle.setProperty('--color-accent', accent);
+      rootStyle.setProperty('--color-accent-hover', hover);
+      rootStyle.setProperty('--color-accent-secondary', hover);
+      rootStyle.setProperty('--color-accent-text', isDark ? `color-mix(in srgb, ${accent} 70%, white)` : accent);
+      rootStyle.setProperty('--color-accent-gradient', `linear-gradient(135deg, ${accent} 0%, ${hover} 100%)`);
+      rootStyle.setProperty('--color-focus-ring', `color-mix(in srgb, ${accent} 32%, transparent)`);
+      rootStyle.setProperty('--color-logo-primary', accent);
+      rootStyle.setProperty('--color-logo-accent', isDark ? `color-mix(in srgb, ${accent} 70%, white)` : accent);
+      rootStyle.setProperty('--color-logo-glow', `color-mix(in srgb, ${accent} 30%, transparent)`);
+      rootStyle.setProperty('--color-logo-gradient', `linear-gradient(135deg, ${accent} 0%, ${hover} 100%)`);
+    } else {
+      accentTokens.forEach((token) => rootStyle.removeProperty(token));
     }
   }, [user?.settings]);
 
