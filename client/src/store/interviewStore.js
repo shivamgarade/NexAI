@@ -2,13 +2,14 @@ import { create } from 'zustand';
 import { interviewApi } from '@/lib/api/interview.api.js';
 import { streamInterviewResponse, streamInterviewBuddy, sanitizeErrorMessage } from '@/lib/sse.js';
 import { cancelSpeech as cancelClientSpeech } from '@/lib/utils/speechSynthesis.js';
+import { stripInterviewMeta } from '@/lib/utils/interviewMeta.js';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from '@/components/ui/Toast';
 
-// Helper: sanitize markdown artifacts so TTS sounds natural and clear
+// Helper: sanitize markdown and metadata artifacts so TTS sounds natural and clear
 function sanitizeForSpeech(raw) {
   if (!raw) return '';
-  return raw
+  return stripInterviewMeta(raw)
     .replace(/```[\s\S]*?```/g, ' Code snippet omitted. ') // Don't speak raw code blocks
     .replace(/`([^`]+)`/g, '$1') // Strip inline backticks
     .replace(/#{1,6}\s+/g, '') // Strip markdown heading markers
@@ -323,8 +324,25 @@ export const useInterviewStore = create((set, get) => ({
             const msgs = [...state.messages];
             const lastMsg = msgs[msgs.length - 1];
             if (lastMsg && lastMsg.role === 'assistant') {
+              const serverMsg = doneData?.message;
+              const cleanedContent = stripInterviewMeta(
+                typeof serverMsg?.content === 'string' && serverMsg.content
+                  ? serverMsg.content
+                  : lastMsg.content,
+              );
               msgs[msgs.length - 1] = {
                 ...lastMsg,
+                content: cleanedContent,
+                ...(typeof serverMsg?.requiresCode === 'boolean'
+                  ? { requiresCode: serverMsg.requiresCode }
+                  : {}),
+                ...(serverMsg?.suggestedLanguage !== undefined
+                  ? { suggestedLanguage: serverMsg.suggestedLanguage }
+                  : {}),
+                ...(serverMsg?.starterCode !== undefined
+                  ? { starterCode: serverMsg.starterCode }
+                  : {}),
+                ...(serverMsg?.timestamp ? { timestamp: serverMsg.timestamp } : {}),
                 tokensUsed: doneData.tokensUsed || lastMsg.tokensUsed,
                 isStreaming: false,
               };

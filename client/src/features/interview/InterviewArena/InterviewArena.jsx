@@ -33,6 +33,12 @@ import { Card } from '@/components/ui/Card';
 import { InterviewCodeEditor, STARTER_TEMPLATES } from '../InterviewCodeEditor/InterviewCodeEditor';
 import { toast } from '@/components/ui/Toast';
 import { MarkdownRenderer } from '@/features/chat/MarkdownRenderer/MarkdownRenderer';
+import {
+  stripInterviewMeta,
+  normalizeLanguage,
+  inferRequiresCode,
+  isUntouchedStarter,
+} from '@/lib/utils/interviewMeta';
 import { cn } from '@/lib/utils/cn';
 import styles from './InterviewArena.module.scss';
 
@@ -44,15 +50,16 @@ const BENCHMARK_QUESTIONS_TOTAL = 5;
  * - Core Question (the prominent final question/prompt)
  */
 function parseInterviewerContent(rawText, defaultTopic) {
-  if (!rawText) return { scenario: '', question: '', topicTag: defaultTopic };
+  const cleaned = stripInterviewMeta(rawText);
+  if (!cleaned) return { scenario: '', question: '', topicTag: defaultTopic };
 
-  const paragraphs = rawText
+  const paragraphs = cleaned
     .split(/\n\s*\n/)
     .map((p) => p.trim())
     .filter(Boolean);
 
   if (paragraphs.length <= 1) {
-    const sentences = rawText.split(/(?<=[.?!])\s+/);
+    const sentences = cleaned.split(/(?<=[.?!])\s+/);
     if (sentences.length > 2) {
       const qSentences = [];
       const sSentences = [];
@@ -75,14 +82,14 @@ function parseInterviewerContent(rawText, defaultTopic) {
       return {
         topicTag: defaultTopic,
         scenario: sSentences.join(' '),
-        question: qSentences.join(' ') || rawText,
+        question: qSentences.join(' ') || cleaned,
       };
     }
 
     return {
       topicTag: defaultTopic,
       scenario: '',
-      question: rawText,
+      question: cleaned,
     };
   }
 
@@ -116,9 +123,10 @@ export function InterviewArena({
   onToggleTts,
   onSpeakText,
 }) {
-  const [activeWorkspaceTab, setActiveWorkspaceTab] = useState('code'); // 'code' | 'notes'
+  const [activeWorkspaceTab, setActiveWorkspaceTab] = useState('notes'); // 'code' | 'notes'
+  const [manualCodeOpen, setManualCodeOpen] = useState(false);
   const [codeLanguage, setCodeLanguage] = useState('javascript');
-  const [codeContent, setCodeContent] = useState(STARTER_TEMPLATES.javascript);
+  const [codeContent, setCodeContent] = useState('');
   const [responseText, setResponseText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -132,6 +140,7 @@ export function InterviewArena({
   const textareaRef = useRef(null);
   const menuRef = useRef(null);
   const typingTimerRef = useRef(null);
+  const lastQuestionKeyRef = useRef(null);
 
   // Timer effect
   useEffect(() => {
@@ -258,15 +267,121 @@ export function InterviewArena({
     }
   };
 
+  const assistantMessages = useMemo(
+    () => messages.filter((m) => m.role === 'assistant'),
+    [messages],
+  );
+
+  const questionNumber = Math.min(
+    BENCHMARK_QUESTIONS_TOTAL,
+    Math.max(1, session?.currentQuestionNumber || assistantMessages.length),
+  );
+  const progressPercent = Math.min(
+    100,
+    Math.round((questionNumber / BENCHMARK_QUESTIONS_TOTAL) * 100),
+  );
+
+  const latestAssistantMessage = assistantMessages[assistantMessages.length - 1] || null;
+  const questionRequiresCode = useMemo(
+    () => (latestAssistantMessage ? inferRequiresCode(latestAssistantMessage) : false),
+    [latestAssistantMessage],
+  );
+  const currentSuggestedLang = useMemo(
+    () => normalizeLanguage(latestAssistantMessage?.suggestedLanguage) || 'javascript',
+    [latestAssistantMessage?.suggestedLanguage],
+  );
+  const currentStarterCode = useMemo(() => {
+    const raw = latestAssistantMessage?.starterCode;
+    return typeof raw === 'string' && raw.trim() ? raw : null;
+  }, [latestAssistantMessage?.starterCode]);
+
+  const activeStarterTemplate = useMemo(() => {
+    if (
+      currentStarterCode &&
+      (!latestAssistantMessage?.suggestedLanguage || codeLanguage === currentSuggestedLang)
+    ) {
+      return currentStarterCode;
+    }
+    return STARTER_TEMPLATES[codeLanguage] || STARTER_TEMPLATES.javascript;
+  }, [
+    currentStarterCode,
+    latestAssistantMessage?.suggestedLanguage,
+    codeLanguage,
+    currentSuggestedLang,
+  ]);
+
+  const baselineTemplates = useMemo(
+    () => [
+      activeStarterTemplate,
+      currentStarterCode,
+      STARTER_TEMPLATES[codeLanguage],
+      ...Object.values(STARTER_TEMPLATES),
+    ],
+    [activeStarterTemplate, currentStarterCode, codeLanguage],
+  );
+
+  const hasSubstantiveCode = !isUntouchedStarter(codeContent, baselineTemplates);
+  const hasSubstantiveText = Boolean(responseText && responseText.trim());
+  const canSubmit = hasSubstantiveText || hasSubstantiveCode;
+  const showCodeEditor = questionRequiresCode || manualCodeOpen;
+
+  // Sync workspace mode and question-tailored starter template when a new finalized question arrives
+  useEffect(() => {
+    if (!latestAssistantMessage || latestAssistantMessage.isStreaming || isStreaming) {
+      return;
+    }
+
+    const qKey = [
+      session?._id || 'session',
+      assistantMessages.length,
+      latestAssistantMessage.requiresCode ?? 'auto',
+      currentSuggestedLang,
+      currentStarterCode ? currentStarterCode.slice(0, 48) : '',
+    ].join('|');
+
+    if (lastQuestionKeyRef.current === qKey) {
+      return;
+    }
+    lastQuestionKeyRef.current = qKey;
+
+    setManualCodeOpen(false);
+
+    if (questionRequiresCode) {
+      const nextLang = currentSuggestedLang;
+      const nextTemplate =
+        currentStarterCode || STARTER_TEMPLATES[nextLang] || STARTER_TEMPLATES.javascript;
+      setCodeLanguage(nextLang);
+      setCodeContent(nextTemplate);
+      setActiveWorkspaceTab('code');
+    } else {
+      setCodeContent('');
+      setActiveWorkspaceTab('notes');
+    }
+  }, [
+    session?._id,
+    assistantMessages.length,
+    latestAssistantMessage,
+    isStreaming,
+    questionRequiresCode,
+    currentSuggestedLang,
+    currentStarterCode,
+  ]);
+
+  const handleOpenManualCode = () => {
+    setManualCodeOpen(true);
+    setActiveWorkspaceTab('code');
+    if (!codeContent.trim()) {
+      const fallbackTemplate =
+        currentStarterCode || STARTER_TEMPLATES[codeLanguage] || STARTER_TEMPLATES.javascript;
+      setCodeContent(fallbackTemplate);
+    }
+  };
+
   // Submit response
   const handleSubmit = (e) => {
     e?.preventDefault?.();
 
-    const hasCode = codeContent && codeContent.trim() && codeContent !== STARTER_TEMPLATES[codeLanguage];
-    const hasText = responseText && responseText.trim();
-
-    if (!hasText && !hasCode) return;
-    if (isStreaming) return;
+    if (!canSubmit || isStreaming) return;
 
     if (isListening && recognitionRef.current) {
       try {
@@ -279,7 +394,7 @@ export function InterviewArena({
 
     onSendResponse({
       content: responseText,
-      codeSolution: hasCode ? codeContent : '',
+      codeSolution: hasSubstantiveCode ? codeContent : '',
       language: codeLanguage,
     });
 
@@ -308,7 +423,7 @@ export function InterviewArena({
         (m) =>
           `[${m.role === 'assistant' ? 'EXAMINER' : 'CANDIDATE'} - ${new Date(
             m.timestamp || Date.now(),
-          ).toLocaleTimeString()}]\n${m.content}\n`,
+          ).toLocaleTimeString()}]\n${stripInterviewMeta(m.content)}\n`,
       )
       .join('\n---\n\n');
 
@@ -322,22 +437,6 @@ export function InterviewArena({
     }
   };
 
-  const assistantMessages = useMemo(
-    () => messages.filter((m) => m.role === 'assistant'),
-    [messages],
-  );
-
-  const questionNumber = Math.min(
-    BENCHMARK_QUESTIONS_TOTAL,
-    Math.max(1, session?.currentQuestionNumber || assistantMessages.length),
-  );
-  const progressPercent = Math.min(
-    100,
-    Math.round((questionNumber / BENCHMARK_QUESTIONS_TOTAL) * 100),
-  );
-
-  const latestAssistantMessage = assistantMessages[assistantMessages.length - 1] || null;
-
   // Decompose previous completed turns for collapsible history
   const earlierTurns = useMemo(() => {
     if (messages.length <= 1) return [];
@@ -347,7 +446,7 @@ export function InterviewArena({
     messages.slice(0, -1).forEach((msg) => {
       if (msg.role === 'assistant') {
         if (currentPair) pairs.push(currentPair);
-        currentPair = { question: msg.content, answer: null, timestamp: msg.timestamp };
+        currentPair = { question: stripInterviewMeta(msg.content), answer: null, timestamp: msg.timestamp };
       } else if (msg.role === 'user' && currentPair) {
         currentPair.answer = msg.content;
         pairs.push(currentPair);
@@ -656,23 +755,25 @@ export function InterviewArena({
           {/* Workspace Tabs Header */}
           <div className={styles.workspaceTabBar}>
             <div className={styles.tabGroup}>
-              <button
-                type="button"
-                className={cn(
-                  styles.tabButton,
-                  activeWorkspaceTab === 'code' && styles.activeTab,
-                )}
-                onClick={() => setActiveWorkspaceTab('code')}
-              >
-                <Code2 size={13} />
-                <span>Code Solution</span>
-              </button>
+              {showCodeEditor && (
+                <button
+                  type="button"
+                  className={cn(
+                    styles.tabButton,
+                    activeWorkspaceTab === 'code' && styles.activeTab,
+                  )}
+                  onClick={() => setActiveWorkspaceTab('code')}
+                >
+                  <Code2 size={13} />
+                  <span>Code Solution</span>
+                </button>
+              )}
 
               <button
                 type="button"
                 className={cn(
                   styles.tabButton,
-                  activeWorkspaceTab === 'notes' && styles.activeTab,
+                  (!showCodeEditor || activeWorkspaceTab === 'notes') && styles.activeTab,
                 )}
                 onClick={() => setActiveWorkspaceTab('notes')}
               >
@@ -682,15 +783,27 @@ export function InterviewArena({
             </div>
 
             <div className={styles.workspaceStatusBadge}>
+              {!showCodeEditor && (
+                <button
+                  type="button"
+                  className={styles.addSnippetLink}
+                  onClick={handleOpenManualCode}
+                >
+                  <Code2 size={12} />
+                  <span>Add code snippet</span>
+                </button>
+              )}
               {isAiSpeaking && <span className={styles.aiTurnBadge}>AI Turn</span>}
               {isCandidateActive && <span className={styles.candidateTurnBadge}>Your Turn</span>}
-              {!isAiSpeaking && !isCandidateActive && <span className={styles.idleTurnBadge}>Ready to Code</span>}
+              {!isAiSpeaking && !isCandidateActive && showCodeEditor && (
+                <span className={styles.idleTurnBadge}>Ready to Code</span>
+              )}
             </div>
           </div>
 
           {/* Workspace Canvas */}
           <div className={styles.workspaceCanvas}>
-            {activeWorkspaceTab === 'code' ? (
+            {showCodeEditor && activeWorkspaceTab === 'code' ? (
               <div className={styles.editorWrap}>
                 <InterviewCodeEditor
                   code={codeContent}
@@ -699,12 +812,9 @@ export function InterviewArena({
                     handleCandidateActivity();
                   }}
                   language={codeLanguage}
-                  onLanguageChange={(lang) => {
-                    setCodeLanguage(lang);
-                    if (!codeContent.trim() || codeContent === STARTER_TEMPLATES[codeLanguage]) {
-                      setCodeContent(STARTER_TEMPLATES[lang] || STARTER_TEMPLATES.javascript);
-                    }
-                  }}
+                  onLanguageChange={setCodeLanguage}
+                  starterCode={currentStarterCode}
+                  suggestedLanguage={latestAssistantMessage?.suggestedLanguage || null}
                   isExecuting={isStreaming}
                 />
               </div>
@@ -785,9 +895,9 @@ export function InterviewArena({
                   onClick={handleSubmit}
                   className={styles.submitAnswerBtn}
                   leftIcon={<Send size={13} />}
-                  disabled={isStreaming || (!responseText.trim() && !codeContent.trim())}
+                  disabled={isStreaming || !canSubmit}
                 >
-                  Submit Solution (Q{questionNumber}/{BENCHMARK_QUESTIONS_TOTAL})
+                  {showCodeEditor ? 'Submit Solution' : 'Submit Answer'} (Q{questionNumber}/{BENCHMARK_QUESTIONS_TOTAL})
                 </Button>
               )}
             </div>
@@ -851,6 +961,10 @@ InterviewArena.propTypes = {
     PropTypes.shape({
       role: PropTypes.string,
       content: PropTypes.string,
+      requiresCode: PropTypes.bool,
+      suggestedLanguage: PropTypes.string,
+      starterCode: PropTypes.string,
+      isStreaming: PropTypes.bool,
       timestamp: PropTypes.any,
     }),
   ),

@@ -12,10 +12,12 @@ import {
   Sparkles,
   Maximize2,
   Minimize2,
+  X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { toast } from '@/store/uiStore';
 import { cn } from '@/lib/utils/cn';
+import { isUntouchedStarter, normalizeLanguage } from '@/lib/utils/interviewMeta';
 import styles from './InterviewCodeEditor.module.scss';
 
 export const STARTER_TEMPLATES = {
@@ -82,6 +84,8 @@ export function InterviewCodeEditor({
   onChange,
   language = 'javascript',
   onLanguageChange,
+  starterCode = null,
+  suggestedLanguage = null,
   isExecuting = false,
   onRunCode,
   placeholder = '// Write your code solution here...',
@@ -90,9 +94,43 @@ export function InterviewCodeEditor({
   const [consoleOpen, setConsoleOpen] = useState(false);
   const [consoleOutput, setConsoleOutput] = useState(null);
   const [isRunningSim, setIsRunningSim] = useState(false);
+  const [pendingTemplateLang, setPendingTemplateLang] = useState(null);
 
   const textareaRef = useRef(null);
   const lineNumbersRef = useRef(null);
+
+  const normalizedSuggested = normalizeLanguage(suggestedLanguage);
+
+  const getTemplateForLanguage = useCallback(
+    (lang) => {
+      const normalizedLang = normalizeLanguage(lang) || 'javascript';
+      if (
+        starterCode &&
+        starterCode.trim() &&
+        (!normalizedSuggested || normalizedLang === normalizedSuggested)
+      ) {
+        return starterCode;
+      }
+      return STARTER_TEMPLATES[normalizedLang] || STARTER_TEMPLATES.javascript;
+    },
+    [starterCode, normalizedSuggested],
+  );
+
+  const activeTemplate = useMemo(
+    () => getTemplateForLanguage(language),
+    [getTemplateForLanguage, language],
+  );
+
+  const hasCustomTemplate = Boolean(
+    starterCode &&
+      starterCode.trim() &&
+      (!normalizedSuggested || language === normalizedSuggested),
+  );
+
+  // Clear stale language-switch banner whenever the underlying question starter changes
+  useEffect(() => {
+    setPendingTemplateLang(null);
+  }, [starterCode, normalizedSuggested]);
 
   // Line numbers calculation
   const lines = useMemo(() => {
@@ -176,12 +214,49 @@ export function InterviewCodeEditor({
     }
   };
 
-  // Reset to starter template
+  // Reset to active question's custom starter template (or language default)
   const handleReset = () => {
-    const template = STARTER_TEMPLATES[language] || STARTER_TEMPLATES.javascript;
-    onChange(template);
-    toast.info(`Reset to default ${language} template`);
+    onChange(activeTemplate);
+    setPendingTemplateLang(null);
+    setConsoleOutput(null);
+    toast.info(
+      hasCustomTemplate
+        ? 'Reset to this question’s starter template'
+        : `Reset to default ${language} template`,
+    );
   };
+
+  // Switch language without silently clobbering edited candidate code
+  const handleLanguageSelect = (nextLang) => {
+    if (nextLang === language) return;
+
+    const currentKnownTemplates = [
+      activeTemplate,
+      starterCode,
+      STARTER_TEMPLATES[language],
+      ...Object.values(STARTER_TEMPLATES),
+    ];
+    const hasEdits = !isUntouchedStarter(code, currentKnownTemplates);
+
+    onLanguageChange?.(nextLang);
+
+    if (hasEdits) {
+      setPendingTemplateLang(nextLang);
+    } else {
+      setPendingTemplateLang(null);
+      onChange(getTemplateForLanguage(nextLang));
+    }
+  };
+
+  const handleLoadPendingTemplate = () => {
+    if (!pendingTemplateLang) return;
+    onChange(getTemplateForLanguage(pendingTemplateLang));
+    setPendingTemplateLang(null);
+  };
+
+  const pendingLangLabel = pendingTemplateLang
+    ? SUPPORTED_LANGUAGES.find((l) => l.id === pendingTemplateLang)?.label || pendingTemplateLang
+    : '';
 
   // Copy code
   const handleCopy = async () => {
@@ -254,7 +329,7 @@ export function InterviewCodeEditor({
             <select
               className={styles.langSelect}
               value={language}
-              onChange={(e) => onLanguageChange?.(e.target.value)}
+              onChange={(e) => handleLanguageSelect(e.target.value)}
               aria-label="Select programming language"
             >
               {SUPPORTED_LANGUAGES.map((lang) => (
@@ -282,8 +357,16 @@ export function InterviewCodeEditor({
             type="button"
             className={styles.toolBtn}
             onClick={handleReset}
-            title="Reset code template"
-            aria-label="Reset code template"
+            title={
+              hasCustomTemplate
+                ? 'Reset to question starter template'
+                : 'Reset code template'
+            }
+            aria-label={
+              hasCustomTemplate
+                ? 'Reset to question starter template'
+                : 'Reset code template'
+            }
           >
             <RotateCcw size={13} />
             <span>Reset</span>
@@ -302,6 +385,32 @@ export function InterviewCodeEditor({
           </button>
         </div>
       </div>
+
+      {/* Non-destructive language switch notice when candidate has edited code */}
+      {pendingTemplateLang && (
+        <div className={styles.langNoticeBar} role="status">
+          <span className={styles.langNoticeText}>
+            Switched to <strong>{pendingLangLabel}</strong>. Your edited code was kept.
+          </span>
+          <div className={styles.langNoticeActions}>
+            <button
+              type="button"
+              className={styles.langNoticeBtn}
+              onClick={handleLoadPendingTemplate}
+            >
+              Load {pendingLangLabel} template
+            </button>
+            <button
+              type="button"
+              className={styles.langNoticeDismiss}
+              onClick={() => setPendingTemplateLang(null)}
+              aria-label="Keep current code"
+            >
+              <X size={13} />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Editor Canvas (Gutter + Textarea) */}
       <div className={styles.editorCanvas}>
@@ -403,6 +512,8 @@ InterviewCodeEditor.propTypes = {
   onChange: PropTypes.func.isRequired,
   language: PropTypes.string,
   onLanguageChange: PropTypes.func,
+  starterCode: PropTypes.string,
+  suggestedLanguage: PropTypes.string,
   isExecuting: PropTypes.bool,
   onRunCode: PropTypes.func,
   placeholder: PropTypes.string,

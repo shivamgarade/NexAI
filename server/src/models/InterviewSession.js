@@ -12,6 +12,19 @@ const interviewMessageSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    requiresCode: {
+      type: Boolean,
+      default: undefined,
+    },
+    suggestedLanguage: {
+      type: String,
+      default: null,
+      trim: true,
+    },
+    starterCode: {
+      type: String,
+      default: null,
+    },
     tokensUsed: {
       type: Number,
       default: 0,

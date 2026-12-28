@@ -652,6 +652,27 @@
 .workspaceStatusBadge {
   display: flex;
   align-items: center;
+  gap: 8px;
+}
+
+.addSnippetLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: color var(--duration-fast), background-color var(--duration-fast);
+
+  &:hover {
+    color: var(--color-accent-text);
+    background-color: var(--color-bg-hover);
+  }
 }
 
 .aiTurnBadge {

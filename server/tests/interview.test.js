@@ -402,7 +402,12 @@ describe('AI Mock Interview Platform Integration Tests (Step 9)', () => {
 
       const sessionId = startRes.body.session._id;
 
-      // 2. Respond to simulation question over SSE
+      // Verify simulation greeting has explicit conceptual metadata
+      expect(startRes.body.session.messages[0].requiresCode).toBe(false);
+      expect(startRes.body.session.messages[0].suggestedLanguage).toBeNull();
+      expect(startRes.body.session.messages[0].starterCode).toBeNull();
+
+      // 2. Respond to simulation question over SSE (Turn 1 returns coding challenge with tailored starterCode)
       const respondRes = await request(app)
         .post(`/api/interview/${sessionId}/respond`)
         .set('Authorization', `Bearer ${tokenA}`)
@@ -417,6 +422,9 @@ describe('AI Mock Interview Platform Integration Tests (Step 9)', () => {
       expect(respondRes.text).toContain('event: token');
       expect(respondRes.text).toContain('event: done');
       expect(respondRes.text).toContain('"creditsDeducted":0');
+      expect(respondRes.text).toContain('"requiresCode":true');
+      expect(respondRes.text).toContain('"suggestedLanguage":"javascript"');
+      expect(respondRes.text).toContain('SlidingWindowRateLimiter');
 
       // 3. Conclude simulation and generate scorecard
       const concludeRes = await request(app)
@@ -595,6 +603,105 @@ describe('AI Mock Interview Platform Integration Tests (Step 9)', () => {
 
       expect(res.status).toBe(402);
       expect(res.body.error.code).toBe('INSUFFICIENT_CREDITS');
+    });
+  });
+
+  describe('Per-Question Code Metadata & Streaming Filter', () => {
+    it('parseInterviewMetadata extracts coding metadata, strips tags, and replaces generic boilerplate', () => {
+      const customStarter = `/**\n * Check if two strings are anagrams.\n * Constraints: O(n) time.\n */\nfunction areAnagrams(a, b) {\n  // TODO\n}`;
+      const parsedCoding = interviewAgent.parseInterviewMetadata(
+        `Great answer! Now implement areAnagrams.\n<interview_meta>\n${JSON.stringify({
+          requiresCode: true,
+          suggestedLanguage: 'js',
+          starterCode: customStarter,
+        })}\n</interview_meta>`,
+        { topic: 'Strings & Hashing' },
+      );
+
+      expect(parsedCoding.cleanText).toBe('Great answer! Now implement areAnagrams.');
+      expect(parsedCoding.cleanText).not.toContain('interview_meta');
+      expect(parsedCoding.requiresCode).toBe(true);
+      expect(parsedCoding.suggestedLanguage).toBe('javascript');
+      expect(parsedCoding.starterCode).toBe(customStarter);
+
+      const parsedGeneric = interviewAgent.parseInterviewMetadata(
+        `Implement LRU cache eviction.\n<interview_meta>{"requiresCode":true,"suggestedLanguage":"javascript","starterCode":"function solution(input) { // Write your code here }"}</interview_meta>`,
+        { topic: 'Caching & Eviction' },
+      );
+      expect(parsedGeneric.requiresCode).toBe(true);
+      expect(parsedGeneric.starterCode).not.toContain('function solution(input)');
+      expect(parsedGeneric.starterCode).toContain('Task:');
+
+      const parsedConceptual = interviewAgent.parseInterviewMetadata(
+        `Explain the CAP theorem.\n<interview_meta>{"requiresCode":false,"suggestedLanguage":"python","starterCode":"ignored"}</interview_meta>`,
+      );
+      expect(parsedConceptual.requiresCode).toBe(false);
+      expect(parsedConceptual.suggestedLanguage).toBeNull();
+      expect(parsedConceptual.starterCode).toBeNull();
+    });
+
+    it('createStreamingMetaFilter suppresses split <interview_meta> chunks while passing normal < text', () => {
+      const filter = interviewAgent.createStreamingMetaFilter();
+      const chunks = [
+        'Check if x < y first. ',
+        'Implement the function.<int',
+        'erview_meta>{"requiresCode":true,',
+        '"suggestedLanguage":"python","starterCode":"def f(): pass"}</interview_meta>',
+      ];
+
+      const emitted = chunks.map((c) => filter.push(c)).join('') + filter.flush();
+      expect(emitted).toBe('Check if x < y first. Implement the function.');
+      expect(emitted).not.toContain('interview_meta');
+      expect(emitted).not.toContain('requiresCode');
+    });
+
+    it('strips <interview_meta> from live SSE tokens and persists metadata on assistant message', async () => {
+      const session = await InterviewSession.create({
+        userId: userA._id,
+        role: 'Backend Engineer',
+        difficulty: 'mid',
+        topic: 'Rate Limiting',
+        status: 'in_progress',
+        messages: [{ role: 'assistant', content: 'Explain fixed window limits.', requiresCode: false, tokensUsed: 40 }],
+      });
+
+      const customStarter = 'def is_allowed(user_id: str, now: float) -> bool:\n    # Enforce 5 req/sec\n    pass';
+      const mockStreamTurn = async function* () {
+        yield { text: 'Solid explanation. Implement a token bucket check.<int' };
+        yield {
+          text: `erview_meta>${JSON.stringify({
+            requiresCode: true,
+            suggestedLanguage: 'python',
+            starterCode: customStarter,
+          })}</interview_meta>`,
+        };
+        yield { usageMetadata: { totalTokenCount: 150 } };
+      };
+      vi.spyOn(interviewAgent, 'streamInterviewTurn').mockImplementation(mockStreamTurn);
+
+      const res = await request(app)
+        .post(`/api/interview/${session._id}/respond`)
+        .set('Authorization', `Bearer ${tokenA}`)
+        .send({ content: 'Fixed windows suffer from boundary bursts across minute edges.' });
+
+      expect(res.status).toBe(200);
+      const tokenEvents = res.text
+        .split('\n\n')
+        .filter((block) => block.startsWith('event: token'))
+        .join('\n');
+      expect(tokenEvents).toContain('Solid explanation.');
+      expect(tokenEvents).not.toContain('interview_meta');
+      expect(tokenEvents).not.toContain('is_allowed');
+
+      expect(res.text).toContain('"requiresCode":true');
+      expect(res.text).toContain('"suggestedLanguage":"python"');
+
+      const updatedSession = await InterviewSession.findById(session._id);
+      const lastMsg = updatedSession.messages[updatedSession.messages.length - 1];
+      expect(lastMsg.content).toBe('Solid explanation. Implement a token bucket check.');
+      expect(lastMsg.requiresCode).toBe(true);
+      expect(lastMsg.suggestedLanguage).toBe('python');
+      expect(lastMsg.starterCode).toBe(customStarter);
     });
   });
 });
