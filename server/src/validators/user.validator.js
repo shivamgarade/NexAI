@@ -1,5 +1,13 @@
 import { z } from 'zod';
 
+export const updateProfileSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Name cannot be empty')
+    .max(80, 'Name must be 80 characters or fewer'),
+});
+
 export const updateSettingsSchema = z.object({
   theme: z.enum(['dark', 'light', 'system']).optional(),
   palette: z.enum(['pine', 'brass', 'teal', 'mono']).optional(),

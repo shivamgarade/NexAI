@@ -47,6 +47,14 @@ export const authApi = {
   },
 
   /**
+   * Update user profile fields (display name)
+   * @param {{ name: string }} data
+   */
+  updateProfile(data) {
+    return apiClient.patch('/users/me/profile', data);
+  },
+
+  /**
    * Update user settings
    * @param {{ theme?: string, defaultModel?: string, webSearchDefaultOn?: boolean }} settings
    */

@@ -280,3 +280,22 @@
   gap: var(--space-3);
   flex-wrap: wrap;
 }
+
+.nameEditForm {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+
+  @include down(sm) {
+    width: 100%;
+  }
+}
+
+.nameInput {
+  width: 190px;
+
+  @include down(sm) {
+    flex: 1 1 auto;
+    width: auto;
+  }
+}
