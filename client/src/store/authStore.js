@@ -157,6 +157,20 @@ export const useAuthStore = create((set) => ({
   },
 
   /**
+   * Update user profile fields (e.g. display name)
+   */
+  updateProfile: async ({ name }) => {
+    try {
+      const response = await authApi.updateProfile({ name });
+      const updatedUser = response.data.user;
+      set({ user: updatedUser });
+      return { success: true, user: updatedUser };
+    } catch (err) {
+      return { success: false, error: err.message || 'Failed to update profile' };
+    }
+  },
+
+  /**
    * Update user settings
    */
   updateSettings: async (settings) => {

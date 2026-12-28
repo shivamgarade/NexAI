@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { SettingsModal } from './SettingsModal';
@@ -9,6 +9,7 @@ import { useWalletStore } from '@/store/walletStore';
 import { useImageStore } from '@/store/imageStore';
 
 const mockUpdateSettings = vi.fn().mockResolvedValue({ success: true });
+const mockUpdateProfile = vi.fn().mockResolvedValue({ success: true });
 const mockLogout = vi.fn().mockResolvedValue(undefined);
 const mockFetchWallet = vi.fn();
 const mockFetchImageStatus = vi.fn();
@@ -53,6 +54,7 @@ describe('SettingsModal', () => {
           },
         },
       },
+      updateProfile: mockUpdateProfile,
       updateSettings: mockUpdateSettings,
       logout: mockLogout,
     });
@@ -150,5 +152,22 @@ describe('SettingsModal', () => {
     expect(screen.getByText('Free')).toBeInTheDocument();
     const signOutBtn = screen.getByRole('button', { name: /sign out/i });
     expect(signOutBtn.querySelector('svg')).not.toBeNull();
+  });
+
+  it('allows updating the profile display name in Profile & Account tab', async () => {
+    useUiStore.setState({ settingsModalTab: 'profile' });
+    renderModal();
+
+    const nameInput = screen.getByLabelText(/display name/i);
+    const saveBtn = screen.getByRole('button', { name: /^save$/i });
+    expect(saveBtn).toBeDisabled();
+
+    fireEvent.change(nameInput, { target: { value: 'Shivam Garade' } });
+    expect(saveBtn).toBeEnabled();
+    fireEvent.click(saveBtn);
+
+    await waitFor(() => {
+      expect(mockUpdateProfile).toHaveBeenCalledWith({ name: 'Shivam Garade' });
+    });
   });
 });

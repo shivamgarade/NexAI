@@ -1,5 +1,17 @@
 import { asyncHandler } from '../utils/asyncHandler.js';
 
+export const updateProfile = asyncHandler(async (req, res) => {
+  const user = req.user;
+  user.name = req.body.name;
+  await user.save();
+
+  res.status(200).json({
+    data: {
+      user: user.toJSON(),
+    },
+  });
+});
+
 export const updateSettings = asyncHandler(async (req, res) => {
   const user = req.user;
   const {
