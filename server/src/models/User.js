@@ -9,6 +9,12 @@ const userSchema = new mongoose.Schema(
       lowercase: true,
       trim: true,
     },
+    name: {
+      type: String,
+      trim: true,
+      maxlength: 80,
+      default: '',
+    },
     passwordHash: {
       type: String,
       select: false,

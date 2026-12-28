@@ -27,6 +27,7 @@ import {
   Bot,
   Pin,
   MessageSquare,
+  MoreVertical,
 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
@@ -34,6 +35,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { TagInput } from '@/components/ui/TagInput';
+import { Dropdown } from '@/components/ui/Dropdown';
 import { NoteEditor } from './NoteEditor';
 import { MarkdownRenderer } from '@/features/chat/MarkdownRenderer';
 import { useLibraryStore } from '@/store/libraryStore';
@@ -42,6 +44,13 @@ import { formatFileSize } from '@/lib/utils/formatFileSize';
 import { ROUTES } from '@/constants/routes';
 import { toast } from '@/store/uiStore';
 import { cn } from '@/lib/utils/cn';
+import {
+  getFileMediaUrl,
+  isImageLibraryItem,
+  isPdfLibraryItem,
+  isPlaceholderFileContent,
+  getFileExtension,
+} from './fileMediaUtils';
 import styles from './ItemDetailModal.module.scss';
 
 export function ItemDetailModal() {
@@ -97,6 +106,11 @@ export function ItemDetailModal() {
   const isDoc = viewingItem.type === 'document';
   const isFile = viewingItem.type === 'file';
   const isInterview = viewingItem.type === 'interview';
+  const fileMediaUrl = getFileMediaUrl(viewingItem);
+  const isFileImage = isImageLibraryItem(viewingItem);
+  const isFilePdf = isPdfLibraryItem(viewingItem);
+  const hasRealFileContent =
+    Boolean(viewingItem.content) && !isPlaceholderFileContent(viewingItem.content);
 
   const getTypeMeta = () => {
     switch (viewingItem.type) {
@@ -270,6 +284,155 @@ ${improvements.map((i) => `• ${i}`).join('\n')}`;
     closeViewItemModal();
     setActiveTag(tag);
   };
+
+  if (isFile) {
+    const extLabel = getFileExtension(viewingItem);
+    const fileMetaParts = [
+      extLabel,
+      viewingItem.size > 0 ? formatFileSize(viewingItem.size) : null,
+    ].filter(Boolean);
+
+    const fileOverflowItems = [
+      {
+        label: 'Use in Chat',
+        icon: <MessageSquare size={14} />,
+        onClick: handleSendToChat,
+      },
+      {
+        label: 'Edit',
+        icon: <Edit3 size={14} />,
+        onClick: () => setIsEditing(true),
+      },
+      {
+        label: viewingItem.pinned ? 'Unpin' : 'Pin',
+        icon: <Pin size={14} />,
+        onClick: handleTogglePin,
+      },
+      { divider: true },
+      {
+        label: 'Delete',
+        icon: <Trash2 size={14} />,
+        danger: true,
+        onClick: handleDelete,
+      },
+    ];
+
+    return (
+      <Modal
+        open={isViewItemModalOpen}
+        onClose={closeViewItemModal}
+        className={styles.minimalFileModal}
+        title={isEditing ? 'Edit file' : viewingItem.title}
+      >
+        {!isEditing ? (
+          <div className={styles.minimalFileBody}>
+            <div className={styles.minimalFileBar}>
+              <span className={styles.minimalFileMeta}>
+                {fileMetaParts.join(' · ')}
+              </span>
+
+              <div className={styles.minimalFileActions}>
+                {fileMediaUrl && (
+                  <a
+                    href={fileMediaUrl}
+                    download={viewingItem.fileName || viewingItem.title || 'download'}
+                    target={viewingItem.url ? '_blank' : undefined}
+                    rel="noopener noreferrer"
+                    className={styles.toolActionBtn}
+                    title="Download"
+                  >
+                    <Download size={13} />
+                    <span>Download</span>
+                  </a>
+                )}
+                <Dropdown
+                  portal
+                  align="right"
+                  items={fileOverflowItems}
+                  trigger={
+                    <button
+                      type="button"
+                      className={styles.minimalIconBtn}
+                      aria-label="More file actions"
+                      title="More options"
+                    >
+                      <MoreVertical size={16} />
+                    </button>
+                  }
+                />
+              </div>
+            </div>
+
+            {isFileImage && fileMediaUrl ? (
+              <div className={styles.minimalMediaFrame}>
+                <img
+                  src={fileMediaUrl}
+                  alt={viewingItem.title}
+                  className={styles.minimalImage}
+                />
+              </div>
+            ) : isFilePdf && fileMediaUrl ? (
+              <iframe
+                src={fileMediaUrl}
+                title={viewingItem.title}
+                className={styles.minimalPdfFrame}
+              />
+            ) : hasRealFileContent ? (
+              <div className={styles.minimalTextFrame}>
+                <MarkdownRenderer content={viewingItem.content} />
+              </div>
+            ) : (
+              <div className={styles.minimalEmptyFile}>
+                <Paperclip size={24} />
+                <span>{viewingItem.fileName || viewingItem.title}</span>
+              </div>
+            )}
+          </div>
+        ) : (
+          <form onSubmit={handleSave} className={styles.minimalEditForm}>
+            {editError && <div className={styles.formErrorBanner}>{editError}</div>}
+            <Input
+              label="Name"
+              size="sm"
+              value={editTitle}
+              onChange={(e) => setEditTitle(e.target.value)}
+              placeholder="File name"
+              autoFocus
+            />
+            <Textarea
+              label="Summary"
+              value={editSummary}
+              onChange={(e) => setEditSummary(e.target.value)}
+              placeholder="Optional note..."
+              rows={2}
+            />
+            <div className={styles.formField}>
+              <label className={styles.fieldLabel}>Tags</label>
+              <TagInput
+                tags={editTags}
+                onChange={setEditTags}
+                placeholder="Add tags..."
+              />
+            </div>
+            <div className={styles.editActions}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsEditing(false)}
+                disabled={isUpdating}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" size="sm" loading={isUpdating}>
+                Save
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
+    );
+  }
 
   return (
     <Modal

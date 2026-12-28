@@ -32,6 +32,7 @@ import {
   FileUploaderModal,
   ItemDetailModal,
 } from '@/features/library';
+import { getFileMediaUrl, isImageLibraryItem } from '@/features/library/fileMediaUtils';
 import { GeneratedImageCard } from '@/features/images';
 import { AttachmentLightbox } from '@/features/chat/AttachmentLightbox';
 
@@ -125,6 +126,20 @@ export default function LibraryPage() {
 
     navigate(ROUTES.CHAT, { state: { prefill } });
     toast.info('Item transferred to AI Chat');
+  };
+
+  const handleOpenLibraryItem = (item) => {
+    if (isImageLibraryItem(item)) {
+      setLightboxImage({
+        src: getFileMediaUrl(item),
+        name: item.fileName || item.title,
+        type: 'image',
+        mimeType: item.mimeType || 'image/jpeg',
+        size: item.size,
+      });
+      return;
+    }
+    openViewItemModal(item);
   };
 
   const sortOptions = [
@@ -522,7 +537,7 @@ export default function LibraryPage() {
                   <LibraryCard
                     key={item._id}
                     item={item}
-                    onCardClick={openViewItemModal}
+                    onCardClick={handleOpenLibraryItem}
                     onEdit={openEditModal}
                     onDelete={openDeleteDialog}
                     onTogglePin={togglePinItem}
@@ -591,13 +606,13 @@ export default function LibraryPage() {
       {/* Delete Confirmation */}
       <ConfirmDialog
         open={isConfirmDeleteOpen}
-        onClose={closeDeleteDialog}
+        onCancel={closeDeleteDialog}
         onConfirm={confirmDeleteItem}
         title="Delete Library Item"
         description={`Are you sure you want to delete "${itemToDelete?.title}"? This cannot be undone.`}
-        confirmText={isDeleting ? 'Deleting...' : 'Delete Item'}
-        confirmVariant="danger"
-        isLoading={isDeleting}
+        confirmLabel={isDeleting ? 'Deleting...' : 'Delete'}
+        tone="danger"
+        loading={isDeleting}
       />
     </div>
   );
