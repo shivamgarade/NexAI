@@ -20,6 +20,7 @@ import {
   ImagePlus,
 } from 'lucide-react';
 import { libraryApi } from '@/lib/api/library.api';
+import { IMAGE_ASPECT_RATIO_OPTIONS } from '@/features/images';
 import { cn } from '@/lib/utils/cn';
 import styles from './AttachContextPopover.module.scss';
 
@@ -83,8 +84,9 @@ export function AttachContextPopover({
   onUploadLocal,
   onOpenSkills,
   onToggleImageMode,
+  selectedImageRatio = '1:1',
 }) {
-  // Views: 'root' | 'library'
+  // Views: 'root' | 'library' | 'image'
   const [currentView, setCurrentView] = useState('root');
   const [items, setItems] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -268,22 +270,69 @@ export function AttachContextPopover({
                 <button
                   type="button"
                   className={styles.navRow}
-                  onClick={() => {
-                    onClose();
-                    onToggleImageMode();
-                  }}
+                  onClick={() => setCurrentView('image')}
                 >
                   <div className={styles.navRowLeft}>
                     <ImagePlus size={15} className={styles.navIcon} />
                     <span className={styles.navLabel}>Create Image</span>
                   </div>
                   <div className={styles.navValueWrap}>
-                    <span className={styles.navValue}>FLUX</span>
+                    <span className={styles.navValue}>
+                      {IMAGE_ASPECT_RATIO_OPTIONS.find((r) => r.id === selectedImageRatio)?.shortLabel || '1:1'}
+                    </span>
                     <ChevronRight size={14} className={styles.chevronIcon} />
                   </div>
                 </button>
               </>
             )}
+          </div>
+        )}
+
+        {/* VIEW 1.5: CREATE IMAGE ASPECT RATIO SUB-VIEW */}
+        {currentView === 'image' && (
+          <div className={styles.viewContent}>
+            <div className={styles.viewHeader}>
+              <button
+                type="button"
+                className={styles.backBtn}
+                onClick={() => setCurrentView('root')}
+                aria-label="Back to main attachment menu"
+              >
+                <ChevronLeft size={16} />
+                <span>Create Image · Ratio</span>
+              </button>
+            </div>
+
+            <div className={styles.ratioPickerGrid} role="radiogroup" aria-label="Select image aspect ratio">
+              {IMAGE_ASPECT_RATIO_OPTIONS.map((opt) => {
+                const isSelected = selectedImageRatio === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    className={cn(styles.ratioOptionBtn, isSelected && styles.ratioOptionActive)}
+                    onClick={() => {
+                      onToggleImageMode?.(opt.id);
+                      onClose();
+                    }}
+                  >
+                    <span
+                      className={cn(
+                        styles.ratioGlyph,
+                        styles[`ratioGlyph_${opt.id.replace(/[^a-z0-9]/gi, '_')}`],
+                      )}
+                      aria-hidden="true"
+                    />
+                    <span className={styles.ratioOptionLabel}>{opt.shortLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className={styles.ratioHint}>
+              Auto-saves to Library → Images. Change provider or quota in Settings.
+            </p>
           </div>
         )}
 
@@ -420,4 +469,5 @@ AttachContextPopover.propTypes = {
   onUploadLocal: PropTypes.func,
   onOpenSkills: PropTypes.func,
   onToggleImageMode: PropTypes.func,
+  selectedImageRatio: PropTypes.string,
 };

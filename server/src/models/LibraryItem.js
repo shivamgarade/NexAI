@@ -18,7 +18,7 @@ const libraryItemSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ['link', 'note', 'document', 'file', 'interview'],
+      enum: ['link', 'note', 'document', 'file', 'interview', 'image'],
       required: true,
       index: true,
     },
@@ -120,6 +120,17 @@ const libraryItemSchema = new mongoose.Schema(
       type: String,
       default: '',
       trim: true,
+    },
+
+    // AI-generated image metadata
+    imageMeta: {
+      provider: { type: String, default: '' },
+      model: { type: String, default: '' },
+      width: { type: Number, default: 0 },
+      height: { type: Number, default: 0 },
+      aspectRatio: { type: String, default: '1:1' },
+      seed: { type: Number, default: null },
+      generatedImageId: { type: mongoose.Schema.Types.ObjectId, ref: 'GeneratedImage', default: null },
     },
   },
   { timestamps: true },

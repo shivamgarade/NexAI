@@ -2203,7 +2203,7 @@ Free-tier primary provider is **Cloudflare Workers AI** (`@cf/black-forest-labs/
   - `aspectRatio`: `"1:1"` (1024×1024) | `"1:1-fast"` (512×512) | `"16:9"` (1024×576) | `"9:16"` (576×1024) | `"4:3"` (1024×768) | `"3:4"` (768×1024)
   - `provider`: `"auto"` (free tiers only: `cloudflare` → `nvidia`) | `"cloudflare"` | `"nvidia"` | `"gemini"`
 - **Response `201 Created`:** `{ data: { image, creditsDeducted, creditsRemaining }, meta: { provider, fallbackFrom, cloudflareQuota } }`.
-- Generated binaries are stored via `storageService` (ImageKit → Cloudinary → local `/uploads`). Does **not** silently save to Library.
+- Generated binaries are stored via `storageService` (ImageKit → Cloudinary → local `/uploads`) and **automatically archived** to `LibraryItem` (`type: "image"`, visible at `/library?tab=images`). Defaults for `provider` and `aspectRatio` read from `user.settings.imageProvider` and `user.settings.imageAspectRatio`.
 
 ### GET `/api/images?page=1&limit=24&provider=`
 - **Auth:** Bearer Token

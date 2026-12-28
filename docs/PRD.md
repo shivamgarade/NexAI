@@ -89,7 +89,7 @@ This phase turns "AI chat app" into "AI SaaS platform" in the examiner's eyes �
 
 | Feature                      | Detail                                                                                           |
 | ---------------------------- | ------------------------------------------------------------------------------------------------ |
-| AI Image Generation | Multi-provider free-tier image generation (Cloudflare Workers AI `flux-2-klein-4b` primary + NVIDIA NIM optional fallback + Gemini opt-in paid engine). Available via `/images` Studio and inline Chat tool with explicit Save to Library (see ADR-033). |
+| AI Image Generation | Multi-provider free-tier image generation (Cloudflare Workers AI `flux-2-klein-4b` primary + NVIDIA NIM optional fallback + Gemini opt-in paid engine). Inline in Chat (auto-detect or `+` → Create Image with aspect ratio picker & shimmer placeholder), provider/quota in Settings, auto-saved to Library → Images tab (see ADR-033 & ADR-034). |
 | Developer Utilities (subset) | JSON formatter, regex tester, snippet manager with tags — pick 2–3, not the full list from v1    |
 | Learning tools (subset)      | Flashcard generator from a saved note/document — pick one, not all of Section G from v1          |
 

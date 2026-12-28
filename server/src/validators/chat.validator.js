@@ -42,6 +42,7 @@ export const sendMessageSchema = z
       .regex(/^[0-9a-fA-F]{24}$/, 'Invalid skill ID format')
       .nullish(),
     enabledTools: z.array(z.string()).nullish(),
+    imageAspectRatio: z.enum(['1:1', '1:1-fast', '16:9', '9:16', '4:3', '3:4']).optional(),
     attachments: z
       .array(
         z.object({

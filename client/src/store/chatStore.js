@@ -495,6 +495,7 @@ export const useChatStore = create((set, get) => ({
     const activeSkill = options.skill || useSkillStore.getState().activeSkill;
     const skillId = options.skillId || activeSkill?._id || null;
     const enabledTools = options.enabledTools || activeSkill?.tools || [];
+    const imageAspectRatio = options.imageAspectRatio;
 
     const optimisticUserId = `temp-user-${Date.now()}`;
     const optimisticAssistantId = `temp-assistant-${Date.now()}`;
@@ -549,6 +550,7 @@ export const useChatStore = create((set, get) => ({
         isSimulation,
         skillId,
         enabledTools,
+        ...(imageAspectRatio ? { imageAspectRatio } : {}),
         signal: abortController.signal,
         onThought: (text) => {
           set((state) => {

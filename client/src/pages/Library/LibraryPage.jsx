@@ -16,6 +16,7 @@ import {
   FileText,
   Zap,
   Terminal,
+  ImagePlus,
 } from 'lucide-react';
 import { WorkspaceHeader } from '@/components/common/WorkspaceHeader';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
@@ -31,6 +32,8 @@ import {
   FileUploaderModal,
   ItemDetailModal,
 } from '@/features/library';
+import { GeneratedImageCard } from '@/features/images';
+import { AttachmentLightbox } from '@/features/chat/AttachmentLightbox';
 
 import { useLibraryStore } from '@/store/libraryStore';
 import { useDebounce } from '@/hooks/useDebounce';
@@ -46,6 +49,7 @@ const TABS = [
   { id: 'all', label: 'All Items', icon: <Layers size={15} /> },
   { id: 'notes', label: 'Notes & Docs', icon: <FileText size={15} /> },
   { id: 'files', label: 'Files & Media', icon: <Paperclip size={15} /> },
+  { id: 'images', label: 'Images', icon: <ImagePlus size={15} /> },
   { id: 'prompts', label: 'Prompt Vault', icon: <Terminal size={15} /> },
   { id: 'skills', label: 'Agent Skills', icon: <Zap size={15} /> },
   { id: 'interviews', label: 'Interviews', icon: <Mic size={15} /> },
@@ -132,6 +136,7 @@ export default function LibraryPage() {
   }));
 
   const [localSearch, setLocalSearch] = useState('');
+  const [lightboxImage, setLightboxImage] = useState(null);
   const debouncedSearch = useDebounce(localSearch, 350);
 
   // Client-side pagination batch to prevent lagging or freeze when loading many items
@@ -226,6 +231,17 @@ export default function LibraryPage() {
           action: (
             <Button variant="primary" onClick={openUploadModal} leftIcon={<Upload size={16} />}>
               Upload a File
+            </Button>
+          ),
+        };
+      case 'images':
+        return {
+          icon: <ImagePlus size={32} />,
+          title: 'No AI-generated images yet',
+          description: 'Generate an image directly inside Chat (just ask or click + → Create Image). Every generated image is automatically saved here.',
+          action: (
+            <Button variant="primary" onClick={() => navigate(ROUTES.CHAT)} leftIcon={<Sparkles size={16} />}>
+              Create in Chat
             </Button>
           ),
         };
@@ -464,18 +480,37 @@ export default function LibraryPage() {
         />
       ) : (
         <>
-          <div className={styles.grid}>
-            {displayedItems.map((item) => (
-              <LibraryCard
-                key={item._id}
-                item={item}
-                onCardClick={openViewItemModal}
-                onEdit={openEditModal}
-                onDelete={openDeleteDialog}
-                onTogglePin={togglePinItem}
-                onSendToChat={handleSendToChat}
-              />
-            ))}
+          <div className={activeTab === 'images' ? styles.imagesGrid : styles.grid}>
+            {activeTab === 'images'
+              ? displayedItems.map((item) => (
+                  <GeneratedImageCard
+                    key={item._id}
+                    image={{
+                      _id: item._id,
+                      prompt: item.content || item.title,
+                      url: item.url,
+                      aspectRatio: item.imageMeta?.aspectRatio || '1:1',
+                      width: item.imageMeta?.width,
+                      height: item.imageMeta?.height,
+                      mimeType: item.mimeType || 'image/jpeg',
+                      size: item.size,
+                      libraryItemId: null,
+                    }}
+                    onExpand={setLightboxImage}
+                    onDelete={() => openDeleteDialog(item)}
+                  />
+                ))
+              : displayedItems.map((item) => (
+                  <LibraryCard
+                    key={item._id}
+                    item={item}
+                    onCardClick={openViewItemModal}
+                    onEdit={openEditModal}
+                    onDelete={openDeleteDialog}
+                    onTogglePin={togglePinItem}
+                    onSendToChat={handleSendToChat}
+                  />
+                ))}
           </div>
 
           {/* Pagination: Lazy batch loading */}
@@ -527,6 +562,13 @@ export default function LibraryPage() {
       <FileUploaderModal />
       <ItemDetailModal />
 
+
+      {/* Lightbox for Images tab */}
+      <AttachmentLightbox
+        open={Boolean(lightboxImage)}
+        item={lightboxImage}
+        onClose={() => setLightboxImage(null)}
+      />
 
       {/* Delete Confirmation */}
       <ConfirmDialog

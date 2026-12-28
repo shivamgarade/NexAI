@@ -19,12 +19,17 @@ export const getImageStatus = asyncHandler(async (_req, res) => {
  */
 export const generateImage = asyncHandler(async (req, res) => {
   const { prompt, aspectRatio, provider, steps, seed, chatId } = req.body;
+  const resolvedProvider =
+    !provider || provider === 'auto'
+      ? req.user.settings?.imageProvider || 'auto'
+      : provider;
+  const resolvedRatio = aspectRatio || req.user.settings?.imageAspectRatio || '1:1';
 
   const { image, creditsDeducted, creditsRemaining } = await imageGenService.generateAndStore({
     userId: req.user._id,
     prompt,
-    aspectRatio,
-    provider,
+    aspectRatio: resolvedRatio,
+    provider: resolvedProvider,
     steps,
     seed: seed ?? undefined,
     chatId: chatId || null,
@@ -111,7 +116,7 @@ export const saveImageToLibrary = asyncHandler(async (req, res) => {
 
   const libraryItem = await LibraryItem.create({
     userId: req.user._id,
-    type: 'file',
+    type: 'image',
     title: safeTitle,
     summary: `Generated with ${image.provider} (${image.model}) at ${image.width}×${image.height}. Prompt: ${image.prompt}`,
     content: image.prompt,
@@ -122,6 +127,15 @@ export const saveImageToLibrary = asyncHandler(async (req, res) => {
     mimeType: image.mimeType || 'image/png',
     size: image.size || 0,
     tags: mergedTags,
+    imageMeta: {
+      provider: image.provider,
+      model: image.model,
+      width: image.width,
+      height: image.height,
+      aspectRatio: image.aspectRatio || '1:1',
+      seed: image.seed ?? null,
+      generatedImageId: image._id,
+    },
   });
 
   image.libraryItemId = libraryItem._id;

@@ -1,25 +1,36 @@
+import { useNavigate } from 'react-router-dom';
 import PropTypes from 'prop-types';
-import { Maximize2, Download, Bookmark, Check, Trash2, Sparkles } from 'lucide-react';
-import { Badge } from '@/components/ui/Badge';
-import { IconButton } from '@/components/ui/IconButton';
+import {
+  Maximize2,
+  Download,
+  Bookmark,
+  FolderOpen,
+  Trash2,
+  MoreVertical,
+} from 'lucide-react';
+import { Dropdown } from '@/components/ui/Dropdown';
 import { resolveMediaUrl } from '@/lib/utils/mediaUrl';
+import { ROUTES } from '@/constants/routes';
 import { cn } from '@/lib/utils/cn';
 import styles from './GeneratedImageCard.module.scss';
 
-const PROVIDER_LABELS = {
-  cloudflare: 'Cloudflare',
-  nvidia: 'NVIDIA NIM',
-  gemini: 'Gemini',
+const ASPECT_RATIO_CSS = {
+  '1:1': '1 / 1',
+  '1:1-fast': '1 / 1',
+  '16:9': '16 / 9',
+  '9:16': '9 / 16',
+  '4:3': '4 / 3',
+  '3:4': '3 / 4',
 };
 
-function getShortModelLabel(model = '') {
-  if (!model) return '';
-  const tail = model.split('/').pop() || model;
-  return tail
-    .replace('flux-2-klein-4b', 'FLUX.2 Klein')
-    .replace('flux-2-klein-9b', 'FLUX.2 Klein 9B')
-    .replace('flux-1-schnell', 'FLUX.1 Schnell')
-    .replace('flux-1-dev', 'FLUX.1 Dev');
+function resolveAspectCss(image) {
+  if (image?.aspectRatio && ASPECT_RATIO_CSS[image.aspectRatio]) {
+    return ASPECT_RATIO_CSS[image.aspectRatio];
+  }
+  if (image?.width && image?.height) {
+    return `${image.width} / ${image.height}`;
+  }
+  return '1 / 1';
 }
 
 export function GeneratedImageCard({
@@ -31,16 +42,27 @@ export function GeneratedImageCard({
   compact = false,
   className,
 }) {
+  const navigate = useNavigate();
+
   if (!image) return null;
 
   const imageId = image._id || image.imageId;
   const resolvedUrl = resolveMediaUrl(image.url);
-  const providerLabel = PROVIDER_LABELS[image.provider] || image.provider || 'AI';
-  const modelLabel = getShortModelLabel(image.model);
   const isSaved = Boolean(image.libraryItemId);
+  const aspectCss = resolveAspectCss(image);
+
+  const openLightbox = () => {
+    onExpand?.({
+      src: resolvedUrl,
+      name: image.prompt || 'Generated Image',
+      type: 'image',
+      mimeType: image.mimeType || 'image/png',
+      size: image.size,
+    });
+  };
 
   const handleDownload = (e) => {
-    e.stopPropagation();
+    e?.stopPropagation?.();
     if (!resolvedUrl) return;
     const ext = image.mimeType?.includes('jpeg')
       ? 'jpg'
@@ -62,21 +84,63 @@ export function GeneratedImageCard({
     document.body.removeChild(link);
   };
 
+  const menuItems = [
+    {
+      label: 'View full size',
+      icon: <Maximize2 size={14} />,
+      onClick: openLightbox,
+    },
+    {
+      label: 'Download image',
+      icon: <Download size={14} />,
+      onClick: handleDownload,
+    },
+    ...(isSaved
+      ? [
+          {
+            label: 'View in Library',
+            icon: <FolderOpen size={14} />,
+            onClick: () => navigate(`${ROUTES.LIBRARY}?tab=images`),
+          },
+        ]
+      : onSaveToLibrary && imageId
+        ? [
+            {
+              label: isSaving ? 'Saving...' : 'Save to Library',
+              icon: <Bookmark size={14} />,
+              disabled: isSaving,
+              onClick: () => onSaveToLibrary(imageId, image),
+            },
+          ]
+        : []),
+    ...(onDelete && imageId
+      ? [
+          { divider: true },
+          {
+            label: 'Delete image',
+            icon: <Trash2 size={14} />,
+            danger: true,
+            onClick: () => onDelete(image),
+          },
+        ]
+      : []),
+  ];
+
   return (
-    <article className={cn(styles.card, compact && styles.compact, className)}>
-      <button
-        type="button"
+    <figure className={cn(styles.card, compact && styles.compact, className)}>
+      <div
         className={styles.mediaFrame}
-        onClick={() =>
-          onExpand?.({
-            src: resolvedUrl,
-            name: image.prompt || 'Generated Image',
-            type: 'image',
-            mimeType: image.mimeType || 'image/png',
-            size: image.size,
-          })
-        }
-        aria-label={`Inspect generated image: ${image.prompt || 'AI image'}`}
+        style={{ aspectRatio: aspectCss }}
+        onClick={openLightbox}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openLightbox();
+          }
+        }}
+        role="button"
+        tabIndex={0}
+        aria-label={`Open image: ${image.prompt || 'AI generated image'}`}
       >
         <img
           src={resolvedUrl}
@@ -84,73 +148,29 @@ export function GeneratedImageCard({
           className={styles.image}
           loading="lazy"
         />
-        <span className={styles.expandOverlay} aria-hidden="true">
-          <Maximize2 size={18} />
-        </span>
-      </button>
 
-      <div className={styles.body}>
-        <p className={styles.prompt} title={image.prompt}>
-          {image.prompt}
-        </p>
-
-        <div className={styles.metaRow}>
-          <div className={styles.badges}>
-            <Badge tone={image.provider === 'gemini' ? 'accent' : 'success'}>
-              <Sparkles size={11} />
-              <span>
-                {providerLabel}
-                {modelLabel ? ` · ${modelLabel}` : ''}
-              </span>
-            </Badge>
-            {image.width && image.height ? (
-              <Badge tone="neutral">
-                {image.width}×{image.height}
-              </Badge>
-            ) : null}
-            {image.fallbackFrom ? (
-              <Badge tone="warning">Fallback</Badge>
-            ) : null}
-          </div>
-
-          <div className={styles.actions}>
-            {onSaveToLibrary && imageId && (
-              <IconButton
-                icon={isSaved ? <Check size={14} /> : <Bookmark size={14} />}
-                label={isSaved ? 'Saved in Library' : 'Save to Library'}
-                size="sm"
-                variant="ghost"
-                disabled={isSaving || isSaved}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSaveToLibrary(imageId, image);
-                }}
-                className={cn(isSaved && styles.savedBtn)}
-              />
-            )}
-            <IconButton
-              icon={<Download size={14} />}
-              label="Download image"
-              size="sm"
-              variant="ghost"
-              onClick={handleDownload}
-            />
-            {onDelete && imageId && (
-              <IconButton
-                icon={<Trash2 size={14} />}
-                label="Delete image"
-                size="sm"
-                variant="ghost"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDelete(image);
-                }}
-              />
-            )}
-          </div>
+        <div
+          className={styles.menuOverlay}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <Dropdown
+            align="right"
+            portal
+            trigger={
+              <button
+                type="button"
+                className={styles.moreBtn}
+                aria-label="Image options"
+                title="Image options"
+              >
+                <MoreVertical size={16} />
+              </button>
+            }
+            items={menuItems}
+          />
         </div>
       </div>
-    </article>
+    </figure>
   );
 }
 
@@ -160,13 +180,11 @@ GeneratedImageCard.propTypes = {
     imageId: PropTypes.string,
     prompt: PropTypes.string,
     url: PropTypes.string,
-    provider: PropTypes.string,
-    model: PropTypes.string,
+    aspectRatio: PropTypes.string,
     width: PropTypes.number,
     height: PropTypes.number,
     mimeType: PropTypes.string,
     size: PropTypes.number,
-    fallbackFrom: PropTypes.string,
     libraryItemId: PropTypes.string,
   }).isRequired,
   onExpand: PropTypes.func,

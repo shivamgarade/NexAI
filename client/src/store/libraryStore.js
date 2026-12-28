@@ -13,6 +13,7 @@ export const useLibraryStore = create((set, get) => ({
     notes_links: 0,
     documents: 0,
     files: 0,
+    images: 0,
     interviews: 0,
   },
   searchQuery: '',
@@ -269,6 +270,7 @@ export const useLibraryStore = create((set, get) => ({
         const updatedCounts = { ...state.counts, all: state.counts.all + 1 };
         if (newItem.type === 'document') updatedCounts.documents += 1;
         else if (newItem.type === 'file') updatedCounts.files += 1;
+        else if (newItem.type === 'image') updatedCounts.images = (updatedCounts.images || 0) + 1;
         else if (newItem.type === 'interview') updatedCounts.interviews += 1;
         else updatedCounts.notes_links += 1;
 
@@ -476,6 +478,8 @@ export const useLibraryStore = create((set, get) => ({
           updatedCounts.documents = Math.max(0, updatedCounts.documents - 1);
         } else if (itemToDelete.type === 'file') {
           updatedCounts.files = Math.max(0, updatedCounts.files - 1);
+        } else if (itemToDelete.type === 'image') {
+          updatedCounts.images = Math.max(0, (updatedCounts.images || 0) - 1);
         } else if (itemToDelete.type === 'interview') {
           updatedCounts.interviews = Math.max(0, updatedCounts.interviews - 1);
         } else {

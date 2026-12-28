@@ -464,3 +464,13 @@ This log tracks architectural and design decisions made for the NexAI project, p
   2. **Explicit Library Save (Suggest -> Review -> Confirm):** Generated images are uploaded through `storageService` (ImageKit -> Cloudinary -> local disk fallback) and tracked in `GeneratedImage`, without silently inserting into `LibraryItem`. Users explicitly click **Save to Library** (`POST /api/images/:id/save-to-library`).
   3. **Dual UI Entry Points:** Dedicated `/images` Image Studio page (quota meter, aspect ratio selector, provider selector, seed, gallery, lightbox, delete confirmation) **plus** inline Chat integration (`generate_image` agent tool + `Create Image` toggle in `AttachContextPopover` + SSE `event: image` + persisted `Message.generatedImages`).
   4. **Media Serving:** Added `/uploads` proxy in `client/vite.config.js`, `resolveMediaUrl` helper on the client, and `helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } })` so local fallback images render cleanly across origins.
+
+## ADR-034: Chat-Native Image Generation UX, Settings Provider Control & Automatic Library Images Tab
+
+- **Date:** 2026-12-29
+- **Status:** Accepted (Implemented on `feature/chat-native-image-gen`)
+- **Context:** After testing ADR-033, the product owner requested streamlining image generation into a ChatGPT/Gemini-style experience inside Chat rather than a separate sidebar page, controlling provider/model/Cloudflare quota from main Settings, and automatically archiving every AI-generated image into a dedicated `Images` tab inside Library.
+- **Decision:**
+  1. **Chat-Native Flow:** Removed **Images** from the primary sidebar and redirected `/images` to `/library?tab=images`. Added an inline aspect-ratio picker inside `AttachContextPopover` (`+` → `Create Image`), autonomous tool invocation for natural image prompts, an animated rectangular shimmer block (`ImageGeneratingShimmer`) matching the target aspect ratio while generating, click-to-enlarge `AttachmentLightbox`, and a hover `⋮` menu (`View full size`, `Download`, `View in Library`).
+  2. **Settings Integration:** Persisted `imageProvider` and `imageAspectRatio` in `User.settings` and surfaced them alongside the live Cloudflare daily neuron quota bar via a shared `ImageSettingsSection` component in both `SettingsPage.jsx` and `SettingsModal.jsx`.
+  3. **Automatic Archival in Library (`type: 'image'`):** Supersedes the explicit-save rule from ADR-033 specifically for AI-generated images (at explicit user request): every generated image is automatically saved into `LibraryItem` with `type: 'image'` and `imageMeta`, viewable under `/library?tab=images`.
