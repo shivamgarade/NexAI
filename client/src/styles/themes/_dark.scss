@@ -1,37 +1,38 @@
 :root,
 [data-theme='dark'] {
-  --color-bg-app: var(--gray-950);
-  --color-bg-surface: var(--gray-900);
-  --color-bg-elevated: var(--gray-850);
-  --color-bg-hover: var(--gray-800);
+  /* Default Brand Identity: Deep Pine */
+  --color-bg-app: #0e0f0e;
+  --color-bg-surface: #141615;
+  --color-bg-elevated: #1c1f1d;
+  --color-bg-hover: #242826;
   --color-border: rgba(255, 255, 255, 0.09);
   --color-border-subtle: rgba(255, 255, 255, 0.05);
-  --color-text-primary: var(--gray-0);
-  --color-text-secondary: var(--gray-400);
-  --color-text-muted: #808080;
-  --color-accent: var(--cobalt-600);
-  --color-accent-hover: var(--cobalt-700);
-  --color-accent-contrast: var(--gray-0);
-  --color-accent-secondary: var(--cobalt-700);
-  --color-accent-text: var(--cobalt-400);
-  --color-accent-gradient: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  --color-text-primary: #f3f4f2;
+  --color-text-secondary: #a2aaa5;
+  --color-text-muted: #7d8680;
+  --color-accent: #2f7d63;
+  --color-accent-hover: #276953;
+  --color-accent-contrast: #ffffff;
+  --color-accent-secondary: #276953;
+  --color-accent-text: #6bbfa1;
+  --color-accent-gradient: linear-gradient(135deg, #2f7d63 0%, #276953 100%);
 
   /* NexAI Brand Logo Tokens */
-  --color-logo-primary: var(--cobalt-600);
-  --color-logo-accent: var(--cobalt-400);
-  --color-logo-glow: rgba(37, 99, 235, 0.32);
-  --color-logo-gradient: linear-gradient(135deg, #2563eb 0%, #60a5fa 100%);
+  --color-logo-primary: #2f7d63;
+  --color-logo-accent: #6bbfa1;
+  --color-logo-glow: rgba(47, 125, 99, 0.14);
+  --color-logo-gradient: linear-gradient(135deg, #2f7d63 0%, #6bbfa1 100%);
 
-  --color-success: var(--green-500);
-  --color-warning: var(--amber-500);
-  --color-danger: var(--red-500);
-  --color-info: var(--cobalt-400);
-  --color-focus-ring: rgba(37, 99, 235, 0.35);
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45);
-  --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.55);
-  --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.7);
+  --color-success: #3d9a73;
+  --color-warning: #d4a042;
+  --color-danger: #d95a5a;
+  --color-info: #62b6c0;
+  --color-focus-ring: rgba(107, 191, 161, 0.28);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 18px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.65);
 
-  /* Modern Glass Effect Tokens */
-  --glass-bg: rgba(20, 20, 20, 0.78);
+  /* Glass Surface Tokens */
+  --glass-bg: rgba(20, 22, 21, 0.8);
   --glass-border: rgba(255, 255, 255, 0.09);
 }

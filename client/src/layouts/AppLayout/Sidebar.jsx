@@ -453,7 +453,7 @@ export function Sidebar({ onItemClick, isMobile = false }) {
             aria-label="Expand sidebar"
             title="Expand sidebar"
           >
-            <NexAiLogo size={26} className={styles.collapsedBrandLogo} glow />
+            <NexAiLogo size={26} className={styles.collapsedBrandLogo} />
           </button>
         ) : (
           <>
@@ -467,7 +467,7 @@ export function Sidebar({ onItemClick, isMobile = false }) {
               tabIndex={0}
               title="NexAI"
             >
-              <NexAiLogo size={24} className={styles.brandLogo} glow />
+              <NexAiLogo size={24} className={styles.brandLogo} />
               <span>NexAI</span>
             </div>
 

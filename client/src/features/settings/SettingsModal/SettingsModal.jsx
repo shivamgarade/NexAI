@@ -37,24 +37,25 @@ import { Card } from '@/components/ui/Card';
 import { toast } from '@/store/uiStore';
 import { MemoryManager } from '@/features/memory';
 import { ImageSettingsSection } from '@/features/images';
+import { BrandPalettePicker } from '@/components/common/BrandPalettePicker';
 import { RazorpayPaymentModal } from '@/features/wallet/RazorpayPaymentModal';
 import { ROUTES } from '@/constants/routes';
 import { cn } from '@/lib/utils/cn';
 import styles from './SettingsModal.module.scss';
 
 const LIGHT_PRESETS = {
-  'Default Light': { bg: '#F5F5F5', fg: '#141414', accent: '#2563EB' },
-  'Pure White': { bg: '#FFFFFF', fg: '#141414', accent: '#2563EB' },
-  'Soft Cream': { bg: '#FBFBFB', fg: '#1C1917', accent: '#059669' },
+  'Default Light': { bg: '#F6F6F4', fg: '#161816', accent: '#2B725B' },
+  'Warm Cream': { bg: '#F7F6F2', fg: '#1A1814', accent: '#8C6214' },
+  'Cool Mist': { bg: '#F5F7F7', fg: '#14181A', accent: '#1B6871' },
+  'Pure Paper': { bg: '#F5F5F5', fg: '#141414', accent: '#1A1A1A' },
   'GitHub Light': { bg: '#F6F8FA', fg: '#1F2328', accent: '#0969DA' },
-  'Solarized Light': { bg: '#FDF6E3', fg: '#002B36', accent: '#268BD2' },
 };
 
 const DARK_PRESETS = {
-  'Default Dark': { bg: '#0C0C0C', fg: '#FFFFFF', accent: '#2563EB' },
-  'Obsidian OLED': { bg: '#000000', fg: '#F5F5F5', accent: '#2563EB' },
-  'Tokyo Night': { bg: '#1A1B26', fg: '#C0CAF5', accent: '#7AA2F7' },
-  'Monokai Pro': { bg: '#2D2A2E', fg: '#FCFCFA', accent: '#FFD866' },
+  'Default Dark': { bg: '#0E0F0E', fg: '#F3F4F2', accent: '#2F7D63' },
+  'Warm Charcoal': { bg: '#0F0E0C', fg: '#F5F2EB', accent: '#D4A853' },
+  'Mineral Dark': { bg: '#0D0F10', fg: '#F2F4F5', accent: '#1E737D' },
+  'Ink Dark': { bg: '#0C0C0C', fg: '#F5F5F5', accent: '#EDEDED' },
   'Nord Midnight': { bg: '#2E3440', fg: '#ECEFF4', accent: '#88C0D0' },
 };
 
@@ -76,16 +77,16 @@ export function SettingsModal() {
   const [isDarkCodePreviewOpen, setIsDarkCodePreviewOpen] = useState(false);
 
   const customColors = user?.settings?.customColors || {};
-  const lightBg = customColors.lightBg || '#F5F5F5';
-  const lightFg = customColors.lightFg || '#141414';
-  const lightAccent = customColors.lightAccent || '#2563EB';
+  const lightBg = customColors.lightBg || '#F6F6F4';
+  const lightFg = customColors.lightFg || '#161816';
+  const lightAccent = customColors.lightAccent || '#2B725B';
 
   const isLegacyDarkAccent =
     typeof customColors.darkAccent === 'string' &&
-    customColors.darkAccent.trim().toUpperCase() === '#A2FF00';
-  const darkBg = customColors.darkBg || '#0C0C0C';
-  const darkFg = customColors.darkFg || '#FFFFFF';
-  const darkAccent = !isLegacyDarkAccent && customColors.darkAccent ? customColors.darkAccent : '#2563EB';
+    ['#A2FF00', '#007ACC', '#2563EB'].includes(customColors.darkAccent.trim().toUpperCase());
+  const darkBg = customColors.darkBg || '#0E0F0E';
+  const darkFg = customColors.darkFg || '#F3F4F2';
+  const darkAccent = !isLegacyDarkAccent && customColors.darkAccent ? customColors.darkAccent : '#2F7D63';
 
   const handleLightPresetChange = (presetName) => {
     const preset = LIGHT_PRESETS[presetName] || LIGHT_PRESETS['Default Light'];
@@ -726,6 +727,17 @@ export function SettingsModal() {
                       </div>
                     </div>
 
+                    {/* Brand Color Palette */}
+                    <div className={styles.rowItem} style={{ flexDirection: 'column', alignItems: 'stretch', gap: 'var(--space-2)' }}>
+                      <div className={styles.rowText}>
+                        <span className={styles.rowTitle}>Brand color palette</span>
+                        <span className={styles.rowSubtitle}>
+                          Choose your workspace identity. Deep Pine is the default pairing.
+                        </span>
+                      </div>
+                      <BrandPalettePicker />
+                    </div>
+
                     {/* Contrast */}
                     <div className={styles.rowItem}>
                       <div className={styles.rowText}>
@@ -811,11 +823,11 @@ export function SettingsModal() {
                         onChange={(e) => handleLightPresetChange(e.target.value)}
                         aria-label="Light theme preset"
                       >
-                        <option value="Legacy Light">Legacy Light</option>
-                        <option value="Pure White">Pure White</option>
-                        <option value="Soft Cream">Soft Cream</option>
+                        <option value="Default Light">Default Light</option>
+                        <option value="Warm Cream">Warm Cream</option>
+                        <option value="Cool Mist">Cool Mist</option>
+                        <option value="Pure Paper">Pure Paper</option>
                         <option value="GitHub Light">GitHub Light</option>
-                        <option value="Solarized Light">Solarized Light</option>
                       </select>
                     </div>
 
@@ -912,9 +924,9 @@ export function SettingsModal() {
                           aria-label="Dark theme preset"
                         >
                           <option value="Default Dark">Default Dark</option>
-                          <option value="Obsidian OLED">Obsidian OLED</option>
-                          <option value="Tokyo Night">Tokyo Night</option>
-                          <option value="Monokai Pro">Monokai Pro</option>
+                          <option value="Warm Charcoal">Warm Charcoal</option>
+                          <option value="Mineral Dark">Mineral Dark</option>
+                          <option value="Ink Dark">Ink Dark</option>
                           <option value="Nord Midnight">Nord Midnight</option>
                         </select>
                       </div>

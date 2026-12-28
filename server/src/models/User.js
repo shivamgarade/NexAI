@@ -104,9 +104,14 @@ const userSchema = new mongoose.Schema(
         type: String,
         default: '14px',
       },
+      palette: {
+        type: String,
+        enum: ['pine', 'brass', 'teal', 'mono'],
+        default: 'pine',
+      },
       themePresetLight: {
         type: String,
-        default: 'Legacy Light',
+        default: 'Default Light',
       },
       themePresetDark: {
         type: String,

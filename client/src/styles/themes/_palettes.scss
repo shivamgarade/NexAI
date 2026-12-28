@@ -1,0 +1,155 @@
+/* Selectable NexAI Brand Palettes (data-palette on <html>)
+ * Default palette ('pine') is defined in _dark.scss and _light.scss.
+ * Each palette adjusts neutrals, accent fills, readable accent text,
+ * contrast ink, logo gradient, and focus ring together.
+ */
+
+/* --- Warm Brass --- */
+:root[data-palette='brass'],
+[data-theme='dark'][data-palette='brass'] {
+  --color-bg-app: #0f0e0c;
+  --color-bg-surface: #161512;
+  --color-bg-elevated: #1f1d19;
+  --color-bg-hover: #292620;
+  --color-border: rgba(255, 250, 240, 0.09);
+  --color-border-subtle: rgba(255, 250, 240, 0.05);
+  --color-text-primary: #f5f2eb;
+  --color-text-secondary: #aba598;
+  --color-text-muted: #857f73;
+  --color-accent: #d4a853;
+  --color-accent-hover: #e0b96a;
+  --color-accent-contrast: #141310;
+  --color-accent-secondary: #b88e3d;
+  --color-accent-text: #e2be74;
+  --color-accent-gradient: linear-gradient(135deg, #d4a853 0%, #b88e3d 100%);
+  --color-logo-primary: #d4a853;
+  --color-logo-accent: #e8cc8f;
+  --color-logo-glow: rgba(212, 168, 83, 0.14);
+  --color-logo-gradient: linear-gradient(135deg, #d4a853 0%, #e8cc8f 100%);
+  --color-focus-ring: rgba(212, 168, 83, 0.32);
+  --glass-bg: rgba(22, 21, 18, 0.82);
+}
+
+[data-theme='light'][data-palette='brass'] {
+  --color-bg-app: #f7f6f2;
+  --color-bg-surface: #ffffff;
+  --color-bg-elevated: #f1efe9;
+  --color-bg-hover: #e8e5dc;
+  --color-border: #e3e0d6;
+  --color-border-subtle: #edeae1;
+  --color-text-primary: #1a1814;
+  --color-text-secondary: #585247;
+  --color-text-muted: #756e61;
+  --color-accent: #8c6214;
+  --color-accent-hover: #74500f;
+  --color-accent-contrast: #ffffff;
+  --color-accent-secondary: #74500f;
+  --color-accent-text: #7d5710;
+  --color-accent-gradient: linear-gradient(135deg, #8c6214 0%, #74500f 100%);
+  --color-logo-primary: #8c6214;
+  --color-logo-accent: #b88425;
+  --color-logo-glow: rgba(140, 98, 20, 0.14);
+  --color-logo-gradient: linear-gradient(135deg, #8c6214 0%, #b88425 100%);
+  --color-focus-ring: rgba(140, 98, 20, 0.25);
+  --glass-bg: rgba(255, 255, 255, 0.9);
+}
+
+/* --- Mineral Teal --- */
+:root[data-palette='teal'],
+[data-theme='dark'][data-palette='teal'] {
+  --color-bg-app: #0d0f10;
+  --color-bg-surface: #141618;
+  --color-bg-elevated: #1b1f22;
+  --color-bg-hover: #24292d;
+  --color-border: rgba(240, 248, 250, 0.09);
+  --color-border-subtle: rgba(240, 248, 250, 0.05);
+  --color-text-primary: #f2f4f5;
+  --color-text-secondary: #a1abb0;
+  --color-text-muted: #7b868b;
+  --color-accent: #1e737d;
+  --color-accent-hover: #175c64;
+  --color-accent-contrast: #ffffff;
+  --color-accent-secondary: #175c64;
+  --color-accent-text: #62b6c0;
+  --color-accent-gradient: linear-gradient(135deg, #1e737d 0%, #175c64 100%);
+  --color-logo-primary: #1e737d;
+  --color-logo-accent: #62b6c0;
+  --color-logo-glow: rgba(30, 115, 125, 0.14);
+  --color-logo-gradient: linear-gradient(135deg, #1e737d 0%, #62b6c0 100%);
+  --color-focus-ring: rgba(98, 182, 192, 0.28);
+  --glass-bg: rgba(20, 22, 24, 0.82);
+}
+
+[data-theme='light'][data-palette='teal'] {
+  --color-bg-app: #f5f7f7;
+  --color-bg-surface: #ffffff;
+  --color-bg-elevated: #eef1f2;
+  --color-bg-hover: #e3e8ea;
+  --color-border: #dfe4e6;
+  --color-border-subtle: #ebeff0;
+  --color-text-primary: #14181a;
+  --color-text-secondary: #4e595e;
+  --color-text-muted: #6c777c;
+  --color-accent: #1b6871;
+  --color-accent-hover: #15535a;
+  --color-accent-contrast: #ffffff;
+  --color-accent-secondary: #15535a;
+  --color-accent-text: #16565e;
+  --color-accent-gradient: linear-gradient(135deg, #1b6871 0%, #15535a 100%);
+  --color-logo-primary: #1b6871;
+  --color-logo-accent: #2e8e99;
+  --color-logo-glow: rgba(27, 104, 113, 0.14);
+  --color-logo-gradient: linear-gradient(135deg, #1b6871 0%, #2e8e99 100%);
+  --color-focus-ring: rgba(27, 104, 113, 0.24);
+  --glass-bg: rgba(255, 255, 255, 0.9);
+}
+
+/* --- Ink & Paper (Editorial Monochrome) --- */
+:root[data-palette='mono'],
+[data-theme='dark'][data-palette='mono'] {
+  --color-bg-app: #0c0c0c;
+  --color-bg-surface: #141414;
+  --color-bg-elevated: #1d1d1d;
+  --color-bg-hover: #272727;
+  --color-border: rgba(255, 255, 255, 0.1);
+  --color-border-subtle: rgba(255, 255, 255, 0.05);
+  --color-text-primary: #f5f5f5;
+  --color-text-secondary: #a3a3a3;
+  --color-text-muted: #7f7f7f;
+  --color-accent: #ededed;
+  --color-accent-hover: #ffffff;
+  --color-accent-contrast: #111111;
+  --color-accent-secondary: #d4d4d4;
+  --color-accent-text: #f5f5f5;
+  --color-accent-gradient: linear-gradient(135deg, #ededed 0%, #d4d4d4 100%);
+  --color-logo-primary: #ededed;
+  --color-logo-accent: #a3a3a3;
+  --color-logo-glow: rgba(255, 255, 255, 0.1);
+  --color-logo-gradient: linear-gradient(135deg, #f5f5f5 0%, #a3a3a3 100%);
+  --color-focus-ring: rgba(237, 237, 237, 0.28);
+  --glass-bg: rgba(20, 20, 20, 0.82);
+}
+
+[data-theme='light'][data-palette='mono'] {
+  --color-bg-app: #f5f5f5;
+  --color-bg-surface: #ffffff;
+  --color-bg-elevated: #efefef;
+  --color-bg-hover: #e5e5e5;
+  --color-border: #e0e0e0;
+  --color-border-subtle: #ececec;
+  --color-text-primary: #141414;
+  --color-text-secondary: #525252;
+  --color-text-muted: #737373;
+  --color-accent: #1a1a1a;
+  --color-accent-hover: #000000;
+  --color-accent-contrast: #ffffff;
+  --color-accent-secondary: #333333;
+  --color-accent-text: #141414;
+  --color-accent-gradient: linear-gradient(135deg, #1a1a1a 0%, #333333 100%);
+  --color-logo-primary: #1a1a1a;
+  --color-logo-accent: #525252;
+  --color-logo-glow: rgba(0, 0, 0, 0.1);
+  --color-logo-gradient: linear-gradient(135deg, #1a1a1a 0%, #525252 100%);
+  --color-focus-ring: rgba(26, 26, 26, 0.22);
+  --glass-bg: rgba(255, 255, 255, 0.9);
+}

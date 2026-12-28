@@ -30,6 +30,7 @@ import { useChatStore } from '@/store/chatStore';
 import { useWalletStore } from '@/store/walletStore';
 import { MemoryManager } from '@/features/memory';
 import { ImageSettingsSection } from '@/features/images';
+import { BrandPalettePicker } from '@/components/common/BrandPalettePicker';
 import { ROUTES } from '@/constants/routes';
 import { cn } from '@/lib/utils/cn';
 import styles from './SettingsPage.module.scss';
@@ -248,6 +249,16 @@ export default function SettingsPage() {
                         </div>
                       </div>
                     </button>
+                  </div>
+
+                  <div className={styles.settingRow} style={{ flexDirection: 'column', alignItems: 'stretch', gap: 'var(--space-3)' }}>
+                    <div className={styles.settingInfo}>
+                      <span className={styles.settingLabel}>Brand Color Palette</span>
+                      <span className={styles.settingDesc}>
+                        Pick your preferred workspace color identity. Changes apply live in both dark and light modes.
+                      </span>
+                    </div>
+                    <BrandPalettePicker />
                   </div>
 
                   <div className={styles.settingRow}>

@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 export const updateSettingsSchema = z.object({
   theme: z.enum(['dark', 'light', 'system']).optional(),
+  palette: z.enum(['pine', 'brass', 'teal', 'mono']).optional(),
   defaultModel: z.enum(['flash', 'pro']).optional(),
   webSearchDefaultOn: z.boolean().optional(),
   imageProvider: z.enum(['auto', 'cloudflare', 'nvidia', 'gemini']).optional(),

@@ -4,6 +4,7 @@ export const updateSettings = asyncHandler(async (req, res) => {
   const user = req.user;
   const {
     theme,
+    palette,
     defaultModel,
     webSearchDefaultOn,
     imageProvider,
@@ -26,6 +27,7 @@ export const updateSettings = asyncHandler(async (req, res) => {
   } = req.body;
 
   if (theme !== undefined) user.settings.theme = theme;
+  if (palette !== undefined) user.settings.palette = palette;
   if (defaultModel !== undefined) user.settings.defaultModel = defaultModel;
   if (webSearchDefaultOn !== undefined) user.settings.webSearchDefaultOn = webSearchDefaultOn;
   if (imageProvider !== undefined) user.settings.imageProvider = imageProvider;
@@ -42,7 +44,10 @@ export const updateSettings = asyncHandler(async (req, res) => {
   if (themePresetLight !== undefined) user.settings.themePresetLight = themePresetLight;
   if (themePresetDark !== undefined) user.settings.themePresetDark = themePresetDark;
   if (customColors !== undefined) {
-    user.settings.customColors = { ...(user.settings.customColors || {}), ...customColors };
+    user.settings.customColors =
+      Object.keys(customColors).length === 0
+        ? {}
+        : { ...(user.settings.customColors || {}), ...customColors };
   }
   if (interviewGuardrailLevel !== undefined) user.settings.interviewGuardrailLevel = interviewGuardrailLevel;
   if (toolExecutionMode !== undefined) user.settings.toolExecutionMode = toolExecutionMode;
