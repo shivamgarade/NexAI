@@ -34,7 +34,7 @@ const envSchema = z.object({
   CLOUDFLARE_IMAGE_MODEL: z.string().default('@cf/black-forest-labs/flux-2-klein-4b'),
   CLOUDFLARE_DAILY_NEURON_LIMIT: z.coerce.number().default(10000),
   NVIDIA_API_KEY: z.string().optional(),
-  NVIDIA_IMAGE_MODEL: z.string().default('black-forest-labs/flux-1-schnell'),
+  NVIDIA_IMAGE_MODEL: z.string().default('black-forest-labs/flux.2-klein-4b'),
 
   // Subsequent steps
   PINECONE_API_KEY: z.string().optional(),

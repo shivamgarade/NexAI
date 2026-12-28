@@ -334,12 +334,14 @@ async function generateWithNvidia({ prompt, width, height, steps = 4, seed }) {
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
+    const isKleinModel = model.includes('flux.2-klein') || model.includes('flux-3-image-klein');
     const payload = {
       prompt,
       width,
       height,
-      steps: Math.min(Math.max(1, steps), model.includes('schnell') ? 4 : 30),
-      seed: Number.isInteger(seed) ? seed : 0,
+      steps: Math.min(Math.max(1, steps), model.includes('schnell') || isKleinModel ? 4 : 30),
+      // flux.2-klein / flux-3-image-klein reject extra fields like `seed` with HTTP 422
+      ...(!isKleinModel ? { seed: Number.isInteger(seed) ? seed : 0 } : {}),
     };
 
     const response = await fetch(url, {
@@ -362,6 +364,11 @@ async function generateWithNvidia({ prompt, width, height, steps = 4, seed }) {
     const artifact = json?.artifacts?.[0];
     if (!artifact?.base64) {
       throw new Error('Empty image artifact returned by NVIDIA NIM');
+    }
+
+    const finishReason = artifact.finishReason || artifact.finish_reason;
+    if (finishReason === 'CONTENT_FILTERED') {
+      throw new Error('NVIDIA NIM returned CONTENT_FILTERED placeholder image');
     }
 
     const buffer = Buffer.from(artifact.base64, 'base64');

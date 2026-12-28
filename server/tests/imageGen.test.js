@@ -64,7 +64,7 @@ describe('Image Generation Feature', () => {
     env.CLOUDFLARE_API_TOKEN = '';
     env.CLOUDFLARE_IMAGE_MODEL = '@cf/black-forest-labs/flux-2-klein-4b';
     env.NVIDIA_API_KEY = '';
-    env.NVIDIA_IMAGE_MODEL = 'black-forest-labs/flux-1-schnell';
+    env.NVIDIA_IMAGE_MODEL = 'black-forest-labs/flux.2-klein-4b';
     env.GEMINI_IMAGE_MODEL = '';
 
     if (userA || userB) {
@@ -251,6 +251,44 @@ describe('Image Generation Feature', () => {
       expect(res.body.data.image.provider).toBe('nvidia');
       expect(res.body.data.image.fallbackFrom).toBe('cloudflare');
       expect(res.body.data.image.seed).toBe(42);
+    });
+
+    it('rejects NVIDIA CONTENT_FILTERED placeholder and falls back to Cloudflare', async () => {
+      env.CLOUDFLARE_ACCOUNT_ID = 'cf-acc';
+      env.CLOUDFLARE_API_TOKEN = 'cf-tok';
+      env.NVIDIA_API_KEY = 'nv-key';
+
+      vi.spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({
+            artifacts: [{ base64: TINY_PNG_B64, finishReason: 'CONTENT_FILTERED' }],
+          }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ success: true, result: { image: TINY_PNG_B64 }, errors: [] }),
+        });
+      vi.spyOn(storageService, 'upload').mockResolvedValueOnce({
+        url: '/uploads/mock_cf_fallback.png',
+        thumbnailUrl: '/uploads/mock_cf_fallback.png',
+        fileId: 'mock_cf_fallback.png',
+        size: TINY_PNG_BUFFER.length,
+        provider: 'local',
+      });
+
+      const res = await request(app)
+        .post('/api/images/generate')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .send({ prompt: 'A sunlit library interior', provider: 'nvidia' });
+
+      expect(res.status).toBe(201);
+      expect(res.body.data.image.provider).toBe('cloudflare');
+      expect(res.body.data.image.fallbackFrom).toBe('nvidia');
+
+      // Verify `seed` was omitted for flux.2-klein
+      const sentBody = JSON.parse(globalThis.fetch.mock.calls[0][1].body);
+      expect(sentBody).not.toHaveProperty('seed');
     });
 
     it('explicitly saves image to Library once and isolates images across users', async () => {
