@@ -21,10 +21,20 @@ const envSchema = z.object({
   GEMINI_PRO_MODEL: z.string().default('gemini-3.1-pro-preview'),
   GEMINI_EMBED_MODEL: z.string().default('gemini-embedding-001'),
   GEMINI_TTS_MODEL: z.string().default('gemini-3.8-flash-lite-tts'),
+  GEMINI_IMAGE_MODEL: z.string().optional(),
   CREDITS_PER_100_TOKENS: z.coerce.number().default(1),
   CREDIT_ENFORCEMENT_MODE: z
     .enum(['quota_free', 'credit_strict'])
     .default(process.env.NODE_ENV === 'test' ? 'credit_strict' : 'quota_free'),
+
+  // Image Generation (Cloudflare Workers AI primary free tier + NVIDIA NIM optional fallback + Gemini opt-in)
+  IMAGE_PROVIDER: z.enum(['auto', 'cloudflare', 'nvidia', 'gemini']).default('auto'),
+  CLOUDFLARE_ACCOUNT_ID: z.string().optional(),
+  CLOUDFLARE_API_TOKEN: z.string().optional(),
+  CLOUDFLARE_IMAGE_MODEL: z.string().default('@cf/black-forest-labs/flux-2-klein-4b'),
+  CLOUDFLARE_DAILY_NEURON_LIMIT: z.coerce.number().default(10000),
+  NVIDIA_API_KEY: z.string().optional(),
+  NVIDIA_IMAGE_MODEL: z.string().default('black-forest-labs/flux-1-schnell'),
 
   // Subsequent steps
   PINECONE_API_KEY: z.string().optional(),

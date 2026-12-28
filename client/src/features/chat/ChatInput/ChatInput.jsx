@@ -17,6 +17,7 @@ import {
   X,
   AudioLines,
   Volume2,
+  ImagePlus,
 } from 'lucide-react';
 import { IconButton } from '@/components/ui/IconButton';
 import { SkillPickerModal, VariableFillModal } from '@/features/skills';
@@ -65,6 +66,7 @@ export function ChatInput({ prefillValue, onClearPrefill }) {
   const [attachedContexts, setAttachedContexts] = useState([]);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [isAttachModalOpen, setIsAttachModalOpen] = useState(false);
+  const [isImageMode, setIsImageMode] = useState(false);
   const [selectedPromptForVariables, setSelectedPromptForVariables] = useState(null);
   const textareaRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -367,7 +369,14 @@ export function ChatInput({ prefillValue, onClearPrefill }) {
     if (textareaRef.current) {
       textareaRef.current.style.height = '24px';
     }
-    await sendMessage(messageToSend, attachments, { skill: activeSkill });
+    const enabledTools = isImageMode ? ['generate_image'] : undefined;
+    if (isImageMode) {
+      setIsImageMode(false);
+    }
+    await sendMessage(messageToSend, attachments, {
+      skill: activeSkill,
+      ...(enabledTools ? { enabledTools } : {}),
+    });
   };
 
   useEffect(() => {
@@ -661,6 +670,24 @@ export function ChatInput({ prefillValue, onClearPrefill }) {
           />
         )}
 
+        {/* Active Image Generation Mode Pill */}
+        {isImageMode && (
+          <div className={styles.activeSkillPill}>
+            <ImagePlus size={13} className={styles.activeSkillIcon} />
+            <span className={styles.activeSkillName}>Create Image</span>
+            <span className={styles.activeSkillTools}>• Free-tier FLUX</span>
+            <button
+              type="button"
+              className={styles.activeSkillRemoveBtn}
+              onClick={() => setIsImageMode(false)}
+              title="Exit image generation mode"
+              aria-label="Exit image generation mode"
+            >
+              <X size={12} />
+            </button>
+          </div>
+        )}
+
         {/* Active Tool-Enabled Skill Pill */}
         {activeSkill && (
           <div className={styles.activeSkillPill}>
@@ -713,6 +740,10 @@ export function ChatInput({ prefillValue, onClearPrefill }) {
               onSelect={(item) => setAttachedContexts((prev) => [...prev, item])}
               onUploadLocal={() => fileInputRef.current?.click()}
               onOpenSkills={() => setIsPickerOpen(true)}
+              onToggleImageMode={() => {
+                setIsImageMode(true);
+                setTimeout(() => textareaRef.current?.focus(), 0);
+              }}
             />
           </div>
 
@@ -723,7 +754,13 @@ export function ChatInput({ prefillValue, onClearPrefill }) {
             onChange={handleInputChange}
             onClick={handleInputClick}
             onKeyDown={handleKeyDown}
-            placeholder={activeSkill ? `Ask ${activeSkill.title}...` : "Write a message... ('/' for skills)"}
+            placeholder={
+              isImageMode
+                ? 'Describe the image you want to create...'
+                : activeSkill
+                  ? `Ask ${activeSkill.title}...`
+                  : "Write a message... ('/' for skills)"
+            }
             className={styles.textarea}
             aria-label="Chat input message"
           />

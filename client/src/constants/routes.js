@@ -11,6 +11,7 @@ export const ROUTES = {
   SKILLS: '/skills',
   AUTOMATIONS: '/automations',
   INTERVIEW: '/interview',
+  IMAGES: '/images',
   SEARCH: '/search',
   WALLET: '/wallet',
   SETTINGS: '/settings',

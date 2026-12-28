@@ -338,9 +338,12 @@ export async function* streamChatReply({
     for (const call of pendingFunctionCalls) {
       const stepId = `step-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       const isSearch = call.name === 'web_search';
+      const isImageGen = call.name === 'generate_image';
       const actionTitle = isSearch
         ? `Searching web: "${call.args?.query || ''}"`
-        : `Executing ${call.name}`;
+        : isImageGen
+          ? `Generating image: "${(call.args?.prompt || '').slice(0, 48)}"`
+          : `Executing ${call.name}`;
 
       yield {
         step: {
@@ -365,9 +368,17 @@ export async function* streamChatReply({
         accumulatedSearchResults.push(...result.results);
       }
 
+      if (isImageGen && result?.success && result?.image) {
+        yield { generatedImage: result.image };
+      }
+
       const completedTitle = isSearch
         ? `Found ${result.resultsCount || (result.results ? result.results.length : 0)} search results for "${call.args?.query || ''}"`
-        : `Completed ${call.name}`;
+        : isImageGen
+          ? result?.success && result?.image
+            ? `Generated image (${result.image.width}×${result.image.height} via ${result.image.provider})`
+            : `Image generation failed`
+          : `Completed ${call.name}`;
 
       yield {
         step: {
@@ -377,7 +388,7 @@ export async function* streamChatReply({
           title: completedTitle,
           input: call.args,
           output: result,
-          status: 'completed',
+          status: result?.error ? 'failed' : 'completed',
         },
       };
 
@@ -393,14 +404,19 @@ export async function* streamChatReply({
         };
       }
 
+      const directive = isImageGen
+        ? result?.success
+          ? 'The generated image is already rendered inline in the chat interface for the user. Do NOT output raw URLs, base64 strings, or markdown image syntax (![]()). Briefly confirm what you generated and offer helpful adjustments.'
+          : 'Image generation could not complete. Explain the error concisely to the user and mention configuring CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN (or NVIDIA_API_KEY) in server/.env if unconfigured.'
+        : 'CRITICAL GROUNDING DIRECTIVE: Synthesize your final answer directly from these live verified web research findings. You MUST cite and detail the specific models, versions, codenames, and use cases returned in the search findings (such as Gemini 4 Argon, Gemini 4 Carbon, Gemini 4 Hydrogen, Gemini 4 Neon, Deep Think). It is a severe error to claim these codenames do not exist or to present deprecated 2024 versions (Gemini 1.0, 1.5, 2.0) as Google\'s newest models when newer generations are present in the search evidence.';
+
       toolResponseParts.push({
         functionResponse: {
           name: call.name,
           ...(call.id ? { id: call.id } : {}),
           response: {
             ...result,
-            directive:
-              'CRITICAL GROUNDING DIRECTIVE: Synthesize your final answer directly from these live verified web research findings. You MUST cite and detail the specific models, versions, codenames, and use cases returned in the search findings (such as Gemini 4 Argon, Gemini 4 Carbon, Gemini 4 Hydrogen, Gemini 4 Neon, Deep Think). It is a severe error to claim these codenames do not exist or to present deprecated 2024 versions (Gemini 1.0, 1.5, 2.0) as Google\'s newest models when newer generations are present in the search evidence.',
+            directive,
             ...(iteration >= MAX_TOOL_ITERATIONS - 1
               ? { note: 'Tool step limit reached. Provide your final answer to the user now using all collected evidence.' }
               : {}),

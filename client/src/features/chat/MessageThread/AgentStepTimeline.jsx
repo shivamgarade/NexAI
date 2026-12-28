@@ -4,6 +4,7 @@ import {
   Globe,
   Code2,
   FileText,
+  ImagePlus,
   ExternalLink,
   ChevronDown,
   Loader2,
@@ -130,6 +131,9 @@ export function AgentStepTimeline({
     }
     if (tool === 'workspace_search' || type === 'file') {
       return <FileText size={13} className={styles.nodeIcon} />;
+    }
+    if (tool === 'generate_image') {
+      return <ImagePlus size={13} className={styles.nodeIcon} />;
     }
     return <Clock size={13} className={styles.nodeIcon} />;
   };

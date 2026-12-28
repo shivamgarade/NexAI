@@ -10,12 +10,12 @@ const usageLogSchema = new mongoose.Schema(
     },
     model: {
       type: String,
-      enum: ['flash', 'pro', 'tts'],
+      enum: ['flash', 'pro', 'tts', 'image'],
       required: true,
     },
     feature: {
       type: String,
-      enum: ['chat', 'library', 'docgen', 'document', 'interview', 'schema'],
+      enum: ['chat', 'library', 'docgen', 'document', 'interview', 'schema', 'image'],
       required: true,
     },
     tokensUsed: {
