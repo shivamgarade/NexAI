@@ -19,6 +19,7 @@ const envSchema = z.object({
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_FLASH_MODEL: z.string().default('gemini-3.5-flash-lite'),
   GEMINI_PRO_MODEL: z.string().default('gemini-3.1-pro-preview'),
+  GEMINI_INTERVIEW_GRADER_MODEL: z.string().optional(),
   GEMINI_EMBED_MODEL: z.string().default('gemini-embedding-001'),
   GEMINI_TTS_MODEL: z.string().default('gemini-3.8-flash-lite-tts'),
   GEMINI_IMAGE_MODEL: z.string().optional(),

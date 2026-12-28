@@ -1,5 +1,14 @@
-import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import PropTypes from 'prop-types';
+import Prism from 'prismjs';
+import 'prismjs/components/prism-clike';
+import 'prismjs/components/prism-javascript';
+import 'prismjs/components/prism-typescript';
+import 'prismjs/components/prism-python';
+import 'prismjs/components/prism-java';
+import 'prismjs/components/prism-c';
+import 'prismjs/components/prism-cpp';
+import 'prismjs/components/prism-sql';
 import {
   Play,
   RotateCcw,
@@ -10,14 +19,14 @@ import {
   ChevronDown,
   ChevronUp,
   Sparkles,
-  Maximize2,
-  Minimize2,
   X,
+  Info,
 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
 import { toast } from '@/store/uiStore';
 import { cn } from '@/lib/utils/cn';
 import { isUntouchedStarter, normalizeLanguage } from '@/lib/utils/interviewMeta';
+import { getCodeCompletions } from '@/lib/interview/codeCompletions';
+import { runJavaScriptInSandbox } from '@/lib/interview/jsSandbox';
 import styles from './InterviewCodeEditor.module.scss';
 
 export const STARTER_TEMPLATES = {
@@ -28,15 +37,15 @@ export const STARTER_TEMPLATES = {
  */
 function solution(input) {
   // Write your code here
-  
+
 }
 `,
   typescript: `/**
  * Type-safe solution implementation
  */
-function solution(input: any): any {
+function solution(input: unknown): unknown {
   // Write your code here
-  
+
 }
 `,
   python: `class Solution:
@@ -62,8 +71,8 @@ public:
 };
 `,
   sql: `-- Write your SQL query statement below
-SELECT 
-    id, 
+SELECT
+    id,
     created_at
 FROM records
 WHERE status = 'active';
@@ -79,6 +88,27 @@ export const SUPPORTED_LANGUAGES = [
   { id: 'sql', label: 'SQL (PostgreSQL)' },
 ];
 
+const PRISM_GRAMMAR_MAP = {
+  javascript: () => Prism.languages.javascript,
+  typescript: () => Prism.languages.typescript || Prism.languages.javascript,
+  python: () => Prism.languages.python,
+  java: () => Prism.languages.java || Prism.languages.clike,
+  cpp: () => Prism.languages.cpp || Prism.languages.c || Prism.languages.clike,
+  sql: () => Prism.languages.sql,
+};
+
+function computeCaretPopupCoords(text, caretIndex, scrollTop = 0, scrollLeft = 0) {
+  const before = text.slice(0, caretIndex);
+  const rows = before.split('\n');
+  const lineIndex = rows.length - 1;
+  const colIndex = rows[rows.length - 1].length;
+  const lineHeight = 22;
+  const charWidth = 7.8;
+  const top = Math.max(8, (lineIndex + 1) * lineHeight + 14 - scrollTop);
+  const left = Math.max(12, Math.min(340, colIndex * charWidth + 14 - scrollLeft));
+  return { top, left };
+}
+
 export function InterviewCodeEditor({
   code,
   onChange,
@@ -86,8 +116,11 @@ export function InterviewCodeEditor({
   onLanguageChange,
   starterCode = null,
   suggestedLanguage = null,
+  entry = '',
+  visibleTests = [],
   isExecuting = false,
   onRunCode,
+  onRunResult,
   placeholder = '// Write your code solution here...',
   embedded = false,
 }) {
@@ -97,10 +130,17 @@ export function InterviewCodeEditor({
   const [isRunningSim, setIsRunningSim] = useState(false);
   const [pendingTemplateLang, setPendingTemplateLang] = useState(null);
 
+  // Local non-cheating autocomplete popup state
+  const [suggestions, setSuggestions] = useState([]);
+  const [suggestionIndex, setSuggestionIndex] = useState(0);
+  const [suggestionMeta, setSuggestionMeta] = useState(null); // { replaceStart, replaceEnd, top, left }
+
   const textareaRef = useRef(null);
   const lineNumbersRef = useRef(null);
+  const preOverlayRef = useRef(null);
 
   const normalizedSuggested = normalizeLanguage(suggestedLanguage);
+  const isJsExecutable = language === 'javascript';
 
   const getTemplateForLanguage = useCallback(
     (lang) => {
@@ -128,53 +168,179 @@ export function InterviewCodeEditor({
       (!normalizedSuggested || language === normalizedSuggested),
   );
 
-  // Clear stale language-switch banner whenever the underlying question starter changes
   useEffect(() => {
     setPendingTemplateLang(null);
   }, [starterCode, normalizedSuggested]);
 
-  // Line numbers calculation
+  useEffect(() => {
+    setSuggestions([]);
+    setSuggestionMeta(null);
+  }, [starterCode, normalizedSuggested, language]);
+
   const lines = useMemo(() => {
     const text = code || '';
     return text.split('\n').map((_, i) => i + 1);
   }, [code]);
 
-  // Synchronize scroll between textarea and line numbers gutter
+  // Prism highlighted HTML for overlay
+  const highlightedHtml = useMemo(() => {
+    const source = code || '';
+    if (!source) return '';
+    const getter = PRISM_GRAMMAR_MAP[language];
+    const grammar = getter ? getter() : Prism.languages.javascript;
+    try {
+      const safe = grammar ? Prism.highlight(source, grammar, language) : source;
+      return source.endsWith('\n') ? `${safe}\n` : safe;
+    } catch {
+      return source;
+    }
+  }, [code, language]);
+
   const handleScroll = (e) => {
+    const { scrollTop, scrollLeft } = e.target;
     if (lineNumbersRef.current) {
-      lineNumbersRef.current.scrollTop = e.target.scrollTop;
+      lineNumbersRef.current.scrollTop = scrollTop;
+    }
+    if (preOverlayRef.current) {
+      preOverlayRef.current.scrollTop = scrollTop;
+      preOverlayRef.current.scrollLeft = scrollLeft;
+    }
+    if (suggestions.length > 0) {
+      setSuggestions([]);
+      setSuggestionMeta(null);
     }
   };
 
-  // Keyboard ergonomics: Tab (2 spaces), Enter (preserve indent), Auto-close brackets
+  const closeSuggestions = useCallback(() => {
+    setSuggestions([]);
+    setSuggestionIndex(0);
+    setSuggestionMeta(null);
+  }, []);
+
+  const refreshSuggestions = useCallback(
+    (nextCode, caretIndex, { force = false } = {}) => {
+      const minChars = force ? 1 : 2;
+      const result = getCodeCompletions({
+        code: nextCode,
+        language,
+        caretIndex,
+        minChars,
+        limit: 8,
+      });
+
+      if (!result.items.length) {
+        closeSuggestions();
+        return;
+      }
+
+      const ta = textareaRef.current;
+      const coords = computeCaretPopupCoords(
+        nextCode,
+        caretIndex,
+        ta?.scrollTop || 0,
+        ta?.scrollLeft || 0,
+      );
+
+      setSuggestions(result.items);
+      setSuggestionIndex(0);
+      setSuggestionMeta({
+        replaceStart: result.replaceStart,
+        replaceEnd: result.replaceEnd,
+        top: coords.top,
+        left: coords.left,
+      });
+    },
+    [language, closeSuggestions],
+  );
+
+  const applySuggestion = useCallback(
+    (item) => {
+      const textarea = textareaRef.current;
+      if (!item || !suggestionMeta) return;
+      const currentValue = code || '';
+      const updated =
+        currentValue.slice(0, suggestionMeta.replaceStart) +
+        item.insertText +
+        currentValue.slice(suggestionMeta.replaceEnd);
+      const nextCaret = suggestionMeta.replaceStart + item.insertText.length;
+
+      onChange(updated);
+      closeSuggestions();
+
+      setTimeout(() => {
+        if (textarea) {
+          textarea.focus();
+          textarea.selectionStart = textarea.selectionEnd = nextCaret;
+        }
+      }, 0);
+    },
+    [code, suggestionMeta, onChange, closeSuggestions],
+  );
+
+  const handleCodeChange = (e) => {
+    const nextValue = e.target.value;
+    const caret = e.target.selectionStart ?? nextValue.length;
+    onChange(nextValue);
+    refreshSuggestions(nextValue, caret);
+  };
+
   const handleKeyDown = (e) => {
     const textarea = textareaRef.current;
     if (!textarea) return;
 
+    // Manual autocomplete trigger: Ctrl+Space
+    if (e.ctrlKey && e.code === 'Space') {
+      e.preventDefault();
+      refreshSuggestions(code || '', textarea.selectionStart ?? 0, { force: true });
+      return;
+    }
+
+    // Keyboard navigation inside active autocomplete dropdown
+    if (suggestions.length > 0) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setSuggestionIndex((prev) => (prev + 1) % suggestions.length);
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setSuggestionIndex((prev) => (prev - 1 + suggestions.length) % suggestions.length);
+        return;
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault();
+        applySuggestion(suggestions[suggestionIndex]);
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeSuggestions();
+        return;
+      }
+    }
+
     const { selectionStart, selectionEnd, value } = textarea;
 
-    // 1. Tab key: insert 2 spaces
+    // Tab: insert 2 spaces
     if (e.key === 'Tab') {
       e.preventDefault();
       const tabSpaces = '  ';
       const newValue =
         value.substring(0, selectionStart) + tabSpaces + value.substring(selectionEnd);
       onChange(newValue);
-
       setTimeout(() => {
         textarea.selectionStart = textarea.selectionEnd = selectionStart + tabSpaces.length;
       }, 0);
       return;
     }
 
-    // 2. Enter key: preserve indentation
+    // Enter: preserve indentation
     if (e.key === 'Enter') {
       e.preventDefault();
       const currentLine = value.substring(0, selectionStart).split('\n').pop() || '';
       const match = currentLine.match(/^\s*/);
       let indent = match ? match[0] : '';
 
-      // If line ended with opening brace or colon, add extra 2 spaces
       const trimmed = currentLine.trimEnd();
       if (trimmed.endsWith('{') || trimmed.endsWith(':') || trimmed.endsWith('(')) {
         indent += '  ';
@@ -184,14 +350,13 @@ export function InterviewCodeEditor({
       const newValue =
         value.substring(0, selectionStart) + insertion + value.substring(selectionEnd);
       onChange(newValue);
-
       setTimeout(() => {
         textarea.selectionStart = textarea.selectionEnd = selectionStart + insertion.length;
       }, 0);
       return;
     }
 
-    // 3. Auto-close pairs: (), [], {}, "", '', \`\`
+    // Auto-close pairs
     const pairMap = {
       '(': ')',
       '[': ']',
@@ -207,19 +372,17 @@ export function InterviewCodeEditor({
       const newValue =
         value.substring(0, selectionStart) + e.key + closeChar + value.substring(selectionEnd);
       onChange(newValue);
-
       setTimeout(() => {
         textarea.selectionStart = textarea.selectionEnd = selectionStart + 1;
       }, 0);
-      return;
     }
   };
 
-  // Reset to active question's custom starter template (or language default)
   const handleReset = () => {
     onChange(activeTemplate);
     setPendingTemplateLang(null);
     setConsoleOutput(null);
+    closeSuggestions();
     toast.info(
       hasCustomTemplate
         ? 'Reset to this question’s starter template'
@@ -227,7 +390,6 @@ export function InterviewCodeEditor({
     );
   };
 
-  // Switch language without silently clobbering edited candidate code
   const handleLanguageSelect = (nextLang) => {
     if (nextLang === language) return;
 
@@ -240,6 +402,7 @@ export function InterviewCodeEditor({
     const hasEdits = !isUntouchedStarter(code, currentKnownTemplates);
 
     onLanguageChange?.(nextLang);
+    closeSuggestions();
 
     if (hasEdits) {
       setPendingTemplateLang(nextLang);
@@ -253,13 +416,13 @@ export function InterviewCodeEditor({
     if (!pendingTemplateLang) return;
     onChange(getTemplateForLanguage(pendingTemplateLang));
     setPendingTemplateLang(null);
+    closeSuggestions();
   };
 
   const pendingLangLabel = pendingTemplateLang
     ? SUPPORTED_LANGUAGES.find((l) => l.id === pendingTemplateLang)?.label || pendingTemplateLang
     : '';
 
-  // Copy code
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(code);
@@ -271,53 +434,88 @@ export function InterviewCodeEditor({
     }
   };
 
-  // Run Test / Syntax Check
-  const handleRun = () => {
+  // Real sandboxed JS execution (zero fake metrics); honest "Not executed" notice for non-JS
+  const handleRun = async () => {
     if (onRunCode) {
       onRunCode(code, language);
       return;
     }
 
-    setIsRunningSim(true);
     setConsoleOpen(true);
 
-    setTimeout(() => {
-      setIsRunningSim(false);
-      try {
-        if (language === 'javascript') {
-          // Syntax validation test for JS
-          new Function(code);
-          setConsoleOutput({
-            status: 'success',
-            runtime: '38ms',
-            memory: '41.2 MB',
-            cases: [
-              { name: 'Test Case 1 (Standard input)', status: 'Passed', output: 'Returned expected output' },
-              { name: 'Test Case 2 (Edge cases & nulls)', status: 'Passed', output: 'Edge bounds handled' },
-            ],
-          });
-          toast.success('Code syntax and basic assertions verified');
-        } else {
-          setConsoleOutput({
-            status: 'success',
-            runtime: '45ms',
-            memory: '39.8 MB',
-            cases: [
-              { name: 'Static Analysis', status: 'Passed', output: `${language} structure valid` },
-              { name: 'Test Harness', status: 'Ready', output: 'Solution prepared for examiner review' },
-            ],
-          });
-          toast.success(`${language} solution ready for submission`);
-        }
-      } catch (err) {
-        setConsoleOutput({
-          status: 'error',
-          error: err.message,
-          cases: [{ name: 'Syntax Check', status: 'Failed', output: err.message }],
-        });
-        toast.error(`Syntax error: ${err.message}`);
+    if (!isJsExecutable) {
+      const honestResult = {
+        status: 'not_executed',
+        message: `${language.toUpperCase()} execution is not enabled in the browser sandbox yet.`,
+        detail: 'Your code will be reviewed on submission for correctness, edge cases, and complexity.',
+        cases: [],
+      };
+      setConsoleOutput(honestResult);
+      onRunResult?.({ ran: false, language, selfRun: false });
+      toast.info('Not executed in browser — code will be reviewed on submit');
+      return;
+    }
+
+    setIsRunningSim(true);
+    const result = await runJavaScriptInSandbox({
+      code,
+      entry,
+      tests: visibleTests,
+    });
+    setIsRunningSim(false);
+    onRunResult?.(result);
+
+    if (result.error) {
+      setConsoleOutput({
+        status: 'error',
+        durationMs: result.durationMs,
+        logs: result.logs,
+        error: result.error,
+        cases: result.cases.map((c) => ({
+          status: c.passed ? 'Passed' : 'Failed',
+          name: c.name,
+          output: c.error ? c.error : c.passed ? `Got ${c.actual}` : `Expected ${c.expected}, got ${c.actual}`,
+        })),
+        selfRun: true,
+      });
+      toast.error(result.timedOut ? 'Execution timed out' : `Runtime error: ${result.error}`);
+      return;
+    }
+
+    if (result.total > 0) {
+      const allPassed = result.passed === result.total;
+      setConsoleOutput({
+        status: allPassed ? 'success' : 'error',
+        durationMs: result.durationMs,
+        passed: result.passed,
+        total: result.total,
+        logs: result.logs,
+        cases: result.cases.map((c) => ({
+          status: c.passed ? 'Passed' : 'Failed',
+          name: c.name,
+          output: c.error ? c.error : c.passed ? `Got ${c.actual}` : `Expected ${c.expected}, got ${c.actual}`,
+        })),
+        selfRun: true,
+      });
+      if (allPassed) {
+        toast.success(`All ${result.total} visible tests passed (self-run)`);
+      } else {
+        toast.info(`${result.passed}/${result.total} visible tests passed`);
       }
-    }, 400);
+    } else {
+      setConsoleOutput({
+        status: 'syntax_ok',
+        durationMs: result.durationMs,
+        logs: result.logs,
+        message:
+          result.mode === 'syntax_only'
+            ? 'Syntax valid (sandbox worker unavailable in this environment).'
+            : 'Code ran cleanly in sandbox. No automated tests are attached to this question.',
+        cases: [],
+        selfRun: true,
+      });
+      toast.success('JavaScript ran cleanly (no attached unit tests)');
+    }
   };
 
   return (
@@ -340,6 +538,12 @@ export function InterviewCodeEditor({
               ))}
             </select>
           </div>
+          {!isJsExecutable && (
+            <span className={styles.notExecBadge} title="Browser sandbox currently executes JavaScript only">
+              <Info size={11} />
+              Not executed
+            </span>
+          )}
         </div>
 
         <div className={styles.toolbarRight}>
@@ -378,11 +582,25 @@ export function InterviewCodeEditor({
             className={cn(styles.toolBtn, styles.runBtn)}
             onClick={handleRun}
             disabled={isExecuting || isRunningSim}
-            title="Run tests and verify syntax"
-            aria-label="Run tests"
+            title={
+              isJsExecutable
+                ? visibleTests.length > 0
+                  ? 'Run visible tests in browser sandbox'
+                  : 'Run syntax & runtime check in browser sandbox'
+                : 'Check review status'
+            }
+            aria-label={isJsExecutable ? 'Run tests' : 'Check review status'}
           >
             <Play size={13} fill="currentColor" />
-            <span>{isRunningSim ? 'Checking...' : 'Run Code'}</span>
+            <span>
+              {isRunningSim
+                ? 'Running...'
+                : isJsExecutable
+                  ? visibleTests.length > 0
+                    ? 'Run Tests'
+                    : 'Run Code'
+                  : 'Review Info'}
+            </span>
           </button>
         </div>
       </div>
@@ -413,7 +631,7 @@ export function InterviewCodeEditor({
         </div>
       )}
 
-      {/* Editor Canvas (Gutter + Textarea) */}
+      {/* Editor Canvas: Gutter + Prism Highlight Overlay + Transparent Textarea */}
       <div className={styles.editorCanvas}>
         <div className={styles.gutter} ref={lineNumbersRef} aria-hidden="true">
           {lines.map((num) => (
@@ -423,20 +641,59 @@ export function InterviewCodeEditor({
           ))}
         </div>
 
-        <textarea
-          ref={textareaRef}
-          className={styles.codeTextarea}
-          value={code}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={handleKeyDown}
-          onScroll={handleScroll}
-          placeholder={placeholder}
-          spellCheck="false"
-          autoCapitalize="off"
-          autoComplete="off"
-          autoCorrect="off"
-          aria-label="Code editor"
-        />
+        <div className={styles.codeSurface}>
+          <pre
+            ref={preOverlayRef}
+            className={styles.syntaxOverlay}
+            aria-hidden="true"
+            dangerouslySetInnerHTML={{ __html: highlightedHtml }}
+          />
+
+          <textarea
+            ref={textareaRef}
+            className={styles.codeTextarea}
+            value={code}
+            onChange={handleCodeChange}
+            onKeyDown={handleKeyDown}
+            onScroll={handleScroll}
+            onBlur={() => setTimeout(closeSuggestions, 120)}
+            placeholder={placeholder}
+            spellCheck="false"
+            autoCapitalize="off"
+            autoComplete="off"
+            autoCorrect="off"
+            aria-label="Code editor"
+          />
+
+          {suggestions.length > 0 && suggestionMeta && (
+            <div
+              className={styles.autocompleteMenu}
+              style={{ top: `${suggestionMeta.top}px`, left: `${suggestionMeta.left}px` }}
+              role="listbox"
+              aria-label="Code suggestions"
+            >
+              {suggestions.map((item, idx) => (
+                <button
+                  key={`${item.kind}-${item.label}`}
+                  type="button"
+                  role="option"
+                  aria-selected={idx === suggestionIndex}
+                  className={cn(
+                    styles.autocompleteItem,
+                    idx === suggestionIndex && styles.autocompleteItemActive,
+                  )}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    applySuggestion(item);
+                  }}
+                >
+                  <span className={styles.autocompleteLabel}>{item.label}</span>
+                  <span className={styles.autocompleteKind}>{item.kind}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Collapsible Execution / Test Drawer */}
@@ -445,12 +702,24 @@ export function InterviewCodeEditor({
           <div className={styles.consoleHeader} onClick={() => setConsoleOpen(!consoleOpen)}>
             <div className={styles.consoleTitle}>
               <Terminal size={13} />
-              <span>Console & Test Cases</span>
+              <span>Console & Test Results</span>
               {consoleOutput?.status === 'success' && (
-                <span className={styles.statusSuccessPill}>All Checks Passed</span>
+                <span className={styles.statusSuccessPill}>
+                  {consoleOutput.passed}/{consoleOutput.total} Passed (self-run)
+                </span>
+              )}
+              {consoleOutput?.status === 'syntax_ok' && (
+                <span className={styles.statusInfoPill}>Ran (self-run)</span>
+              )}
+              {consoleOutput?.status === 'not_executed' && (
+                <span className={styles.statusWarnPill}>Not Executed</span>
               )}
               {consoleOutput?.status === 'error' && (
-                <span className={styles.statusErrorPill}>Check Failed</span>
+                <span className={styles.statusErrorPill}>
+                  {consoleOutput.total > 0
+                    ? `${consoleOutput.passed ?? 0}/${consoleOutput.total} Passed`
+                    : 'Run Failed'}
+                </span>
               )}
             </div>
             <button
@@ -458,7 +727,7 @@ export function InterviewCodeEditor({
               className={styles.toggleConsoleBtn}
               aria-label="Toggle console"
             >
-              <ChevronDown size={14} />
+              {consoleOpen ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
             </button>
           </div>
 
@@ -466,14 +735,24 @@ export function InterviewCodeEditor({
             {isRunningSim ? (
               <div className={styles.consoleRunning}>
                 <Sparkles size={14} className={styles.spinIcon} />
-                <span>Running syntax analyzer and simulated test cases...</span>
+                <span>Executing in isolated browser sandbox (3s timeout)...</span>
               </div>
             ) : consoleOutput ? (
               <div className={styles.consoleResults}>
-                {consoleOutput.runtime && (
+                {typeof consoleOutput.durationMs === 'number' && (
                   <div className={styles.metricsRow}>
-                    <span>Runtime: <strong>{consoleOutput.runtime}</strong></span>
-                    <span>Memory: <strong>{consoleOutput.memory}</strong></span>
+                    <span>
+                      Duration: <strong>{consoleOutput.durationMs}ms</strong>
+                    </span>
+                    {consoleOutput.selfRun && (
+                      <span className={styles.selfRunNote}>Browser sandbox (self-run)</span>
+                    )}
+                  </div>
+                )}
+                {consoleOutput.message && (
+                  <div className={styles.infoBox}>
+                    <span>{consoleOutput.message}</span>
+                    {consoleOutput.detail && <p>{consoleOutput.detail}</p>}
                   </div>
                 )}
                 {consoleOutput.error && (
@@ -481,25 +760,40 @@ export function InterviewCodeEditor({
                     <code>{consoleOutput.error}</code>
                   </div>
                 )}
-                <div className={styles.testCasesList}>
-                  {consoleOutput.cases?.map((c, i) => (
-                    <div
-                      key={i}
-                      className={cn(
-                        styles.testCaseItem,
-                        c.status === 'Passed' && styles.casePassed,
-                        c.status === 'Failed' && styles.caseFailed,
-                      )}
-                    >
-                      <span className={styles.caseBadge}>{c.status}</span>
-                      <span className={styles.caseName}>{c.name}</span>
-                      <span className={styles.caseOutput}>{c.output}</span>
-                    </div>
-                  ))}
-                </div>
+                {consoleOutput.logs?.length > 0 && (
+                  <div className={styles.logsBox}>
+                    {consoleOutput.logs.map((line, i) => (
+                      <div key={i} className={styles.logLine}>
+                        {line}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {consoleOutput.cases?.length > 0 && (
+                  <div className={styles.testCasesList}>
+                    {consoleOutput.cases.map((c, i) => (
+                      <div
+                        key={i}
+                        className={cn(
+                          styles.testCaseItem,
+                          c.status === 'Passed' && styles.casePassed,
+                          c.status === 'Failed' && styles.caseFailed,
+                        )}
+                      >
+                        <span className={styles.caseBadge}>{c.status}</span>
+                        <span className={styles.caseName}>{c.name}</span>
+                        <span className={styles.caseOutput}>{c.output}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             ) : (
-              <p className={styles.emptyConsoleNotice}>Click &quot;Run Code&quot; to test and evaluate your solution.</p>
+              <p className={styles.emptyConsoleNotice}>
+                {isJsExecutable
+                  ? 'Click "Run Tests" to execute JavaScript in the browser sandbox.'
+                  : 'Non-JavaScript languages are reviewed on submission.'}
+              </p>
             )}
           </div>
         </div>
@@ -515,8 +809,11 @@ InterviewCodeEditor.propTypes = {
   onLanguageChange: PropTypes.func,
   starterCode: PropTypes.string,
   suggestedLanguage: PropTypes.string,
+  entry: PropTypes.string,
+  visibleTests: PropTypes.arrayOf(PropTypes.object),
   isExecuting: PropTypes.bool,
   onRunCode: PropTypes.func,
+  onRunResult: PropTypes.func,
   placeholder: PropTypes.string,
   embedded: PropTypes.bool,
 };

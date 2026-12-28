@@ -6,6 +6,8 @@ import { validate } from '../middleware/validate.js';
 import {
   startInterviewSchema,
   respondInterviewSchema,
+  interviewHintSchema,
+  interviewClarifySchema,
   interviewBuddySchema,
   interviewIdParamSchema,
   interviewTtsSchema,
@@ -13,8 +15,11 @@ import {
 import {
   startInterview,
   respondInterview,
+  requestInterviewHint,
+  clarifyInterviewQuestion,
   askInterviewBuddy,
   concludeInterview,
+  retryGradeInterview,
   getInterviews,
   getInterviewById,
   synthesizeInterviewSpeech,
@@ -30,7 +35,9 @@ const aiLimiter = rateLimit({
   skip: (req) =>
     process.env.NODE_ENV === 'test' ||
     req.body?.isSimulation === true ||
-    req.headers?.['x-simulation'] === 'true',
+    req.headers?.['x-simulation'] === 'true' ||
+    req.body?.action === 'skip' ||
+    req.body?.action === 'repeat',
   message: {
     error: {
       code: 'TOO_MANY_REQUESTS',
@@ -40,7 +47,6 @@ const aiLimiter = rateLimit({
   },
 });
 
-// All interview endpoints require authenticated user session
 router.use(auth);
 
 router.get('/', getInterviews);
@@ -49,10 +55,27 @@ router.get('/:id', validate({ params: interviewIdParamSchema }), getInterviewByI
 router.post(
   '/:id/respond',
   aiLimiter,
-  creditCheck,
   validate({ params: interviewIdParamSchema, body: respondInterviewSchema }),
+  // Bypass creditCheck on 0-token Skip/Repeat actions
+  (req, res, next) => {
+    if (req.body?.action === 'skip' || req.body?.action === 'repeat') return next();
+    return creditCheck(req, res, next);
+  },
   respondInterview,
 );
+router.post(
+  '/:id/hint',
+  validate({ params: interviewIdParamSchema, body: interviewHintSchema }),
+  requestInterviewHint,
+);
+router.post(
+  '/:id/clarify',
+  aiLimiter,
+  creditCheck,
+  validate({ params: interviewIdParamSchema, body: interviewClarifySchema }),
+  clarifyInterviewQuestion,
+);
+// Legacy buddy alias redirected cleanly onto rubric-free clarify
 router.post(
   '/:id/buddy',
   aiLimiter,
@@ -68,10 +91,21 @@ router.post(
   concludeInterview,
 );
 router.post(
-  '/tts',
+  '/:id/retry-grade',
   aiLimiter,
   creditCheck,
+  validate({ params: interviewIdParamSchema }),
+  retryGradeInterview,
+);
+router.post(
+  '/tts',
+  aiLimiter,
   validate({ body: interviewTtsSchema }),
+  // Edge Neural TTS is the free default (0 credits), even when engine is omitted
+  (req, res, next) => {
+    if (!req.body?.engine || req.body.engine === 'edge') return next();
+    return creditCheck(req, res, next);
+  },
   synthesizeInterviewSpeech,
 );
 
