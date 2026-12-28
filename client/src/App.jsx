@@ -5,6 +5,10 @@ import { router } from './router';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { ToastViewport } from './components/ui/Toast';
 import { useAuthStore } from './store/authStore';
+import { useUiStore } from './store/uiStore';
+import { normalizePaletteId } from './constants/palettes';
+
+const LEGACY_DEFAULT_ACCENTS = new Set(['#A2FF00', '#007ACC', '#2563EB']);
 
 export default function App() {
   const checkAuth = useAuthStore((state) => state.checkAuth);
@@ -28,6 +32,10 @@ export default function App() {
           : 'light'
         : settings.theme || 'dark';
     document.documentElement.dataset.theme = effectiveTheme;
+
+    // 1b. Brand Identity Palette (pine, brass, teal, mono)
+    const palette = normalizePaletteId(settings.palette);
+    useUiStore.getState().setPalette(palette);
 
     // 2. Contrast
     if (settings.contrast) {
@@ -75,8 +83,8 @@ export default function App() {
     }
 
     // 7. Custom Colors (Background, Foreground, Accent)
-    // Only override theme SCSS tokens when the user has explicitly selected a custom color.
-    // Ignore stale legacy defaults (such as '#A2FF00') so theme tokens remain authoritative.
+    // Only override palette SCSS tokens when the user has explicitly selected a custom color.
+    // Ignore stale legacy defaults so the selected brand palette remains authoritative.
     const rootStyle = document.documentElement.style;
     const colors = settings.customColors || {};
     const isDark = effectiveTheme === 'dark';
@@ -84,7 +92,8 @@ export default function App() {
     const rawFg = isDark ? colors.darkFg : colors.lightFg;
     const rawAccent = isDark ? colors.darkAccent : colors.lightAccent;
     const isLegacyAccent =
-      typeof rawAccent === 'string' && rawAccent.trim().toUpperCase() === '#A2FF00';
+      typeof rawAccent === 'string' &&
+      LEGACY_DEFAULT_ACCENTS.has(rawAccent.trim().toUpperCase());
     const accent = !isLegacyAccent && rawAccent ? rawAccent : null;
 
     if (rawBg) {

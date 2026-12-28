@@ -1,0 +1,1 @@
+export { BrandPalettePicker } from './BrandPalettePicker';
