@@ -15,6 +15,7 @@ import {
   X,
   AudioLines,
   Volume2,
+  ImagePlus,
 } from 'lucide-react';
 import { AttachContextPopover } from '../ChatInput/AttachContextPopover';
 import { AttachedContextPreview } from '../ChatInput/AttachedContextPreview';
@@ -86,9 +87,12 @@ export function ChatHero({ onSendPrompt, initialPrompt, onClearInitialPrompt }) 
   const effortName = thinkingLevel ? thinkingLevel.charAt(0).toUpperCase() + thinkingLevel.slice(1) : 'Medium';
   const modelPillLabel = `${modelShortName} ${effortName}`;
 
+  const defaultImageRatio = user?.settings?.imageAspectRatio || '1:1';
   const [input, setInput] = useState('');
   const [attachedContexts, setAttachedContexts] = useState([]);
   const [isAttachModalOpen, setIsAttachModalOpen] = useState(false);
+  const [isImageMode, setIsImageMode] = useState(false);
+  const [imageAspectRatio, setImageAspectRatio] = useState(defaultImageRatio);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const { activeSkill, setActiveSkill, clearActiveSkill } = useSkillStore();
   const [selectedSkillForVariables, setSelectedSkillForVariables] = useState(null);
@@ -390,7 +394,23 @@ export function ChatHero({ onSendPrompt, initialPrompt, onClearInitialPrompt }) 
     }
 
     if (onSendPrompt) {
-      if (attachments.length > 0) {
+      const options = isImageMode
+        ? {
+            skill: activeSkill,
+            enabledTools: ['generate_image'],
+            imageAspectRatio,
+          }
+        : activeSkill
+          ? { skill: activeSkill }
+          : undefined;
+
+      if (isImageMode) {
+        setIsImageMode(false);
+      }
+
+      if (options) {
+        onSendPrompt(finalPrompt, attachments, options);
+      } else if (attachments.length > 0) {
         onSendPrompt(finalPrompt, attachments);
       } else {
         onSendPrompt(finalPrompt);
@@ -657,6 +677,26 @@ export function ChatHero({ onSendPrompt, initialPrompt, onClearInitialPrompt }) 
               />
             )}
 
+            {/* Active Image Generation Mode Pill */}
+            {isImageMode && (
+              <div className={styles.activeSkillPill}>
+                <ImagePlus size={13} className={styles.activeSkillIcon} />
+                <span className={styles.activeSkillName}>Create Image</span>
+                <span className={styles.activeSkillTools}>
+                  • {imageAspectRatio === '1:1-fast' ? '512px Fast' : imageAspectRatio}
+                </span>
+                <button
+                  type="button"
+                  className={styles.activeSkillRemoveBtn}
+                  onClick={() => setIsImageMode(false)}
+                  title="Exit image generation mode"
+                  aria-label="Exit image generation mode"
+                >
+                  <X size={12} />
+                </button>
+              </div>
+            )}
+
             {/* Active Tool-Enabled Skill Pill */}
             {activeSkill && (
               <div className={styles.activeSkillPill}>
@@ -700,11 +740,13 @@ export function ChatHero({ onSendPrompt, initialPrompt, onClearInitialPrompt }) 
                 onClick={handleInputClick}
                 onKeyDown={handleKeyDown}
                 placeholder={
-                  activeSkill
-                    ? `Ask ${activeSkill.title}...`
-                    : isSimulation
-                      ? 'Simulation Mode (0 tokens) — How can I help you today? (\'/\' for skills)'
-                      : "How can I help you today? ('/' for skills)"
+                  isImageMode
+                    ? 'Describe the image you want to create...'
+                    : activeSkill
+                      ? `Ask ${activeSkill.title}...`
+                      : isSimulation
+                        ? 'Simulation Mode (0 tokens) — How can I help you today? (\'/\' for skills)'
+                        : "How can I help you today? ('/' for skills)"
                 }
                 className={styles.inputField}
                 aria-label="Ask NexAI anything"
@@ -733,6 +775,12 @@ export function ChatHero({ onSendPrompt, initialPrompt, onClearInitialPrompt }) 
                     onSelect={(item) => setAttachedContexts((prev) => [...prev, item])}
                     onUploadLocal={() => fileInputRef.current?.click()}
                     onOpenSkills={() => setIsPickerOpen(true)}
+                    selectedImageRatio={isImageMode ? imageAspectRatio : defaultImageRatio}
+                    onToggleImageMode={(ratio) => {
+                      setImageAspectRatio(ratio || defaultImageRatio);
+                      setIsImageMode(true);
+                      setTimeout(() => textareaRef.current?.focus(), 0);
+                    }}
                   />
                 </div>
               </div>

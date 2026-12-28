@@ -273,7 +273,14 @@ export async function* streamChatReply({
 
     const isFinalSynthesisTurn = !toolsAllowed || iteration >= MAX_TOOL_ITERATIONS;
 
-    // Force model synthesis of all collected findings using mode: 'NONE' on final turn
+    // Force model synthesis of all collected findings using mode: 'NONE' on final turn,
+    // or guarantee generate_image on turn 1 when user explicitly selected Create Image mode
+    const shouldForceImageTool =
+      iteration === 1 &&
+      toolsAllowed &&
+      context?.forceImageGeneration === true &&
+      combinedTools.includes('generate_image');
+
     const iterationConfig = {
       ...(thinkingConfig ? { thinkingConfig } : {}),
       ...(geminiTools.length > 0 ? { tools: geminiTools } : {}),
@@ -285,7 +292,16 @@ export async function* streamChatReply({
               },
             },
           }
-        : {}),
+        : shouldForceImageTool
+          ? {
+              toolConfig: {
+                functionCallingConfig: {
+                  mode: 'ANY',
+                  allowedFunctionNames: ['generate_image'],
+                },
+              },
+            }
+          : {}),
     };
 
     const stream = streamContent({
@@ -352,7 +368,9 @@ export async function* streamChatReply({
       const stepInput = isImageGen
         ? {
             ...(call.args || {}),
-            aspectRatio: call.args?.aspectRatio || context?.imageAspectRatio || '1:1',
+            aspectRatio: context?.explicitImageRatio
+              ? context.imageAspectRatio
+              : call.args?.aspectRatio || context?.imageAspectRatio || '1:1',
           }
         : call.args;
 

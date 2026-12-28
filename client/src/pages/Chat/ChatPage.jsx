@@ -65,7 +65,7 @@ export default function ChatPage() {
     };
   }, []);
 
-  const handleSendFromHero = async (prompt, attachments = []) => {
+  const handleSendFromHero = async (prompt, attachments = [], options = {}) => {
     const isTemp = useChatStore.getState().isTemporaryChat;
     const newChat = await createChat(
       isTemp ? { title: 'Temporary Chat', isTemporary: true } : 'New Chat',
@@ -73,7 +73,7 @@ export default function ChatPage() {
     if (newChat) {
       navigate(`/chat/${newChat._id}`, { replace: true });
     }
-    await sendMessage(prompt, attachments);
+    await sendMessage(prompt, attachments, options);
   };
 
   const currentChat = chats.find((c) => c._id === (chatId || activeChatId));

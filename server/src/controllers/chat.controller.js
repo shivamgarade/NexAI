@@ -340,6 +340,12 @@ export async function sendMessage(req, res, next) {
       }
     }
 
+    const forceImageGeneration =
+      Array.isArray(enabledTools) &&
+      enabledTools.length === 1 &&
+      enabledTools[0] === 'generate_image';
+    const hasExplicitImageRatio = Boolean(imageAspectRatio);
+
     const stream = streamChatReply({
       messages: history,
       model,
@@ -358,6 +364,8 @@ export async function sendMessage(req, res, next) {
         webSearchDefaultOn: req.user.settings?.webSearchDefaultOn !== false,
         imageProvider: req.user.settings?.imageProvider || 'auto',
         imageAspectRatio: imageAspectRatio || req.user.settings?.imageAspectRatio || '1:1',
+        explicitImageRatio: hasExplicitImageRatio,
+        forceImageGeneration,
       },
     });
 
