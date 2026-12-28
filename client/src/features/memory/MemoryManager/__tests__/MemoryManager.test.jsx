@@ -35,6 +35,7 @@ describe('MemoryManager Component', () => {
       fact: 'Prefers TypeScript and React',
       category: 'preference',
       pinned: false,
+      sourceMessage: 'I mostly use TypeScript and React for web apps.',
     },
   ];
 
@@ -60,6 +61,7 @@ describe('MemoryManager Component', () => {
       isLoading: false,
       isSaving: false,
       isConsolidating: false,
+      error: null,
       fetchMemories: mockFetchMemories,
       addMemory: mockAddMemory,
       updateMemory: mockUpdateMemory,
@@ -70,21 +72,27 @@ describe('MemoryManager Component', () => {
     });
   });
 
-  it('renders Personalization Directives and AI Memory Bank sections', () => {
+  const openBankTab = () => {
+    fireEvent.click(screen.getByRole('tab', { name: /memory bank/i }));
+  };
+
+  it('renders Personalization tab by default and switches to Memory Bank', () => {
     render(<MemoryManager />);
 
-    expect(screen.getByText('Personalization Directives')).toBeInTheDocument();
-    expect(screen.getByText('AI Memory Bank')).toBeInTheDocument();
+    expect(screen.getByText('Auto-learn memories')).toBeInTheDocument();
+    expect(screen.getByText('Global instructions')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^save$/i })).toBeDisabled();
+
+    openBankTab();
+
     expect(screen.getByText("User's name is Rewan")).toBeInTheDocument();
     expect(screen.getByText('Prefers TypeScript and React')).toBeInTheDocument();
   });
 
-  it('toggles Autonomous AI Memory Learning switch and updates settings', async () => {
+  it('toggles auto-learn memories switch and updates settings', () => {
     render(<MemoryManager />);
 
     const switchBtn = screen.getByRole('switch', { name: /toggle autonomous memory learning/i });
-    expect(switchBtn).toBeInTheDocument();
-
     fireEvent.click(switchBtn);
 
     expect(mockUpdateSettings).toHaveBeenCalledWith({
@@ -94,49 +102,116 @@ describe('MemoryManager Component', () => {
     });
   });
 
-  it('filters memories when a category pill is clicked', () => {
+  it('enables Save button when global instructions change and persists them', async () => {
     render(<MemoryManager />);
 
-    const identityPill = screen.getByRole('button', { name: 'Identity' });
-    fireEvent.click(identityPill);
+    const textarea = screen.getByLabelText(/global custom instructions/i);
+    fireEvent.change(textarea, { target: { value: 'Keep replies concise.' } });
 
-    expect(screen.getByText("User's name is Rewan")).toBeInTheDocument();
-    expect(screen.queryByText('Prefers TypeScript and React')).not.toBeInTheDocument();
+    const saveBtn = screen.getByRole('button', { name: /^save$/i });
+    expect(saveBtn).toBeEnabled();
+    fireEvent.click(saveBtn);
+
+    await waitFor(() => {
+      expect(mockUpdateSettings).toHaveBeenCalledWith({
+        personalization: expect.objectContaining({
+          customInstructions: 'Keep replies concise.',
+        }),
+      });
+    });
   });
 
-  it('filters memories by keyword search', () => {
+  it('filters memories by category pill and keyword search', () => {
     render(<MemoryManager />);
+    openBankTab();
 
-    const searchInput = screen.getByPlaceholderText('Search memories by keyword...');
-    fireEvent.change(searchInput, { target: { value: 'TypeScript' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Identity' }));
+    expect(screen.getByText("User's name is Rewan")).toBeInTheDocument();
+    expect(screen.queryByText('Prefers TypeScript and React')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    fireEvent.change(screen.getByLabelText(/search memories by keyword/i), {
+      target: { value: 'TypeScript' },
+    });
 
     expect(screen.getByText('Prefers TypeScript and React')).toBeInTheDocument();
     expect(screen.queryByText("User's name is Rewan")).not.toBeInTheDocument();
   });
 
-  it('triggers Consolidate with AI when button is clicked', async () => {
+  it('triggers Consolidate with AI from the overflow menu', () => {
     render(<MemoryManager />);
+    openBankTab();
 
-    const consolidateBtn = screen.getByRole('button', { name: /consolidate with ai/i });
-    expect(consolidateBtn).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /more memory actions/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /consolidate with ai/i }));
 
-    fireEvent.click(consolidateBtn);
     expect(mockConsolidateMemories).toHaveBeenCalled();
+  });
+
+  it('reveals source chat quote on click and keeps default list compact', () => {
+    render(<MemoryManager />);
+    openBankTab();
+
+    expect(screen.queryByText(/I mostly use TypeScript/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Prefers TypeScript and React'));
+    expect(screen.getByText(/I mostly use TypeScript/i)).toBeInTheDocument();
   });
 
   it('supports inline editing of a memory fact', async () => {
     render(<MemoryManager />);
+    openBankTab();
 
     const editBtns = screen.getAllByTitle('Edit memory');
     fireEvent.click(editBtns[0]);
 
     const input = screen.getByDisplayValue("User's name is Rewan");
-    expect(input).toBeInTheDocument();
-
     fireEvent.change(input, { target: { value: "User's name is Alex" } });
-    const saveBtn = screen.getByTitle('Save change');
-    fireEvent.click(saveBtn);
+    fireEvent.click(screen.getByTitle('Save change'));
 
-    expect(mockUpdateMemory).toHaveBeenCalledWith('1', { fact: "User's name is Alex" });
+    await waitFor(() => {
+      expect(mockUpdateMemory).toHaveBeenCalledWith('1', { fact: "User's name is Alex" });
+    });
+  });
+
+  it('opens ConfirmDialog instead of window.confirm when clearing all memories', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm');
+    render(<MemoryManager />);
+    openBankTab();
+
+    fireEvent.click(screen.getByRole('button', { name: /more memory actions/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /clear all memories/i }));
+
+    expect(confirmSpy).not.toHaveBeenCalled();
+    expect(screen.getByText('Clear all memories?')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^clear all$/i }));
+    await waitFor(() => {
+      expect(mockClearAll).toHaveBeenCalled();
+    });
+    confirmSpy.mockRestore();
+  });
+
+  it('renders error state with Retry button when fetch fails', () => {
+    useMemoryStore.mockReturnValue({
+      memories: [],
+      isLoading: false,
+      isSaving: false,
+      isConsolidating: false,
+      error: 'Network error',
+      fetchMemories: mockFetchMemories,
+      addMemory: mockAddMemory,
+      updateMemory: mockUpdateMemory,
+      deleteMemory: mockDeleteMemory,
+      clearAll: mockClearAll,
+      togglePin: mockTogglePin,
+      consolidateMemories: mockConsolidateMemories,
+    });
+
+    render(<MemoryManager />);
+    openBankTab();
+
+    expect(screen.getByText('Network error')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /retry/i }));
+    expect(mockFetchMemories).toHaveBeenCalledTimes(2);
   });
 });
