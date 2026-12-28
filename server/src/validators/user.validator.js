@@ -4,6 +4,8 @@ export const updateSettingsSchema = z.object({
   theme: z.enum(['dark', 'light', 'system']).optional(),
   defaultModel: z.enum(['flash', 'pro']).optional(),
   webSearchDefaultOn: z.boolean().optional(),
+  imageProvider: z.enum(['auto', 'cloudflare', 'nvidia', 'gemini']).optional(),
+  imageAspectRatio: z.enum(['1:1', '1:1-fast', '16:9', '9:16', '4:3', '3:4']).optional(),
   thinkingLevel: z.enum(['off', 'dynamic', 'low', 'medium', 'high']).optional(),
   smartTokenOptimization: z.boolean().optional(),
   maxContextTurns: z.number().min(5).max(50).optional(),

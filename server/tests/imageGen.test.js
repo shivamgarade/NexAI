@@ -173,7 +173,7 @@ describe('Image Generation Feature', () => {
       expect(res.body.error.code).toBe('INSUFFICIENT_CREDITS');
     });
 
-    it('generates with Cloudflare FLUX.2 Klein (multipart) even at 0 credits without silently saving to Library', async () => {
+    it('generates with Cloudflare FLUX.2 Klein (multipart) even at 0 credits and auto-saves to Library Images tab', async () => {
       env.CLOUDFLARE_ACCOUNT_ID = 'cf-acc';
       env.CLOUDFLARE_API_TOKEN = 'cf-tok';
 
@@ -199,7 +199,7 @@ describe('Image Generation Feature', () => {
       expect(res.body.data.image.width).toBe(1024);
       expect(res.body.data.image.height).toBe(576);
       expect(res.body.data.image.url).toBe('/uploads/mock_cf.png');
-      expect(res.body.data.image.libraryItemId).toBeNull();
+      expect(res.body.data.image.libraryItemId).toBeTruthy();
       expect(res.body.data.creditsDeducted).toBe(0);
 
       // Verify FormData multipart body was used for flux-2-klein
@@ -207,14 +207,31 @@ describe('Image Generation Feature', () => {
       expect(calledUrl).toContain('flux-2-klein-4b');
       expect(calledInit.body).toBeInstanceOf(FormData);
 
-      // Confirm no silent LibraryItem was created
-      const libCount = await LibraryItem.countDocuments({ userId: userA._id });
-      expect(libCount).toBe(0);
+      // Confirm LibraryItem (type: 'image') was auto-saved and appears under GET /api/library?tab=images
+      const libRes = await request(app)
+        .get('/api/library?tab=images')
+        .set('Authorization', `Bearer ${tokenA}`);
+      expect(libRes.status).toBe(200);
+      expect(libRes.body.data).toHaveLength(1);
+      expect(libRes.body.data[0].type).toBe('image');
+      expect(libRes.body.data[0].imageMeta.aspectRatio).toBe('16:9');
+      expect(libRes.body.meta.counts.images).toBe(1);
 
       // Confirm 0-credit UsageLog entry was written
       const log = await UsageLog.findOne({ userId: userA._id, feature: 'image' });
       expect(log).toBeTruthy();
       expect(log.creditsDeducted).toBe(0);
+    });
+
+    it('persists imageProvider and imageAspectRatio via PATCH /api/users/me/settings', async () => {
+      const res = await request(app)
+        .patch('/api/users/me/settings')
+        .set('Authorization', `Bearer ${tokenA}`)
+        .send({ imageProvider: 'cloudflare', imageAspectRatio: '16:9' });
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.user.settings.imageProvider).toBe('cloudflare');
+      expect(res.body.data.user.settings.imageAspectRatio).toBe('16:9');
     });
 
     it('falls back automatically to NVIDIA NIM when Cloudflare fails', async () => {
@@ -341,7 +358,7 @@ describe('Image Generation Feature', () => {
         .send({ title: 'Neon Skyline Poster', tags: ['poster'] });
       expect(save1.status).toBe(201);
       expect(save1.body.data.alreadySaved).toBe(false);
-      expect(save1.body.data.libraryItem.type).toBe('file');
+      expect(save1.body.data.libraryItem.type).toBe('image');
 
       const save2 = await request(app)
         .post(`/api/images/${imgA._id}/save-to-library`)

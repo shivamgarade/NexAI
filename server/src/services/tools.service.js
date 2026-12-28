@@ -786,12 +786,20 @@ export async function executeAgentTool(name, args = {}, context = {}) {
           return { error: 'Image prompt must be at least 3 characters long' };
         }
         const validRatios = ['1:1', '1:1-fast', '16:9', '9:16', '4:3', '3:4'];
-        const aspectRatio = validRatios.includes(args.aspectRatio) ? args.aspectRatio : '1:1';
+        const aspectRatio = validRatios.includes(args.aspectRatio)
+          ? args.aspectRatio
+          : validRatios.includes(context.imageAspectRatio)
+            ? context.imageAspectRatio
+            : '1:1';
+        const validProviders = ['auto', 'cloudflare', 'nvidia', 'gemini'];
+        const provider = validProviders.includes(context.imageProvider)
+          ? context.imageProvider
+          : 'auto';
         const { image } = await imageGenService.generateAndStore({
           userId,
           prompt: prompt.slice(0, 1000),
           aspectRatio,
-          provider: 'auto',
+          provider,
           chatId: context.chatId || null,
         });
         return {
@@ -802,6 +810,7 @@ export async function executeAgentTool(name, args = {}, context = {}) {
             url: image.url,
             provider: image.provider,
             model: image.model,
+            aspectRatio: image.aspectRatio,
             width: image.width,
             height: image.height,
             mimeType: image.mimeType,

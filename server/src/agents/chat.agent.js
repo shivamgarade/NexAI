@@ -183,6 +183,10 @@ export async function* streamChatReply({
   // 1. Inject autonomous tool capabilities if active
   if (!skill && enabledTools.length > 0) {
     systemInstruction += `\n\n[AUTONOMOUS TOOL CAPABILITY]:\nYou have real-time access to tools: ${enabledTools.join(', ')}. When user inquiries require live information, up-to-date facts, URL reading, or project searches, autonomously invoke the appropriate tool.`;
+    if (enabledTools.includes('generate_image')) {
+      const preferredRatio = context?.imageAspectRatio || '1:1';
+      systemInstruction += `\nWhenever the user asks to generate, create, draw, design, or illustrate an image/photo/picture/poster/artwork (or explicitly enables image mode), immediately call the generate_image tool with a richly detailed, photorealistic or stylistically faithful prompt. Default aspectRatio to "${preferredRatio}" unless the user specifies landscape/wide ("16:9"), portrait/vertical/tall ("9:16"), standard ("4:3"), or square ("1:1").`;
+    }
   }
 
   // 2. Inject global user personalization directives if configured
@@ -345,13 +349,20 @@ export async function* streamChatReply({
           ? `Generating image: "${(call.args?.prompt || '').slice(0, 48)}"`
           : `Executing ${call.name}`;
 
+      const stepInput = isImageGen
+        ? {
+            ...(call.args || {}),
+            aspectRatio: call.args?.aspectRatio || context?.imageAspectRatio || '1:1',
+          }
+        : call.args;
+
       yield {
         step: {
           id: stepId,
           type: 'tool_call',
           tool: call.name,
           title: actionTitle,
-          input: call.args,
+          input: stepInput,
           status: 'running',
           mode: toolExecutionMode,
         },
@@ -406,8 +417,8 @@ export async function* streamChatReply({
 
       const directive = isImageGen
         ? result?.success
-          ? 'The generated image is already rendered inline in the chat interface for the user. Do NOT output raw URLs, base64 strings, or markdown image syntax (![]()). Briefly confirm what you generated and offer helpful adjustments.'
-          : 'Image generation could not complete. Explain the error concisely to the user and mention configuring CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN (or NVIDIA_API_KEY) in server/.env if unconfigured.'
+          ? 'The generated image is already rendered inline in the chat interface and automatically saved to the user\'s Library (Images tab). Do NOT output raw URLs, base64 strings, or markdown image syntax (![]()). Briefly confirm what you created and invite edits.'
+          : 'Image generation could not complete. Explain the error concisely to the user and mention checking CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN (or NVIDIA_API_KEY) on the server.'
         : 'CRITICAL GROUNDING DIRECTIVE: Synthesize your final answer directly from these live verified web research findings. You MUST cite and detail the specific models, versions, codenames, and use cases returned in the search findings (such as Gemini 4 Argon, Gemini 4 Carbon, Gemini 4 Hydrogen, Gemini 4 Neon, Deep Think). It is a severe error to claim these codenames do not exist or to present deprecated 2024 versions (Gemini 1.0, 1.5, 2.0) as Google\'s newest models when newer generations are present in the search evidence.';
 
       toolResponseParts.push({

@@ -6,6 +6,8 @@ export const updateSettings = asyncHandler(async (req, res) => {
     theme,
     defaultModel,
     webSearchDefaultOn,
+    imageProvider,
+    imageAspectRatio,
     thinkingLevel,
     smartTokenOptimization,
     maxContextTurns,
@@ -26,6 +28,8 @@ export const updateSettings = asyncHandler(async (req, res) => {
   if (theme !== undefined) user.settings.theme = theme;
   if (defaultModel !== undefined) user.settings.defaultModel = defaultModel;
   if (webSearchDefaultOn !== undefined) user.settings.webSearchDefaultOn = webSearchDefaultOn;
+  if (imageProvider !== undefined) user.settings.imageProvider = imageProvider;
+  if (imageAspectRatio !== undefined) user.settings.imageAspectRatio = imageAspectRatio;
   if (thinkingLevel !== undefined) user.settings.thinkingLevel = thinkingLevel;
   if (smartTokenOptimization !== undefined) user.settings.smartTokenOptimization = smartTokenOptimization;
   if (maxContextTurns !== undefined) user.settings.maxContextTurns = maxContextTurns;

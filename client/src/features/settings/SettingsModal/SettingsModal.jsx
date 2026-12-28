@@ -36,6 +36,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { toast } from '@/store/uiStore';
 import { MemoryManager } from '@/features/memory';
+import { ImageSettingsSection } from '@/features/images';
 import { RazorpayPaymentModal } from '@/features/wallet/RazorpayPaymentModal';
 import { ROUTES } from '@/constants/routes';
 import { cn } from '@/lib/utils/cn';
@@ -531,6 +532,11 @@ export function SettingsModal() {
                       hint="Enforces anti-cheating guardrails during mock technical screenings."
                     />
                   </div>
+                </div>
+
+                {/* 5. Image Generation Provider & Default Aspect Ratio */}
+                <div className={styles.settingCard}>
+                  <ImageSettingsSection mode="config" />
                 </div>
               </div>
             )}
@@ -1123,6 +1129,10 @@ export function SettingsModal() {
                       Open Full Wallet Page
                     </Button>
                   </div>
+                </div>
+
+                <div className={styles.settingCard}>
+                  <ImageSettingsSection mode="quota" />
                 </div>
               </div>
             )}

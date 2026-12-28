@@ -36,7 +36,7 @@ import { InlineThinking } from './InlineThinking';
 import { MessageAttachments } from './MessageAttachments';
 import { AgentStepTimeline } from './AgentStepTimeline';
 import { AttachmentLightbox } from '../AttachmentLightbox';
-import { GeneratedImageCard } from '@/features/images';
+import { GeneratedImageCard, ImageGeneratingShimmer } from '@/features/images';
 import { PromptFormModal } from '@/features/prompts';
 import { interviewApi } from '@/lib/api/interview.api.js';
 import { useAuthStore } from '@/store/authStore';
@@ -331,6 +331,17 @@ const MessageItem = React.memo(function MessageItem({
               {hasAttachments && (
                 <MessageAttachments attachments={message.attachments} />
               )}
+              {isCurrentlyStreaming &&
+                Array.isArray(message.steps) &&
+                message.steps
+                  .filter((s) => s.tool === 'generate_image' && s.status === 'running')
+                  .map((s, sIdx) => (
+                    <ImageGeneratingShimmer
+                      key={s.id || `img-shimmer-${sIdx}`}
+                      aspectRatio={s.input?.aspectRatio || '1:1'}
+                      className={styles.generatedImagesList}
+                    />
+                  ))}
               {Array.isArray(message.generatedImages) && message.generatedImages.length > 0 && (
                 <div className={styles.generatedImagesList}>
                   {message.generatedImages.map((img, imgIdx) => {

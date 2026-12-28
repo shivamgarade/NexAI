@@ -111,6 +111,7 @@ export async function sendMessage(req, res, next) {
     attachments = [],
     skillId = null,
     enabledTools = [],
+    imageAspectRatio,
   } = req.body;
   const model = requestedModel || req.user.settings?.defaultModel || 'flash';
   const isSimulationMode =
@@ -328,10 +329,13 @@ export async function sendMessage(req, res, next) {
     const toolExecutionMode = req.user.settings?.toolExecutionMode || 'auto';
     let resolvedTools = Array.isArray(enabledTools) ? [...enabledTools] : [];
     const imageProviders = imageGenService.getConfiguredProviders();
-    const hasFreeImageProvider = imageProviders.cloudflare || imageProviders.nvidia;
+    const hasConfiguredImageProvider =
+      imageProviders.cloudflare ||
+      imageProviders.nvidia ||
+      (req.user.settings?.imageProvider === 'gemini' && imageProviders.gemini);
     if (resolvedTools.length === 0 && !activeSkill && toolExecutionMode !== 'manual') {
       resolvedTools = ['web_search', 'fetch_url', 'workspace_search'];
-      if (hasFreeImageProvider) {
+      if (hasConfiguredImageProvider) {
         resolvedTools.push('generate_image');
       }
     }
@@ -352,6 +356,8 @@ export async function sendMessage(req, res, next) {
         projectId: chat.projectId,
         chatId: chat._id,
         webSearchDefaultOn: req.user.settings?.webSearchDefaultOn !== false,
+        imageProvider: req.user.settings?.imageProvider || 'auto',
+        imageAspectRatio: imageAspectRatio || req.user.settings?.imageAspectRatio || '1:1',
       },
     });
 
