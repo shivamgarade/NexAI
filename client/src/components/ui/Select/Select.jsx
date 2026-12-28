@@ -4,7 +4,19 @@ import { cn } from '@/lib/utils/cn';
 import styles from './Select.module.scss';
 
 export const Select = forwardRef(function Select(
-  { label, options = [], value, onChange, error, hint, id, className, disabled, ...props },
+  {
+    label,
+    options = [],
+    value,
+    onChange,
+    error,
+    hint,
+    size = 'md',
+    id,
+    className,
+    disabled,
+    ...props
+  },
   ref,
 ) {
   const generatedId = useId();
@@ -22,6 +34,7 @@ export const Select = forwardRef(function Select(
       <div
         className={cn(
           styles.selectContainer,
+          styles[`size_${size}`],
           error && styles.hasError,
           disabled && styles.disabled,
         )}

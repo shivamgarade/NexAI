@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import PropTypes from 'prop-types';
-import { ImagePlus, Cpu, Zap, Sparkles, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { Select } from '@/components/ui/Select';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -8,6 +8,11 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuthStore } from '@/store/authStore';
 import { useImageStore } from '@/store/imageStore';
 import { toast } from '@/store/uiStore';
+import {
+  SettingsSection,
+  SettingsGroup,
+  SettingsRow,
+} from '@/features/settings/components';
 import styles from './ImageSettingsSection.module.scss';
 
 export const IMAGE_ASPECT_RATIO_OPTIONS = [
@@ -39,25 +44,25 @@ export function ImageSettingsSection({ mode = 'both' }) {
   const cfPct = Math.min(100, Math.round((cfUsed / Math.max(1, cfLimit)) * 100));
 
   const providerOptions = [
-    { value: 'auto', label: 'Auto (Free Tier First — Cloudflare → NVIDIA)' },
+    { value: 'auto', label: 'Auto (Free tier first)' },
     {
       value: 'cloudflare',
-      label: `Cloudflare Workers AI · FLUX.2 Klein${cfProvider?.configured ? ' (Free)' : ' (Not set)'}`,
+      label: `Cloudflare FLUX${cfProvider?.configured ? '' : ' (Not set)'}`,
     },
     {
       value: 'nvidia',
-      label: `NVIDIA Build NIM · FLUX.2 Klein${nvProvider?.configured ? ' (Free Dev)' : ' (Not set)'}`,
+      label: `NVIDIA NIM${nvProvider?.configured ? '' : ' (Not set)'}`,
     },
     {
       value: 'gemini',
-      label: `Google Gemini Image${geminiProvider?.configured ? ' (Credits)' : ' (Paid · Not set)'}`,
+      label: `Gemini Image${geminiProvider?.configured ? ' (Credits)' : ' (Paid)'}`,
     },
   ];
 
   const handleProviderChange = async (e) => {
     const res = await updateSettings({ imageProvider: e.target.value });
     if (res.success) {
-      toast.success('Image generation provider updated');
+      toast.success('Image provider updated');
     } else {
       toast.error('Failed to update image provider');
     }
@@ -66,7 +71,7 @@ export function ImageSettingsSection({ mode = 'both' }) {
   const handleRatioChange = async (e) => {
     const res = await updateSettings({ imageAspectRatio: e.target.value });
     if (res.success) {
-      toast.success('Default image aspect ratio updated');
+      toast.success('Default aspect ratio updated');
     } else {
       toast.error('Failed to update aspect ratio');
     }
@@ -75,104 +80,110 @@ export function ImageSettingsSection({ mode = 'both' }) {
   return (
     <div className={styles.wrapper}>
       {(mode === 'config' || mode === 'both') && (
-        <div className={styles.block}>
-          <div className={styles.headingRow}>
-            <ImagePlus size={15} className={styles.icon} />
-            <span className={styles.heading}>Image Generation Defaults</span>
-          </div>
-
-          <div className={styles.grid}>
-            <Select
-              label="Image Generation Provider"
-              value={currentProvider}
-              onChange={handleProviderChange}
-              options={providerOptions}
-              hint="Generated images appear inline in chat and auto-save to Library → Images."
+        <SettingsSection title="Image Generation">
+          <SettingsGroup>
+            <SettingsRow
+              title="Default provider"
+              description="Used when creating images inline in chat."
+              control={
+                <div className={styles.selectControl}>
+                  <Select
+                    size="sm"
+                    value={currentProvider}
+                    onChange={handleProviderChange}
+                    options={providerOptions}
+                    aria-label="Image generation provider"
+                  />
+                </div>
+              }
             />
-            <Select
-              label="Default Aspect Ratio"
-              value={currentRatio}
-              onChange={handleRatioChange}
-              options={IMAGE_ASPECT_RATIO_OPTIONS}
-              hint="Can be overridden anytime from the + menu in Chat."
+            <SettingsRow
+              title="Default aspect ratio"
+              description="Can be changed anytime from the + menu."
+              control={
+                <div className={styles.selectControl}>
+                  <Select
+                    size="sm"
+                    value={currentRatio}
+                    onChange={handleRatioChange}
+                    options={IMAGE_ASPECT_RATIO_OPTIONS}
+                    aria-label="Default aspect ratio"
+                  />
+                </div>
+              }
             />
-          </div>
-        </div>
+          </SettingsGroup>
+        </SettingsSection>
       )}
 
       {(mode === 'quota' || mode === 'both') && (
-        <div className={styles.block}>
-          <div className={styles.quotaHeader}>
-            <div className={styles.headingRow}>
-              <Cpu size={15} className={styles.icon} />
-              <span className={styles.heading}>Image Generation Providers &amp; Free Quota</span>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              leftIcon={<RefreshCw size={13} />}
-              onClick={() => fetchStatus()}
-              disabled={isLoadingStatus}
-            >
-              Refresh
-            </Button>
-          </div>
-
+        <div className={styles.quotaWrap}>
           {isLoadingStatus && !status ? (
-            <Skeleton height="72px" radius="md" />
+            <Skeleton height="96px" radius="md" />
           ) : (
-            <>
-              <div className={styles.badges}>
-                <Badge tone={cfProvider?.configured ? 'success' : 'neutral'}>
-                  <Cpu size={11} />
-                  <span>
-                    Cloudflare:{' '}
+            <SettingsGroup>
+              <SettingsRow
+                title="Cloudflare Workers AI"
+                description={
+                  cfProvider?.configured
+                    ? `${cfUsed.toLocaleString()} / ${cfLimit.toLocaleString()} neurons used today`
+                    : 'Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN on the server.'
+                }
+                control={
+                  <Badge tone={cfProvider?.configured ? 'success' : 'neutral'}>
                     {cfProvider?.configured
-                      ? `${cfProvider.quota.estimatedImagesLeft} est. images left today`
+                      ? `${cfProvider.quota.estimatedImagesLeft} left`
                       : 'Not configured'}
-                  </span>
-                </Badge>
-                <Badge tone={nvProvider?.configured ? 'success' : 'neutral'}>
-                  <Zap size={11} />
-                  <span>
-                    NVIDIA NIM: {nvProvider?.configured ? 'Configured (~40 RPM)' : 'Not configured'}
-                  </span>
-                </Badge>
-                <Badge tone={geminiProvider?.configured ? 'accent' : 'neutral'}>
-                  <Sparkles size={11} />
-                  <span>
-                    Gemini Image: {geminiProvider?.configured ? 'Ready (Credits)' : 'Paid only'}
-                  </span>
-                </Badge>
-              </div>
-
-              {cfProvider?.configured ? (
-                <div className={styles.meter}>
-                  <div className={styles.meterLabels}>
-                    <span>Cloudflare Daily Neuron Pool</span>
-                    <span>
-                      {cfUsed.toLocaleString()} / {cfLimit.toLocaleString()} neurons (resets 00:00 UTC)
-                    </span>
-                  </div>
+                  </Badge>
+                }
+              >
+                {cfProvider?.configured && (
                   <div
                     className={styles.track}
                     role="progressbar"
                     aria-valuenow={cfPct}
                     aria-valuemin={0}
                     aria-valuemax={100}
+                    aria-label="Cloudflare daily neuron usage"
                   >
                     <div className={styles.fill} style={{ width: `${cfPct}%` }} />
                   </div>
-                </div>
-              ) : (
-                <p className={styles.hintText}>
-                  Configure <code>CLOUDFLARE_ACCOUNT_ID</code> and{' '}
-                  <code>CLOUDFLARE_API_TOKEN</code> on the server (Render environment variables or
-                  local <code>server/.env</code>) to unlock ~95 free 1024×1024 FLUX.2 Klein
-                  images/day.
-                </p>
-              )}
-            </>
+                )}
+              </SettingsRow>
+
+              <SettingsRow
+                title="NVIDIA Build NIM"
+                description="Optional free developer fallback (~40 RPM)."
+                control={
+                  <Badge tone={nvProvider?.configured ? 'success' : 'neutral'}>
+                    {nvProvider?.configured ? 'Configured' : 'Not configured'}
+                  </Badge>
+                }
+              />
+
+              <SettingsRow
+                title="Google Gemini Image"
+                description="Opt-in paid engine billed via credits."
+                control={
+                  <Badge tone={geminiProvider?.configured ? 'accent' : 'neutral'}>
+                    {geminiProvider?.configured ? 'Ready' : 'Paid only'}
+                  </Badge>
+                }
+              />
+
+              <div className={styles.refreshRow}>
+                <span className={styles.resetHint}>Daily pools reset at 00:00 UTC</span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  leftIcon={<RefreshCw size={13} />}
+                  onClick={() => fetchStatus()}
+                  disabled={isLoadingStatus}
+                >
+                  Refresh
+                </Button>
+              </div>
+            </SettingsGroup>
           )}
         </div>
       )}

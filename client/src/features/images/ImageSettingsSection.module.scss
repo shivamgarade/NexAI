@@ -6,71 +6,24 @@
   gap: var(--space-4);
 }
 
-.block {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
+.selectControl {
+  min-width: 190px;
 
-.headingRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.icon {
-  color: var(--color-accent-text);
-  flex-shrink: 0;
-}
-
-.heading {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  color: var(--color-text-primary);
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-3);
-
-  @include up(md) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  @include down(sm) {
+    width: 100%;
+    min-width: 0;
   }
 }
 
-.quotaHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.meter {
+.quotaWrap {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-}
-
-.meterLabels {
-  display: flex;
-  justify-content: space-between;
   gap: var(--space-3);
-  font-size: var(--text-xs);
-  color: var(--color-text-secondary);
-  flex-wrap: wrap;
 }
 
 .track {
   width: 100%;
-  height: 8px;
+  height: 6px;
   border-radius: var(--radius-full);
   background-color: var(--color-bg-hover);
   overflow: hidden;
@@ -79,20 +32,20 @@
 .fill {
   height: 100%;
   border-radius: var(--radius-full);
-  background: var(--color-accent-gradient);
+  background-color: var(--color-accent);
   transition: width var(--duration-base) var(--ease-standard);
 }
 
-.hintText {
-  margin: 0;
-  font-size: var(--text-xs);
-  line-height: var(--leading-relaxed);
-  color: var(--color-text-secondary);
+.refreshRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background-color: var(--color-bg-elevated);
+}
 
-  code {
-    font-family: var(--font-mono);
-    background-color: var(--color-bg-hover);
-    padding: 1px var(--space-1);
-    border-radius: var(--radius-sm);
-  }
+.resetHint {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
 }
