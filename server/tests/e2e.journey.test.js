@@ -227,10 +227,75 @@ describe('NexAI End-to-End User Journey Suite (Step 13)', () => {
       expect(getLibRes.body.data[0]._id).toBe(savedLibraryItemId);
     });
 
-    it('5️⃣ Interview Turn & Scorecard: Completes technical turn and archives scorecard', async () => {
-      // Step A: Start interview session
-      vi.spyOn(interviewAgent, 'generateInterviewGreeting').mockResolvedValueOnce({
-        text: 'Welcome to your Senior Backend Engineer technical interview. Let us discuss distributed locks.',
+    it('5️⃣ Interview Turn & Report v2: Runs PLAN -> TURN -> GRADE and archives Report v2', async () => {
+      // Step A: Start interview session (system_design triggers PLAN gap fill -> 1 credit)
+      vi.spyOn(interviewAgent, 'planInterviewGaps').mockResolvedValueOnce({
+        questions: [
+          {
+            id: 'sd-q1',
+            phase: 'requirements',
+            competency: 'sys.req',
+            difficulty: 3,
+            scored: true,
+            spoken: 'Define functional and scale goals.',
+            screen: '',
+            keypoints: [{ id: 'k1', tier: 'must', weight: 3, text: 'States scale goals' }],
+            probes: { k1: 'Expected QPS?' },
+            stretch: '',
+            redFlags: [],
+            modelAnswer: 'Clarify QPS and SLAs.',
+            hints: ['QPS', 'SLAs', 'Storage'],
+            hintReveals: [[], [], []],
+          },
+          {
+            id: 'sd-q2',
+            phase: 'design',
+            competency: 'sys.design',
+            difficulty: 3,
+            scored: true,
+            spoken: 'Walk through high-level components.',
+            screen: '',
+            keypoints: [{ id: 'k1', tier: 'must', weight: 3, text: 'Uses distributed lock' }],
+            probes: { k1: 'How handle TTL?' },
+            stretch: '',
+            redFlags: [],
+            modelAnswer: 'Use Redis Redlock with fencing tokens.',
+            hints: ['Cache', 'Locks', 'Fencing'],
+            hintReveals: [[], [], []],
+          },
+          {
+            id: 'sd-q3',
+            phase: 'deep_dive',
+            competency: 'sys.deep',
+            difficulty: 3,
+            scored: true,
+            spoken: 'Explain fencing tokens.',
+            screen: '',
+            keypoints: [{ id: 'k1', tier: 'must', weight: 3, text: 'Monotonic token' }],
+            probes: { k1: 'Storage check?' },
+            stretch: '',
+            redFlags: [],
+            modelAnswer: 'Storage rejects stale token.',
+            hints: ['Seq', 'Check', 'Reject'],
+            hintReveals: [[], [], []],
+          },
+          {
+            id: 'sd-q4',
+            phase: 'failures',
+            competency: 'sys.fail',
+            difficulty: 3,
+            scored: true,
+            spoken: 'What fails under network partition?',
+            screen: '',
+            keypoints: [{ id: 'k1', tier: 'must', weight: 3, text: 'Split brain' }],
+            probes: { k1: 'Quorum?' },
+            stretch: '',
+            redFlags: [],
+            modelAnswer: 'Majority quorum prevents split brain.',
+            hints: ['Partition', 'Quorum', 'Majority'],
+            hintReveals: [[], [], []],
+          },
+        ],
         tokensUsed: 100, // 1 credit
       });
 
@@ -238,6 +303,7 @@ describe('NexAI End-to-End User Journey Suite (Step 13)', () => {
         .post('/api/interview/start')
         .set('Authorization', `Bearer ${userToken}`)
         .send({
+          interviewType: 'system_design',
           role: 'Backend Engineer',
           difficulty: 'senior',
           topic: 'Distributed Systems',
@@ -248,18 +314,30 @@ describe('NexAI End-to-End User Journey Suite (Step 13)', () => {
       expect(interviewSessionId).toBeTruthy();
       expect(startRes.body.data.creditsRemaining).toBe(96); // 97 - 1 = 96
 
-      // Step B: Candidate responds, interviewer streams critique and next challenge
-      const mockStreamInterview = async function* () {
-        yield { text: 'Great analysis of Redlock algorithm. ' };
-        yield { text: 'Now, how would you handle fencing tokens?' };
-        yield { usageMetadata: { totalTokenCount: 150 } }; // 2 credits
-      };
-      vi.spyOn(interviewAgent, 'streamInterviewTurn').mockImplementation(mockStreamInterview);
+      // Step B: Candidate responds -> single structured TURN call (150 tokens = 2 credits)
+      vi.spyOn(interviewAgent, 'analyzeAndStreamTurn').mockImplementationOnce(
+        async ({ onSayDelta }) => {
+          onSayDelta?.('Great analysis. How would you handle fencing tokens?');
+          return {
+            analysis: {
+              intent: 'answer',
+              marks: [{ id: 'k1', quote: 'Redis with TTL', mark: 'met' }],
+              action: 'NEXT',
+              targetKeypoint: null,
+              say: '',
+            },
+            streamedSay: 'Great analysis. How would you handle fencing tokens?',
+            tokensUsed: 150,
+            failed: false,
+          };
+        },
+      );
 
       const turnRes = await request(app)
         .post(`/api/interview/${interviewSessionId}/respond`)
         .set('Authorization', `Bearer ${userToken}`)
         .send({
+          turnId: 'e2e-turn-1',
           content: 'I would use Redis with TTL and Redlock algorithm across multi-master nodes.',
         });
 
@@ -268,36 +346,53 @@ describe('NexAI End-to-End User Journey Suite (Step 13)', () => {
       expect(turnRes.text).toContain('event: done');
       expect(turnRes.text).toContain('"creditsDeducted":2');
 
-      // Step C: Conclude interview & generate scorecard
-      vi.spyOn(interviewAgent, 'generateInterviewScorecard').mockResolvedValueOnce({
-        scorecard: {
-          overallScore: 92,
-          rating: 'Strong Hire',
-          categories: {
-            technicalAccuracy: 95,
-            problemSolving: 90,
-            communication: 90,
-            systemDesign: 93,
-          },
-          strengths: ['Excellent grasp of distributed concurrency', 'Articulate problem framing'],
-          improvements: ['Mention clock drift in consensus protocols'],
-          summary: 'Candidate demonstrated exemplary mastery of distributed locking and fault tolerance.',
-          recommendedTopics: ['Raft consensus', 'Eventual consistency'],
+      // Ensure at least 60% of core questions reached so Report v2 grades cleanly (skip remaining with 0 credits)
+      for (let i = 0; i < 2; i++) {
+        await request(app)
+          .post(`/api/interview/${interviewSessionId}/respond`)
+          .set('Authorization', `Bearer ${userToken}`)
+          .send({ turnId: `e2e-skip-${i}`, action: 'skip' });
+      }
+
+      // Step C: Conclude interview & generate de-contaminated Report v2 (200 tokens = 2 credits)
+      vi.spyOn(interviewAgent, 'gradeInterviewSession').mockResolvedValueOnce({
+        gradeOutput: {
+          questions: [
+            {
+              qId: 'sd-q1',
+              marks: [
+                {
+                  id: 'k1',
+                  turnId: 'e2e-turn-1',
+                  quote: 'Redis with TTL and Redlock algorithm',
+                  mark: 'met',
+                },
+              ],
+              redFlags: [],
+              anchors: [
+                { dimension: 'requirements', quote: 'Redis with TTL', level: 4 },
+                { dimension: 'design', quote: 'Redlock algorithm', level: 4 },
+                { dimension: 'tradeOffs', quote: 'multi-master nodes', level: 4 },
+                { dimension: 'communication', quote: 'Redis with TTL', level: 4 },
+              ],
+              missing: [],
+              nextStep: 'Review fencing tokens.',
+            },
+          ],
+          summary: 'Candidate demonstrated solid grasp of distributed locking.',
         },
         tokensUsed: 200, // 2 credits
+        graderModel: 'gemini-3.5-flash-lite',
       });
-
-      const mockVector = [0.1, 0.2, 0.3, 0.4];
-      vi.spyOn(geminiService, 'embedContent').mockResolvedValue(mockVector);
 
       const concludeRes = await request(app)
         .post(`/api/interview/${interviewSessionId}/conclude`)
         .set('Authorization', `Bearer ${userToken}`);
 
       expect(concludeRes.status).toBe(200);
-      expect(concludeRes.body.data.session.status).toBe('completed');
-      expect(concludeRes.body.data.session.scorecard.overallScore).toBe(92);
-      expect(concludeRes.body.data.session.scorecard.rating).toBe('Strong Hire');
+      expect(concludeRes.body.data.session.status).toBe('graded');
+      expect(concludeRes.body.data.session.scorecard.reportVersion).toBe(2);
+      expect(concludeRes.body.data.session.scorecard.isIncomplete).toBe(false);
       expect(concludeRes.body.data.creditsRemaining).toBe(92); // 94 - 2 = 92
 
       // Verify auto-archival into user's Library

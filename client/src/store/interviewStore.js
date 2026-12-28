@@ -1,51 +1,51 @@
 import { create } from 'zustand';
 import { interviewApi } from '@/lib/api/interview.api.js';
-import { streamInterviewResponse, streamInterviewBuddy, sanitizeErrorMessage } from '@/lib/sse.js';
+import {
+  streamInterviewResponse,
+  streamInterviewClarify,
+  sanitizeErrorMessage,
+} from '@/lib/sse.js';
 import { cancelSpeech as cancelClientSpeech } from '@/lib/utils/speechSynthesis.js';
+import { playNeutralAckClip } from '@/lib/utils/ackClips.js';
 import { stripInterviewMeta } from '@/lib/utils/interviewMeta.js';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from '@/components/ui/Toast';
 
-// Helper: sanitize markdown and metadata artifacts so TTS sounds natural and clear
 function sanitizeForSpeech(raw) {
   if (!raw) return '';
   return stripInterviewMeta(raw)
-    .replace(/```[\s\S]*?```/g, ' Code snippet omitted. ') // Don't speak raw code blocks
-    .replace(/`([^`]+)`/g, '$1') // Strip inline backticks
-    .replace(/#{1,6}\s+/g, '') // Strip markdown heading markers
-    .replace(/(\*\*|__)(.*?)\1/g, '$2') // Strip bold
-    .replace(/(\*|_)(.*?)\1/g, '$2') // Strip italics
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1') // Strip markdown links
-    .replace(/^\s*[-*+]\s+/gm, '') // Strip bullet points
-    .replace(/^\s*\d+\.\s+/gm, '') // Strip list numbers
-    .replace(/^\s*>\s+/gm, '') // Strip blockquote markers
+    .replace(/```[\s\S]*?```/g, ' Code snippet omitted. ')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/#{1,6}\s+/g, '')
+    .replace(/(\*\*|__)(.*?)\1/g, '$2')
+    .replace(/(\*|_)(.*?)\1/g, '$2')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/^\s*[-*+]\s+/gm, '')
+    .replace(/^\s*\d+\.\s+/gm, '')
+    .replace(/^\s*>\s+/gm, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-// Helper: pick the clearest natural voice available on the user's browser
 function getBestSpeechVoice() {
   if (typeof window === 'undefined' || !window.speechSynthesis) return null;
   const voices = window.speechSynthesis.getVoices();
   if (!voices || voices.length === 0) return null;
-
-  // 1. Prioritize Natural/Online Neural voices (Edge / Windows 11 / Chrome)
-  const natural = voices.find(
-    (v) => v.lang.startsWith('en') && (v.name.includes('Natural') || v.name.includes('Online'))
+  return (
+    voices.find((v) => v.lang === 'en-IN' && v.name.includes('Natural')) ||
+    voices.find((v) => v.lang.startsWith('en') && (v.name.includes('Natural') || v.name.includes('Online'))) ||
+    voices.find((v) => v.name.includes('Google') && v.lang.startsWith('en')) ||
+    voices.find((v) => v.lang === 'en-IN' || v.lang === 'en-US' || v.lang.startsWith('en')) ||
+    voices[0] ||
+    null
   );
-  if (natural) return natural;
+}
 
-  // 2. Google US English (Chrome)
-  const google = voices.find((v) => v.name.includes('Google') && v.lang.startsWith('en'));
-  if (google) return google;
-
-  // 3. Clear US or GB English voices
-  const standardEnglish = voices.find(
-    (v) => v.lang === 'en-US' || v.lang === 'en-GB' || v.lang.startsWith('en')
-  );
-  if (standardEnglish) return standardEnglish;
-
-  return voices[0] || null;
+function generateTurnId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `turn-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
 export const useInterviewStore = create((set, get) => ({
@@ -54,23 +54,39 @@ export const useInterviewStore = create((set, get) => ({
   isLoadingSessions: false,
 
   // Setup form fields
+  interviewType: 'role_qa', // 'role_qa' | 'capstone_viva' | 'system_design'
+  mode: 'strict', // 'strict' | 'coach'
   role: 'Full-Stack Engineer',
   difficulty: 'mid',
   topic: 'MERN Stack Architecture & REST/WebSocket APIs',
   selectedModel: 'flash',
   isSimulation: false,
+  consentFlags: {
+    useResume: false,
+    useProjectFiles: false,
+    usePastWeaknesses: false,
+  },
 
-  // Active session
+  // Active v2 session state
   currentSession: null,
+  activeQuestion: null,
+  phases: [],
   messages: [],
   buddyMessages: [],
+  revealedHints: {}, // { [level]: hintText } for current active question
+  activeHintsUsed: [],
+  coachCard: null,
+  isWrapped: false,
   scorecard: null,
   archivedLibraryItem: null,
+  gradingFailed: false,
+  gradingErrorMessage: '',
 
   // Loading & streaming indicators
   isStarting: false,
   isStreaming: false,
   isBuddyStreaming: false,
+  isHintLoading: false,
   isConcluding: false,
   abortController: null,
   buddyAbortController: null,
@@ -83,13 +99,21 @@ export const useInterviewStore = create((set, get) => ({
   speakingSource: null, // 'candidate' | 'interviewer' | null
   isTtsEnabled: true,
   isTtsLoading: false,
-  voiceEngine: 'edge', // 'edge' (Edge Neural TTS, fast & free) | 'gemini' (Gemini 3.8 Flash-Lite TTS)
-  voiceName: 'en-US-ChristopherNeural', // Default Edge Tech Examiner voice
+  voiceEngine: 'edge',
+  voiceName: 'en-US-ChristopherNeural',
   transcriptOpen: false,
 
-  // Setup action
   setSetupField: (field, value) => {
     set({ [field]: value });
+  },
+
+  setConsentFlag: (key, value) => {
+    set((state) => ({
+      consentFlags: {
+        ...state.consentFlags,
+        [key]: Boolean(value),
+      },
+    }));
   },
 
   toggleSimulation: () => {
@@ -100,12 +124,15 @@ export const useInterviewStore = create((set, get) => ({
     set({ isSimulation: Boolean(isSimulation) });
   },
 
-  // Audio state actions
   setIsListening: (isListening) => {
     set((state) => ({
       isListening,
-      isSpeaking: isListening ? true : state.speakingSource === 'interviewer' ? true : false,
-      speakingSource: isListening ? 'candidate' : state.speakingSource === 'candidate' ? null : state.speakingSource,
+      isSpeaking: isListening ? true : state.speakingSource === 'interviewer',
+      speakingSource: isListening
+        ? 'candidate'
+        : state.speakingSource === 'candidate'
+          ? null
+          : state.speakingSource,
     }));
   },
 
@@ -116,47 +143,31 @@ export const useInterviewStore = create((set, get) => ({
   toggleTts: () => {
     set((state) => {
       const next = !state.isTtsEnabled;
-      if (!next) {
-        get().cancelSpeech();
-      }
+      if (!next) get().cancelSpeech();
       return { isTtsEnabled: next };
     });
   },
 
-  setVoiceEngine: (voiceEngine) => {
-    set({ voiceEngine });
-  },
+  setVoiceEngine: (voiceEngine) => set({ voiceEngine }),
+  setVoiceName: (voiceName) => set({ voiceName }),
+  toggleVoiceEngine: () =>
+    set((state) => ({ voiceEngine: state.voiceEngine === 'edge' ? 'gemini' : 'edge' })),
+  toggleTranscript: () => set((state) => ({ transcriptOpen: !state.transcriptOpen })),
+  dismissCoachCard: () => set({ coachCard: null }),
 
-  setVoiceName: (voiceName) => {
-    set({ voiceName });
-  },
-
-  toggleVoiceEngine: () => {
-    set((state) => ({
-      voiceEngine: state.voiceEngine === 'edge' ? 'gemini' : 'edge',
-    }));
-  },
-
-  toggleTranscript: () => {
-    set((state) => ({ transcriptOpen: !state.transcriptOpen }));
-  },
-
-  // Fetch list of past interviews
   fetchSessions: async () => {
     set({ isLoadingSessions: true });
     try {
       const res = await interviewApi.getInterviews();
       const payload = res?.data || res || {};
-      const sessions = payload.interviews || res?.interviews || [];
-      set({ sessions, isLoadingSessions: false });
+      set({ sessions: payload.interviews || res?.interviews || [], isLoadingSessions: false });
     } catch {
       set({ isLoadingSessions: false });
     }
   },
 
-  // Load an existing session
   loadSession: async (id) => {
-    set({ isStarting: true, error: null });
+    set({ isStarting: true, error: null, gradingFailed: false, gradingErrorMessage: '' });
     try {
       const res = await interviewApi.getInterviewById(id);
       const payload = res?.data || res || {};
@@ -165,9 +176,19 @@ export const useInterviewStore = create((set, get) => ({
 
       set({
         currentSession: session,
+        activeQuestion: session.activeQuestion || null,
+        phases: session.phases || [],
+        activeHintsUsed: session.activeHintsUsed || [],
+        revealedHints: {},
+        coachCard: null,
+        isWrapped: session.state?.phase === 'wrapup',
         messages: session.messages || [],
         buddyMessages: session.buddyMessages || [],
         scorecard: session.scorecard || null,
+        gradingFailed: session.status === 'grading',
+        gradingErrorMessage: session.gradingError || '',
+        interviewType: session.interviewType || 'role_qa',
+        mode: session.mode || 'strict',
         role: session.role,
         difficulty: session.difficulty,
         topic: session.topic,
@@ -179,12 +200,15 @@ export const useInterviewStore = create((set, get) => ({
     }
   },
 
-  // Start new interview with live Gemini AI or offline simulation
   startInterview: async (config = {}) => {
+    const interviewType = config.interviewType || get().interviewType || 'role_qa';
+    const mode = config.mode || get().mode || 'strict';
     const role = (config.role || get().role || 'Full-Stack Engineer').trim();
-    const difficulty = config.difficulty || get().difficulty || 'mid';
+    const difficulty =
+      interviewType === 'capstone_viva' ? 'mid' : config.difficulty || get().difficulty || 'mid';
     const topic = (config.topic || get().topic || 'MERN Stack Architecture & REST/WebSocket APIs').trim();
     const model = config.model || get().selectedModel || 'flash';
+    const consentFlags = config.consentFlags || get().consentFlags;
     const isSimulation =
       config.isSimulation !== undefined ? Boolean(config.isSimulation) : Boolean(get().isSimulation);
 
@@ -194,13 +218,22 @@ export const useInterviewStore = create((set, get) => ({
       insufficientCredits: false,
       scorecard: null,
       archivedLibraryItem: null,
+      coachCard: null,
+      revealedHints: {},
+      activeHintsUsed: [],
+      isWrapped: false,
+      gradingFailed: false,
+      gradingErrorMessage: '',
     });
 
     try {
       const res = await interviewApi.startInterview({
+        interviewType,
+        mode,
         role,
         difficulty,
         topic,
+        consentFlags,
         model,
         isSimulation,
       });
@@ -209,47 +242,47 @@ export const useInterviewStore = create((set, get) => ({
       const session = payload.session || res?.session;
       const creditsRemaining = payload.creditsRemaining ?? res?.creditsRemaining;
 
-      if (!session) {
-        throw new Error('No session returned from server');
-      }
-
+      if (!session) throw new Error('No session returned from server');
       if (typeof creditsRemaining === 'number') {
         useAuthStore.getState().updateCredits(creditsRemaining);
       }
 
       set({
         currentSession: session,
+        activeQuestion: session.activeQuestion || null,
+        phases: session.phases || [],
+        activeHintsUsed: session.activeHintsUsed || [],
         messages: session.messages || [],
+        buddyMessages: session.buddyMessages || [],
         isStarting: false,
       });
 
-      // Speak initial interviewer greeting if TTS is enabled
-      const firstMsg = session.messages?.[0]?.content;
-      if (firstMsg && get().isTtsEnabled && typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        get().speakInterviewerText(firstMsg);
+      const spokenIntro = session.activeQuestion?.spoken || session.messages?.[0]?.content;
+      if (spokenIntro && get().isTtsEnabled) {
+        get().speakInterviewerText(spokenIntro);
       }
 
-      toast.success('Interview started! Answer with voice or text.');
+      toast.success(`Interview started (${mode === 'coach' ? 'Coach' : 'Strict'} mode).`);
     } catch (err) {
-      const is402 = err.response?.status === 402 || err.code === 'INSUFFICIENT_CREDITS';
       const cleanMessage = sanitizeErrorMessage(
         err.response?.data?.error?.message || err.message || 'Failed to start interview',
       );
-
       set({
         isStarting: false,
         error: cleanMessage,
+        insufficientCredits: err.response?.status === 402 || err.code === 'INSUFFICIENT_CREDITS',
       });
-
       toast.error(cleanMessage);
     }
   },
 
-  // Send candidate answer and stream live Gemini interviewer response
   sendResponse: async (payload) => {
     let content = '';
     let codeSolution = '';
     let language = 'javascript';
+    let inputMode = 'text';
+    let runResult = null;
+    let action = 'answer';
 
     if (typeof payload === 'string') {
       content = payload;
@@ -257,17 +290,33 @@ export const useInterviewStore = create((set, get) => ({
       content = payload.content || '';
       codeSolution = payload.codeSolution || '';
       language = payload.language || 'javascript';
+      inputMode = payload.inputMode || 'text';
+      runResult = payload.runResult || null;
+      action = payload.action || 'answer';
     }
 
     const trimmed = (content || '').trim();
     const hasCode = Boolean(codeSolution && codeSolution.trim());
     const session = get().currentSession;
 
-    if ((!trimmed && !hasCode) || !session || get().isStreaming) return;
+    if (!session || get().isStreaming) return;
+    if (action === 'answer' && !trimmed && !hasCode) return;
 
-    const displaySubmission = hasCode
-      ? `${trimmed ? trimmed + '\n\n' : ''}\`\`\`${language}\n${codeSolution.trim()}\n\`\`\``
-      : trimmed;
+    const turnId = generateTurnId();
+
+    // Play instant neutral ack audio clip on substantive voice/text submit to mask API latency
+    if (action === 'answer' && get().isTtsEnabled && inputMode === 'voice') {
+      playNeutralAckClip({ enabled: true });
+    }
+
+    const displaySubmission =
+      action === 'skip'
+        ? '[Skipped question]'
+        : action === 'repeat'
+          ? '[Requested repeat]'
+          : hasCode
+            ? `${trimmed ? trimmed + '\n\n' : ''}\`\`\`${language}\n${codeSolution.trim()}\n\`\`\``
+            : trimmed;
 
     const userMessage = {
       role: 'user',
@@ -285,28 +334,32 @@ export const useInterviewStore = create((set, get) => ({
     };
 
     const abortController = new AbortController();
+    const previousQId = get().activeQuestion?.id;
 
     set((state) => ({
       messages: [...state.messages, userMessage, assistantPlaceholder],
       isStreaming: true,
       abortController,
       error: null,
+      coachCard: action === 'answer' ? null : state.coachCard,
       isSpeaking: true,
       speakingSource: 'interviewer',
     }));
 
     try {
-      const model = get().selectedModel;
-
       await streamInterviewResponse({
         interviewId: session._id,
-        content: trimmed || 'Here is my code implementation for the challenge:',
+        turnId,
+        action,
+        content: trimmed,
         codeSolution,
         language,
-        model,
+        inputMode,
+        runResult,
+        model: get().selectedModel,
         isSimulation: Boolean(session.isSimulation || get().isSimulation),
         signal: abortController.signal,
-        onToken: (text) => {
+        onSay: (text) => {
           set((state) => {
             const msgs = [...state.messages];
             const lastMsg = msgs[msgs.length - 1];
@@ -319,35 +372,61 @@ export const useInterviewStore = create((set, get) => ({
             return { messages: msgs };
           });
         },
-        onDone: (doneData) => {
+        onQuestion: (qPayload) => {
+          const text = typeof qPayload === 'string' ? qPayload : qPayload?.text || '';
+          const replaceText = Boolean(qPayload?.replaceText);
           set((state) => {
             const msgs = [...state.messages];
             const lastMsg = msgs[msgs.length - 1];
             if (lastMsg && lastMsg.role === 'assistant') {
-              const serverMsg = doneData?.message;
-              const cleanedContent = stripInterviewMeta(
-                typeof serverMsg?.content === 'string' && serverMsg.content
-                  ? serverMsg.content
-                  : lastMsg.content,
-              );
               msgs[msgs.length - 1] = {
                 ...lastMsg,
-                content: cleanedContent,
-                ...(typeof serverMsg?.requiresCode === 'boolean'
-                  ? { requiresCode: serverMsg.requiresCode }
-                  : {}),
-                ...(serverMsg?.suggestedLanguage !== undefined
-                  ? { suggestedLanguage: serverMsg.suggestedLanguage }
-                  : {}),
-                ...(serverMsg?.starterCode !== undefined
-                  ? { starterCode: serverMsg.starterCode }
-                  : {}),
-                ...(serverMsg?.timestamp ? { timestamp: serverMsg.timestamp } : {}),
-                tokensUsed: doneData.tokensUsed || lastMsg.tokensUsed,
+                content: replaceText || !lastMsg.content ? text : lastMsg.content,
+              };
+            }
+            return { messages: msgs };
+          });
+        },
+        onCoach: (card) => {
+          set({ coachCard: card });
+        },
+        onState: (stateEvt) => {
+          const nextQ = stateEvt?.activeQuestion || null;
+          const movedQuestion = nextQ?.id && nextQ.id !== previousQId;
+          set((prev) => ({
+            activeQuestion: nextQ,
+            isWrapped: Boolean(stateEvt?.wrapped),
+            activeHintsUsed: stateEvt?.activeHintsUsed || [],
+            revealedHints: movedQuestion ? {} : prev.revealedHints,
+          }));
+        },
+        onDone: (doneData) => {
+          const nextQ = doneData?.activeQuestion ?? get().activeQuestion;
+          const updatedSession = doneData?.session || get().currentSession;
+          const movedQuestion = nextQ?.id && nextQ.id !== previousQId;
+
+          set((state) => {
+            const msgs = [...state.messages];
+            const lastMsg = msgs[msgs.length - 1];
+            const finalText = doneData?.spoken || lastMsg?.content || '';
+            if (lastMsg && lastMsg.role === 'assistant') {
+              msgs[msgs.length - 1] = {
+                ...lastMsg,
+                content: finalText,
+                requiresCode: Boolean(nextQ?.hasCode),
+                suggestedLanguage: nextQ?.code?.language || null,
+                starterCode: nextQ?.code?.starterCode || null,
+                tokensUsed: doneData.tokensUsed || 0,
                 isStreaming: false,
               };
             }
             return {
+              currentSession: updatedSession,
+              activeQuestion: nextQ,
+              isWrapped: Boolean(doneData?.wrapped),
+              coachCard: doneData?.coachCard ?? state.coachCard,
+              activeHintsUsed: updatedSession?.activeHintsUsed || state.activeHintsUsed,
+              revealedHints: movedQuestion ? {} : state.revealedHints,
               messages: msgs,
               isStreaming: false,
               abortController: null,
@@ -356,31 +435,23 @@ export const useInterviewStore = create((set, get) => ({
             };
           });
 
-          // Sync credit balance reactively
-          if (typeof doneData.creditsRemaining === 'number') {
+          if (typeof doneData?.creditsRemaining === 'number') {
             useAuthStore.getState().updateCredits(doneData.creditsRemaining);
           }
 
-          // Trigger speech readout of completed response
-          const msgs = get().messages;
-          const completedText = msgs[msgs.length - 1]?.content;
-          if (completedText && get().isTtsEnabled && typeof window !== 'undefined' && 'speechSynthesis' in window) {
-            get().speakInterviewerText(completedText);
+          // Speak ONLY the clean `spoken` question line (never code or screen constraints)
+          const spokenToRead = doneData?.spoken || nextQ?.spoken || '';
+          if (spokenToRead && get().isTtsEnabled) {
+            get().speakInterviewerText(spokenToRead);
           }
         },
         onError: (err) => {
-          const is402 = err.status === 402 || err.code === 'INSUFFICIENT_CREDITS';
           const cleanMessage = sanitizeErrorMessage(err.message || 'Stream error occurred');
-
           set((state) => {
             const msgs = [...state.messages];
             const lastMsg = msgs[msgs.length - 1];
             if (lastMsg && lastMsg.role === 'assistant') {
-              msgs[msgs.length - 1] = {
-                ...lastMsg,
-                isStreaming: false,
-                error: cleanMessage,
-              };
+              msgs[msgs.length - 1] = { ...lastMsg, isStreaming: false, error: cleanMessage };
             }
             return {
               messages: msgs,
@@ -391,16 +462,12 @@ export const useInterviewStore = create((set, get) => ({
               speakingSource: null,
             };
           });
-
-          if (err.name !== 'AbortError') {
-            toast.error(cleanMessage);
-          }
+          if (err.name !== 'AbortError') toast.error(cleanMessage);
         },
       });
     } catch (err) {
       if (err.name !== 'AbortError') {
         const cleanMessage = sanitizeErrorMessage(err.message || 'Failed to send response');
-
         set((state) => {
           const msgs = [...state.messages];
           const lastMsg = msgs[msgs.length - 1];
@@ -416,49 +483,64 @@ export const useInterviewStore = create((set, get) => ({
             speakingSource: null,
           };
         });
-
         toast.error(cleanMessage);
       }
     }
   },
 
-  // Consult AI Interview Buddy for Socratic guidance and hints without advancing question
-  askBuddy: async ({ query, hintLevel = 'general', codeContext = '' }) => {
+  requestHint: async (level) => {
+    const session = get().currentSession;
+    if (!session || get().isHintLoading) return;
+    set({ isHintLoading: true });
+    try {
+      const res = await interviewApi.requestHint(session._id, level);
+      const payload = res?.data || res || {};
+      const hintText = payload.hint || '';
+      const hintsUsed = payload.hintsUsed || [];
+      set((state) => ({
+        revealedHints: { ...state.revealedHints, [level]: hintText },
+        activeHintsUsed: hintsUsed,
+        isHintLoading: false,
+      }));
+      toast.info(`Hint ${level} unlocked (0 credits)`);
+    } catch (err) {
+      const msg = sanitizeErrorMessage(err.response?.data?.error?.message || err.message || 'Hint unavailable');
+      set({ isHintLoading: false });
+      toast.error(msg);
+    }
+  },
+
+  askBuddy: async ({ query }) => {
     const trimmed = (query || '').trim();
     const session = get().currentSession;
     if (!trimmed || !session || get().isBuddyStreaming) return;
 
-    const userBuddyMsg = {
+    const userMsg = {
       role: 'user',
       content: trimmed,
-      hintLevel,
+      hintLevel: 'clarify',
       timestamp: new Date().toISOString(),
     };
-
-    const assistantPlaceholder = {
+    const asstPlaceholder = {
       role: 'assistant',
       content: '',
-      hintLevel,
+      hintLevel: 'clarify',
       timestamp: new Date().toISOString(),
       isStreaming: true,
     };
 
     const buddyAbortController = new AbortController();
-
     set((state) => ({
-      buddyMessages: [...(state.buddyMessages || []), userBuddyMsg, assistantPlaceholder],
+      buddyMessages: [...(state.buddyMessages || []), userMsg, asstPlaceholder],
       isBuddyStreaming: true,
       buddyAbortController,
     }));
 
     try {
-      const model = get().selectedModel;
-      await streamInterviewBuddy({
+      await streamInterviewClarify({
         interviewId: session._id,
         query: trimmed,
-        hintLevel,
-        codeContext,
-        model,
+        model: get().selectedModel,
         isSimulation: Boolean(session.isSimulation || get().isSimulation),
         signal: buddyAbortController.signal,
         onToken: (text) => {
@@ -466,33 +548,26 @@ export const useInterviewStore = create((set, get) => ({
             const bMsgs = [...(state.buddyMessages || [])];
             const last = bMsgs[bMsgs.length - 1];
             if (last && last.role === 'assistant') {
-              bMsgs[bMsgs.length - 1] = {
-                ...last,
-                content: (last.content || '') + text,
-              };
+              bMsgs[bMsgs.length - 1] = { ...last, content: (last.content || '') + text };
             }
             return { buddyMessages: bMsgs };
           });
         },
-        onDone: () => {
+        onDone: (doneData) => {
+          if (typeof doneData?.creditsRemaining === 'number') {
+            useAuthStore.getState().updateCredits(doneData.creditsRemaining);
+          }
           set((state) => {
             const bMsgs = [...(state.buddyMessages || [])];
             const last = bMsgs[bMsgs.length - 1];
             if (last && last.role === 'assistant') {
-              bMsgs[bMsgs.length - 1] = {
-                ...last,
-                isStreaming: false,
-              };
+              bMsgs[bMsgs.length - 1] = { ...last, isStreaming: false };
             }
-            return {
-              buddyMessages: bMsgs,
-              isBuddyStreaming: false,
-              buddyAbortController: null,
-            };
+            return { buddyMessages: bMsgs, isBuddyStreaming: false, buddyAbortController: null };
           });
         },
         onError: (err) => {
-          const cleanMessage = sanitizeErrorMessage(err.message || 'Buddy guidance unavailable');
+          const cleanMessage = sanitizeErrorMessage(err.message || 'Clarification unavailable');
           set((state) => {
             const bMsgs = [...(state.buddyMessages || [])];
             const last = bMsgs[bMsgs.length - 1];
@@ -503,11 +578,7 @@ export const useInterviewStore = create((set, get) => ({
                 isStreaming: false,
               };
             }
-            return {
-              buddyMessages: bMsgs,
-              isBuddyStreaming: false,
-              buddyAbortController: null,
-            };
+            return { buddyMessages: bMsgs, isBuddyStreaming: false, buddyAbortController: null };
           });
         },
       });
@@ -516,7 +587,6 @@ export const useInterviewStore = create((set, get) => ({
     }
   },
 
-  // Stop active generation
   stopStreaming: () => {
     const { abortController, isStreaming } = get();
     if (isStreaming && abortController) {
@@ -538,34 +608,23 @@ export const useInterviewStore = create((set, get) => ({
     }
   },
 
-  // Conclude session, generate AI evaluation scorecard, and auto-archive
   concludeInterview: async () => {
     const session = get().currentSession;
     if (!session) return;
 
-    // Cancel active TTS if playing
-    if (typeof window !== 'undefined' && window.speechSynthesis) {
-      window.speechSynthesis.cancel();
-    }
-
-    set({ isConcluding: true, error: null });
+    get().cancelSpeech();
+    set({ isConcluding: true, error: null, gradingFailed: false, gradingErrorMessage: '' });
 
     try {
       const model = get().selectedModel;
       const isSimulation = Boolean(session.isSimulation || get().isSimulation);
-      const res = await interviewApi.concludeInterview(session._id, {
-        model,
-        isSimulation,
-      });
+      const res = await interviewApi.concludeInterview(session._id, { model, isSimulation });
       const payload = res?.data || res || {};
       const updatedSession = payload.session || res?.session;
       const libraryItem = payload.libraryItem || res?.libraryItem;
       const creditsRemaining = payload.creditsRemaining ?? res?.creditsRemaining;
 
-      if (!updatedSession) {
-        throw new Error('No updated session data received');
-      }
-
+      if (!updatedSession) throw new Error('No updated session data received');
       if (typeof creditsRemaining === 'number') {
         useAuthStore.getState().updateCredits(creditsRemaining);
       }
@@ -575,26 +634,68 @@ export const useInterviewStore = create((set, get) => ({
         scorecard: updatedSession.scorecard,
         archivedLibraryItem: libraryItem,
         isConcluding: false,
+        gradingFailed: false,
       });
 
-      toast.success('Interview concluded! Scorecard generated & saved to Library.');
+      toast.success(
+        updatedSession.scorecard?.isIncomplete
+          ? 'Session ended early — marked Incomplete.'
+          : 'Interview graded! Report v2 saved to Library.',
+      );
       get().fetchSessions().catch(() => {});
     } catch (err) {
-      const is402 = err.response?.status === 402 || err.code === 'INSUFFICIENT_CREDITS';
       const cleanMessage = sanitizeErrorMessage(
-        err.response?.data?.error?.message || err.message || 'Failed to conclude interview',
+        err.response?.data?.error?.message || err.message || 'Failed to grade interview',
       );
-
       set({
         isConcluding: false,
+        gradingFailed: true,
+        gradingErrorMessage: cleanMessage,
         error: cleanMessage,
       });
-
       toast.error(cleanMessage);
     }
   },
 
-  // Cancel any active speech readout (Gemini audio or browser speechSynthesis)
+  retryGrading: async () => {
+    const session = get().currentSession;
+    if (!session) return;
+
+    set({ isConcluding: true, error: null, gradingErrorMessage: '' });
+    try {
+      const res = await interviewApi.retryGrading(session._id);
+      const payload = res?.data || res || {};
+      const updatedSession = payload.session || res?.session;
+      const libraryItem = payload.libraryItem || res?.libraryItem;
+      const creditsRemaining = payload.creditsRemaining ?? res?.creditsRemaining;
+
+      if (!updatedSession) throw new Error('No updated session data received');
+      if (typeof creditsRemaining === 'number') {
+        useAuthStore.getState().updateCredits(creditsRemaining);
+      }
+
+      set({
+        currentSession: updatedSession,
+        scorecard: updatedSession.scorecard,
+        archivedLibraryItem: libraryItem,
+        isConcluding: false,
+        gradingFailed: false,
+      });
+      toast.success('Grading succeeded! Report ready.');
+      get().fetchSessions().catch(() => {});
+    } catch (err) {
+      const cleanMessage = sanitizeErrorMessage(
+        err.response?.data?.error?.message || err.message || 'Retry grading failed',
+      );
+      set({
+        isConcluding: false,
+        gradingFailed: true,
+        gradingErrorMessage: cleanMessage,
+      });
+      toast.error(cleanMessage);
+    }
+  },
+
   cancelSpeech: () => {
     cancelClientSpeech();
     if (typeof window !== 'undefined') {
@@ -612,23 +713,19 @@ export const useInterviewStore = create((set, get) => ({
       }
     }
     set((state) => ({
-      isSpeaking: state.isListening ? true : false,
+      isSpeaking: state.isListening,
       speakingSource: state.isListening ? 'candidate' : null,
       isTtsLoading: false,
     }));
   },
 
-  // Text-To-Speech audio readout helper with dual-mode support (Gemini TTS vs Web Speech API)
   speakInterviewerText: async (text) => {
     if (!text || !get().isTtsEnabled) return;
-
-    // Cancel any previous in-flight speech readout
     get().cancelSpeech();
 
     const spokenText = sanitizeForSpeech(text);
     if (!spokenText) return;
 
-    // Generate realistic, crystal-clear audio via Microsoft Edge Neural TTS
     const voice = get().voiceName || 'en-US-ChristopherNeural';
     const engine = 'edge';
 
@@ -642,7 +739,6 @@ export const useInterviewStore = create((set, get) => ({
         sessionId: get().currentSession?._id,
       });
 
-      // Update wallet credits reactively from response header if present
       const remainingCreditsHeader = response.headers?.['x-credits-remaining'];
       if (remainingCreditsHeader !== undefined && !Number.isNaN(Number(remainingCreditsHeader))) {
         useAuthStore.getState().updateCredits(Number(remainingCreditsHeader));
@@ -656,110 +752,48 @@ export const useInterviewStore = create((set, get) => ({
             : response?.data || response;
 
       if (audioBlob?.type && audioBlob.type.includes('json')) {
-        const errJson = await audioBlob.text();
-        throw new Error(`TTS service response: ${errJson}`);
+        throw new Error('TTS returned error JSON');
       }
       if (!audioBlob || (audioBlob.size !== undefined && audioBlob.size < 100)) {
-        throw new Error('Empty or invalid audio received from TTS service');
+        throw new Error('Empty audio received from TTS service');
       }
 
       const audioUrl = URL.createObjectURL(audioBlob);
       const audio = new Audio(audioUrl);
       window.__nexaiTtsAudio = audio;
-
       audio.onplay = () => {
         set({ isSpeaking: true, speakingSource: 'interviewer', isTtsLoading: false });
       };
-
       const cleanup = () => {
         URL.revokeObjectURL(audioUrl);
-        if (window.__nexaiTtsAudio === audio) {
-          window.__nexaiTtsAudio = null;
-        }
+        if (window.__nexaiTtsAudio === audio) window.__nexaiTtsAudio = null;
         set((state) => ({
-          isSpeaking: state.isListening ? true : false,
+          isSpeaking: state.isListening,
           speakingSource: state.isListening ? 'candidate' : null,
           isTtsLoading: false,
         }));
       };
-
       audio.onended = cleanup;
       audio.onerror = cleanup;
-
       await audio.play();
-    } catch (err) {
+    } catch {
       set({ isTtsLoading: false });
-
-      // Fallback gracefully: if Gemini failed due to 402 or 429, auto-fallback to Edge Neural TTS!
-      const is402 = err.response?.status === 402;
-      const is429 = err.response?.status === 429;
-
-      if (engine === 'gemini') {
-        if (is402) {
-          toast.warning('Gemini TTS requires credits. Switching to Microsoft Edge Neural voice (Free).');
-        } else if (is429) {
-          toast.info('Daily Gemini TTS quota reached. Switching to Microsoft Edge Neural voice (Free).');
-        }
-        // Auto-recover with Edge TTS
-        set({ voiceEngine: 'edge' });
-        try {
-          const edgeRes = await interviewApi.synthesizeSpeech({
-            text: spokenText,
-            engine: 'edge',
-            voice: get().voiceName || 'en-US-ChristopherNeural',
-            sessionId: get().currentSession?._id,
-          });
-          const blob =
-            edgeRes instanceof Blob
-              ? edgeRes
-              : edgeRes?.data instanceof Blob
-                ? edgeRes.data
-                : edgeRes?.data || edgeRes;
-          if (blob && (blob.size === undefined || blob.size > 0)) {
-            const edgeUrl = URL.createObjectURL(blob);
-            const edgeAudio = new Audio(edgeUrl);
-            window.__nexaiTtsAudio = edgeAudio;
-            edgeAudio.onplay = () => {
-              set({ isSpeaking: true, speakingSource: 'interviewer' });
-            };
-            const cleanupEdge = () => {
-              URL.revokeObjectURL(edgeUrl);
-              if (window.__nexaiTtsAudio === edgeAudio) {
-                window.__nexaiTtsAudio = null;
-              }
-              set((state) => ({
-                isSpeaking: state.isListening ? true : false,
-                speakingSource: state.isListening ? 'candidate' : null,
-              }));
-            };
-            edgeAudio.onended = cleanupEdge;
-            edgeAudio.onerror = cleanupEdge;
-            await edgeAudio.play();
-            return;
-          }
-        } catch {
-          // Continue to Web Speech API fallback
-        }
-      }
-
-      // Execute browser-side fallback readout
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         try {
           const utterance = new SpeechSynthesisUtterance(spokenText);
-          const voice = getBestSpeechVoice();
-          if (voice) utterance.voice = voice;
+          const bestVoice = getBestSpeechVoice();
+          if (bestVoice) utterance.voice = bestVoice;
           utterance.onstart = () => set({ isSpeaking: true, speakingSource: 'interviewer' });
           utterance.onend = () =>
             set((state) => ({
-              isSpeaking: state.isListening ? true : false,
+              isSpeaking: state.isListening,
               speakingSource: state.isListening ? 'candidate' : null,
             }));
           utterance.onerror = () =>
             set((state) => ({
-              isSpeaking: state.isListening ? true : false,
+              isSpeaking: state.isListening,
               speakingSource: state.isListening ? 'candidate' : null,
             }));
-          window.__nexaiSpeechUtterance = utterance;
           window.speechSynthesis.speak(utterance);
         } catch {
           // ignore
@@ -768,14 +802,22 @@ export const useInterviewStore = create((set, get) => ({
     }
   },
 
-  // Reset to setup screen
   resetSession: () => {
     get().cancelSpeech();
     set({
       currentSession: null,
+      activeQuestion: null,
+      phases: [],
       messages: [],
+      buddyMessages: [],
+      revealedHints: {},
+      activeHintsUsed: [],
+      coachCard: null,
+      isWrapped: false,
       scorecard: null,
       archivedLibraryItem: null,
+      gradingFailed: false,
+      gradingErrorMessage: '',
       error: null,
       isStreaming: false,
       isStarting: false,

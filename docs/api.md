@@ -2221,3 +2221,17 @@ Free-tier primary provider is **Cloudflare Workers AI** (`@cf/black-forest-labs/
 ### Chat SSE Event: `event: image`
 When the chat agent invokes the `generate_image` tool (`POST /api/chats/:id/messages`), the server emits `event: image` with `{ imageId, prompt, url, provider, model, width, height, mimeType, seed, fallbackFrom, libraryItemId }` and persists `generatedImages` on the assistant `Message` (also returned in `event: done`).
 
+
+
+---
+
+## Interview Engine v2 (Updated)
+
+- `POST /api/interview/start` — Bank-first blueprint assembly (`role_qa` & `capstone_viva` curated JSON; `PLAN` LLM fills gaps only). Accepts `{ interviewType, mode: 'strict' | 'coach', role, difficulty, topic, durationMinutes?, consentFlags?, isSimulation? }`. Never returns `blueprint`, keypoints, hints, or `hiddenTests`.
+- `POST /api/interview/:id/respond` — Single streamed structured `TURN` call with idempotent `turnId`, optimistic `version` lock, and 0-token `action: 'skip' | 'repeat'`. Emits typed SSE events: `status`, `state`, `say`, `question`, `coach`, `done`, `error`.
+- `POST /api/interview/:id/hint` — Serves blueprint hint `{ level: 1 | 2 | 3 }` at 0 tokens (L1–L2 in Strict, L1–L3 in Coach) and records revealed keypoints for Independence calculation.
+- `POST /api/interview/:id/clarify` — Rubric-free SSE clarification (never receives keypoints/hints/modelAnswer; does not advance progress). Legacy `/buddy` routes here cleanly.
+- `POST /api/interview/:id/conclude` — De-contaminated Flash-Lite grading (no interviewer praise/Coach cards) + pure deterministic Report v2 scoring (`reportVersion: 2`, `displayLabel`, `confidence`, `independence`, `levelReached`, `fixFirst`, `perQuestion`). On grading failure, keeps `status: 'grading'` (never fabricates a score).
+- `POST /api/interview/:id/retry-grade` — Retries grading for sessions in `status: 'grading'`.
+- `GET /api/interview`, `GET /api/interview/:id` — Always scoped to `userId` with `blueprint` excluded.
+- `POST /api/interview/tts` — Free Edge Neural TTS by default (`engine: 'edge'` or omitted, 0 credits even at 0 balance) or metered Gemini TTS (`engine: 'gemini'`).

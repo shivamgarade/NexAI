@@ -1,0 +1,578 @@
+[
+  {
+    "id": "viva-pitch-01",
+    "phase": "pitch",
+    "competency": "viva.pitch",
+    "difficulty": 1,
+    "scored": true,
+    "spoken": "Give me your one-minute pitch. What problem does your capstone project solve, who uses it, and what is actually working today?",
+    "screen": "MSBTE Viva — Phase 1: 1-Minute Pitch. Cover problem, target users, core solution, and live demo scope.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Clearly states a real-world problem and target users" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Summarizes the proposed system concisely without jargon overload" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "States honestly what is built and demoable vs deferred future scope" }
+    ],
+    "probes": {
+      "k1": "Who specifically experiences this pain point today?",
+      "k2": "Describe the product in one plain sentence for a non-technical examiner.",
+      "k3": "Which single feature is your strongest live demo?"
+    },
+    "stretch": "Why did existing free tools not solve this problem well enough?",
+    "redFlags": ["Rambles past 2 minutes reading slide titles", "Claims future-scope features are already built"],
+    "modelAnswer": "State the user + pain point in one sentence, your concrete solution + key differentiator in two sentences, and name the exact working modules ready for live demo while separating future scope.",
+    "hints": ["Start with: Who has the problem?", "State what makes yours different from existing apps.", "Close with what works live today."],
+    "hintReveals": [[], ["k1", "k2"], ["k1", "k2", "k3"]]
+  },
+  {
+    "id": "viva-pitch-02",
+    "phase": "pitch",
+    "competency": "viva.pitch",
+    "difficulty": 1,
+    "scored": true,
+    "spoken": "In thirty seconds, why would someone use your application instead of existing platforms like ChatGPT or standard CRUD apps?",
+    "screen": "Clearly differentiate the system around the technology, not just the UI wrapper.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Acknowledges openly what is reused (APIs/libraries) vs personally engineered" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Names at least two concrete system-level differentiators (e.g., metering, workflow, data integration)" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Connects differentiators directly to cost, access, or fragmentation pain points" }
+    ],
+    "probes": {
+      "k1": "Did you train your own model, or what layer did you build?",
+      "k2": "Point to one engineered pipeline that a raw chat window lacks."
+    },
+    "stretch": "If an examiner calls this 'just an API wrapper,' what technical proof do you open first?",
+    "redFlags": ["Falsely claims to have trained an LLM from scratch", "Answers only 'better UI'"],
+    "modelAnswer": "Be transparent: we orchestrate foundation APIs, we didn't train a model. Our engineering value sits in the surrounding system — e.g., token-metered atomic credit accounting, unified searchable storage, webhook verification, and human-in-the-loop confirmation flows.",
+    "hints": ["Never exaggerate what the API gives you.", "Highlight backend pipelines, data modeling, and control flows.", "Tie features to the flat-subscription or fragmentation problem."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]]
+  },
+  {
+    "id": "viva-prob-01",
+    "phase": "problem",
+    "competency": "viva.problem",
+    "difficulty": 1,
+    "scored": true,
+    "spoken": "What are your concrete project objectives, and how did you decide what stays out of scope?",
+    "screen": "Explain measurable objectives and why certain features were deliberately deferred.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "States 3-4 specific, testable objectives rather than vague goals" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Gives clear scoping rationale (time, free-tier limits, complexity) for excluded features" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Connects objectives to verification criteria or demo flows" }
+    ],
+    "probes": {
+      "k1": "How do you prove objective #1 is complete?",
+      "k2": "Name one feature you considered and deliberately dropped — why?"
+    },
+    "stretch": "How would priorities change if you had two more months and a small cloud budget?",
+    "redFlags": ["Says 'no limitations or dropped features'"],
+    "modelAnswer": "Present 3–4 testable objectives (e.g., working auth, metered streaming chat, searchable library, verified test-mode billing), then explain why heavy extras (browser extensions, Docker code runners, headless browsers) were excluded to keep reliability high on free-tier hosting.",
+    "hints": ["Pick objectives you can demo and test.", "Show scoping judgment by naming 1-2 dropped features.", "Cite timeline or RAM/free-tier constraints."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]]
+  },
+  {
+    "id": "viva-prob-02",
+    "phase": "problem",
+    "competency": "viva.problem",
+    "difficulty": 1,
+    "scored": true,
+    "spoken": "Who are the user roles in your system, and how do you separate what each role can see or do?",
+    "screen": "Explain RBAC, user data isolation, and server-side enforcement.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Defines clear user roles (e.g., standard user vs admin)" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Explains enforcement on the backend (middleware + userId scoping), not just hiding UI buttons" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Notes HTTP 401 vs 403 handling when unauthorized requests hit endpoints" }
+    ],
+    "probes": {
+      "k1": "What happens if a normal user opens /admin directly in the browser?",
+      "k2": "Where in your query layer do you stop user A from reading user B's records?"
+    },
+    "stretch": "Why is client-side route guarding alone insufficient for admin protection?",
+    "redFlags": ["Enforces admin access only by hiding sidebar links"],
+    "modelAnswer": "List roles (user, admin). Client routes improve UX, while real enforcement lives on the server: JWT auth middleware verifies identity (401), requireRole('admin') blocks non-admins (403), and every DB/vector query filters strictly by `req.user._id`.",
+    "hints": ["Hiding a button isn't security.", "Mention server middleware + userId filter.", "Mention 403 on admin endpoints."],
+    "hintReveals": [[], ["k2"], ["k1", "k2"]]
+  },
+  {
+    "id": "viva-df-01",
+    "phase": "data_flow",
+    "competency": "viva.data_flow",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "Trace one complete request from button click in the React frontend all the way to MongoDB and back to the UI.",
+    "screen": "Walk through the exact layer sequence: Component -> Store -> API -> Route -> Middleware -> Controller -> Service -> DB -> Response.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Describes client flow accurately (UI -> state store -> API client with token -> response handling)" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Describes backend layering (route -> validation -> auth -> controller -> service -> DB)" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Explains error handling path and loading/success UI state updates" }
+    ],
+    "probes": {
+      "k1": "Where is the Authorization header attached before leaving the browser?",
+      "k2": "Which middleware runs before the controller touches the database?"
+    },
+    "stretch": "What happens automatically if the access token expires right before that request?",
+    "redFlags": ["Calls axios directly inside presentational components with no server validation described", "Doesn't know where business logic lives"],
+    "modelAnswer": "Click -> Zustand store action -> lib/api axios interceptor attaches Bearer JWT -> Express route -> Zod validate -> auth -> [creditCheck] -> thin controller -> service/agent -> Mongoose/MongoDB (or Gemini/vector DB) -> `{ data }` or SSE stream -> store updates UI states (loading/success/error).",
+    "hints": ["Start at the button click and name each file layer.", "Don't skip validation and auth middleware.", "End with how the UI refreshes state."],
+    "hintReveals": [[], ["k1", "k2"], ["k1", "k2", "k3"]]
+  },
+  {
+    "id": "viva-df-02",
+    "phase": "data_flow",
+    "competency": "viva.data_flow",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "Walk me through your authentication lifecycle: login, storing tokens, refreshing on expiry, and logging out.",
+    "screen": "Trace both access and refresh tokens across frontend and backend.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Password hashing (bcrypt) or OAuth ID token verification happens on the server" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Separates short-lived access token from long-lived HttpOnly refresh cookie" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Explains silent 401 refresh interceptor retry and clearing cookie/memory state on logout" }
+    ],
+    "probes": {
+      "k1": "Do you store plain passwords anywhere?",
+      "k2": "Why keep the access token in memory instead of localStorage?"
+    },
+    "stretch": "What cookie flags are required when frontend (Vercel) and backend (Render) live on different domains?",
+    "redFlags": ["Stores passwords in plaintext or client-side", "Uses one never-expiring JWT in localStorage"],
+    "modelAnswer": "Passwords are bcrypt-hashed on server (Google login verifies ID token via google-auth-library). Server returns a 15-min access JWT (kept in memory) plus a 7-day HttpOnly refresh cookie (`SameSite=None; Secure` in prod). Axios interceptor refreshes once on 401 and retries; logout clears the cookie and resets store state.",
+    "hints": ["Mention bcrypt / OAuth verification.", "Two tokens: short access + HttpOnly refresh.", "Axios interceptor handles 401 automatically."],
+    "hintReveals": [[], ["k2"], ["k1", "k2"]]
+  },
+  {
+    "id": "viva-df-03",
+    "phase": "data_flow",
+    "competency": "viva.data_flow",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "How does your database schema link users, primary items, and usage logs? Why did you structure those references that way?",
+    "screen": "Explain collections, indexes, and foreign-style ObjectId references.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Names key collections and links them via indexed userId/parentId ObjectIds" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Explains keeping unbounded logs/messages separate from the User document" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Mentions compound/text indexes or timestamps supporting queries and admin stats" }
+    ],
+    "probes": {
+      "k1": "Why not embed all usage logs inside the User document?",
+      "k2": "Which field prevents duplicate payment credits at the DB level?"
+    },
+    "stretch": "What happens to a document's vector record when the user deletes that Library item?",
+    "redFlags": ["Cannot name own collections or relationships"],
+    "modelAnswer": "Users hold wallet/settings only. High-volume records (Chats, Messages, LibraryItems, InterviewSessions, UsageLogs, Transactions) live in separate collections referencing `userId` with compound indexes (`{ userId, createdAt }`) to stay bounded, query fast, and feed admin aggregations cleanly. Unique indexes enforce idempotency (e.g., `paymentId`).",
+    "hints": ["Separate User from unbounded logs/messages.", "Mention userId ObjectId references and indexes.", "Unique index stops duplicate transactions."],
+    "hintReveals": [[], ["k1", "k2"], ["k1", "k2", "k3"]]
+  },
+  {
+    "id": "viva-code-01",
+    "phase": "own_code",
+    "competency": "viva.own_code",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "Explain the trickiest function or middleware you personally wrote. Walk me through its inputs, logic, and edge cases.",
+    "screen": "Pick one real server or client module (e.g., creditCheck, atomic credit deduction, SSE parser, or payment verify).",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Traces exact inputs, control flow, and return/error paths clearly" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Explains why a specific guard or atomic operation exists (e.g., never below 0, signature check)" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Identifies at least one edge case or failure mode the function explicitly handles" }
+    ],
+    "probes": {
+      "k1": "What happens if an invalid input or missing field reaches that function?",
+      "k2": "Why couldn't you write that logic more naively (e.g., subtract in JS then save)?"
+    },
+    "stretch": "If you had to unit test this function tomorrow, what three test cases prove it works?",
+    "redFlags": ["Cannot explain what their own chosen function actually does", "Only gives vague high-level marketing words"],
+    "modelAnswer": "Name the file and function, walk step-by-step through inputs -> guards -> core logic -> output, justify the hard edge case (e.g., atomic `$max` floor at 0 or stream buffer splitting lines), and state how it's verified.",
+    "hints": ["Pick a module you actually know well (e.g., creditCheck or SSE parser).", "State input -> check -> core update -> output.", "Mention one concurrency or empty-input edge case."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]]
+  },
+  {
+    "id": "viva-code-02",
+    "phase": "own_code",
+    "competency": "viva.own_code",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "If an AI assistant helped draft part of your code, how did you verify it actually works and doesn't hide bugs or fake logic?",
+    "screen": "Examiners increasingly test real code ownership in the AI era.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Owns code comprehension honestly (reads diff, traces edge cases, tests real behavior)" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Names concrete checks run (unit/integration tests, manual network/UI inspection, checking security/env)" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Gives one real example of a bug, fake mock, or deprecated option caught and fixed" }
+    ],
+    "probes": {
+      "k1": "How do you check that an AI didn't hard-code secrets or skip userId scoping?",
+      "k2": "Give one case where you rejected or changed AI-suggested code."
+    },
+    "stretch": "What happens if an AI-written test mocks out the exact logic it claims to verify?",
+    "redFlags": ["Blindly pastes code without being able to explain diffs", "Claims zero bugs are possible because AI wrote it"],
+    "modelAnswer": "Be honest about tooling while proving ownership: read every diff, run automated unit/integration tests against real logic, test failure states manually (402, 429, unauthorized), verify package flags against docs, and give a real fix you made (like removing mocked test metrics or deprecated parameters).",
+    "hints": ["Be transparent and focus on verification habits.", "Mention tests, security checks (userId/secrets), and edge cases.", "Cite one real flaw you caught."],
+    "hintReveals": [[], ["k2"], ["k1", "k2"]]
+  },
+  {
+    "id": "viva-code-03",
+    "phase": "own_code",
+    "competency": "viva.own_code",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "How do you ensure every single API secret — Gemini, database, JWT, payments — stays strictly hidden from the browser?",
+    "screen": "Explain client vs server boundary, env validation, and .gitignore hygiene.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "All secret API calls happen solely on the Node.js backend; React never holds private keys" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Only non-secret public variables use VITE_ prefix; server validates .env via Zod at startup" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": ".env files are gitignored while .env.example documents keys safely" }
+    ],
+    "probes": {
+      "k1": "What happens if you accidentally name a private key VITE_GEMINI_API_KEY?",
+      "k2": "How does your server behave if a required secret is missing on startup?"
+    },
+    "stretch": "What would you do immediately if a secret key were accidentally committed and pushed to GitHub?",
+    "redFlags": ["Thinks Vite hides VITE_ variables from users in production builds"],
+    "modelAnswer": "Vite bundles every `VITE_` variable into public browser JS. Secrets live exclusively in server `.env` (gitignored, documented via `.env.example`), validated via Zod at startup so missing config fails fast, and all Gemini/Mongo/Razorpay secret operations execute server-side.",
+    "hints": ["Anything starting with VITE_ ships straight to the browser.", "Talk about backend proxying and Zod startup checks.", "Mention .gitignore and key rotation if leaked."],
+    "hintReveals": [[], ["k1", "k2"], ["k1", "k2", "k3"]]
+  },
+  {
+    "id": "viva-just-01",
+    "phase": "justification",
+    "competency": "viva.justification",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "Why did you choose MongoDB over a relational SQL database like PostgreSQL for this project? What trade-off did you accept?",
+    "screen": "Compare flexible document shapes vs joins, constraints, and multi-doc transactions.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Connects MongoDB choice to project needs (polymorphic library items, nested sections/transcripts, free Atlas M0 tier)" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Admits real SQL strengths / MongoDB trade-off (stricter FK constraints, complex relational joins/reporting)" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "States when you would choose PostgreSQL instead (heavy billing/financial joins or strict relational analytics)" }
+    ],
+    "probes": {
+      "k1": "Which exact collection in your app benefits from flexible structure?",
+      "k2": "What guarantee do you have to enforce more carefully in Mongo than in Postgres?"
+    },
+    "stretch": "If your transaction ledger grew to millions of financial audits, would you move billing to PostgreSQL?",
+    "redFlags": ["Claims MongoDB is always faster or strictly better than SQL"],
+    "modelAnswer": "MongoDB fits polymorphic documents (links/notes/docs/interviews), fast JSON iteration with Mongoose, and Atlas M0's free 512MB tier. The trade-off is fewer built-in relational guarantees and trickier joins, so we enforce uniqueness via indexes and validate via Zod. For heavy relational reporting or pure ledger accounting, PostgreSQL would be stronger.",
+    "hints": ["Point to polymorphic docs or nested arrays in your own app.", "Be honest about what SQL does better (joins/FKs).", "Say when you'd switch to PostgreSQL."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]]
+  },
+  {
+    "id": "viva-just-02",
+    "phase": "justification",
+    "competency": "viva.justification",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "Why did you skip heavy frameworks like LangChain on the backend and Tailwind/MUI on the frontend?",
+    "screen": "Defend architectural simplicity, bundle size, control, and maintainability.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Explains direct @google/genai SDK benefits (smaller deps, faster cold starts, transparent token/prompt control)" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Explains custom SCSS modules + semantic tokens benefits (theme control, zero kit bloat, design consistency)" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Admits trade-off (more upfront boilerplate and maintaining primitives yourself)" }
+    ],
+    "probes": {
+      "k1": "How does skipping LangChain help on Render free tier?",
+      "k2": "What extra work do custom UI primitives require?"
+    },
+    "stretch": "At what project complexity would adopting an orchestration framework become worth it?",
+    "redFlags": ["Says frameworks are bad everywhere with zero trade-off"],
+    "modelAnswer": "Direct `@google/genai` cuts nested dependencies, speeds Render cold starts, and keeps prompt construction, credit metering, and streaming fully transparent for debugging and viva defense. SCSS semantic tokens give crisp dark/light theming without fighting kit overrides. The trade-off is writing small wrappers/primitives ourselves, which stays manageable at capstone scale.",
+    "hints": ["Think cold starts, dependency weight, and full control.", "Talk about semantic design tokens across dark/light themes.", "Mention the honest trade-off of writing small helpers yourself."],
+    "hintReveals": [[], ["k1", "k2"], ["k1", "k2", "k3"]]
+  },
+  {
+    "id": "viva-just-03",
+    "phase": "justification",
+    "competency": "viva.justification",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "Why did you design a pure-JS PDF export or browser-side code runner instead of Puppeteer or Docker on your backend?",
+    "screen": "Justify technical choice directly against deployment RAM/security limits.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Explains free-tier memory/CPU limits (Render 512MB RAM makes headless Chrome/Docker crash or OOM)" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Notes security benefit (untrusted code never executes inside your backend server container)" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Mentions practical limitation (simpler PDF styling / JS-only sandbox initially)" }
+    ],
+    "probes": {
+      "k1": "What happens if Puppeteer launches two tabs on a 512MB server?",
+      "k2": "What visual trade-off does pdf-lib have compared to headless Chrome?"
+    },
+    "stretch": "If you gained paid Kubernetes infrastructure later, how would you upgrade non-JS code execution?",
+    "redFlags": ["Cannot state why Puppeteer/Docker fails on free-tier hosting"],
+    "modelAnswer": "Headless Chrome (Puppeteer) and privileged Docker/Judge0 runners exceed Render free tier's 512MB RAM and create container-escape risk. Pure-JS `pdf-lib` stays lightweight in memory, and browser iframe/Web Worker sandboxes isolate JS safely on the client with zero server RAM. Trade-off: simpler PDF layouts and JS-only execution initially.",
+    "hints": ["Mention Render's 512MB free-tier RAM limit.", "Running untrusted user code on your server is risky.", "Admit the simpler PDF / language trade-off."],
+    "hintReveals": [[], ["k1", "k2"], ["k1", "k2", "k3"]]
+  },
+  {
+    "id": "viva-just-04",
+    "phase": "justification",
+    "competency": "viva.justification",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "Why did you pick token-based credit billing instead of a flat message counter or flat monthly fee?",
+    "screen": "Connect engineering design to real API cost fairness.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "API providers bill by input + output tokens, not message count; short vs huge prompts vary drastically" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Aligns user price fairly with light vs heavy usage and prevents abuse/cost blowouts" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Notes ceiling rule (`ceil(totalTokens / 100)`) and dual-mode toggle for demo evaluation" }
+    ],
+    "probes": {
+      "k1": "If user A asks 'Hi' and user B uploads a 10-page document, why is a flat 1-credit charge unfair?",
+      "k2": "What prevents creditsRemaining from going negative if two calls finish together?"
+    },
+    "stretch": "Since output tokens cost more than input tokens on paid APIs, how could you refine that formula in production?",
+    "redFlags": ["Thinks every AI prompt costs the exact same amount"],
+    "modelAnswer": "LLMs bill per token (input + output), so a 1-line chat and a huge doc prompt have wildly different costs. Metering `ceil(totalTokens / 100)` from real `usageMetadata` aligns pricing with true cost, avoids penalizing light student users with flat subscriptions, and uses atomic Mongo updates floored at 0.",
+    "hints": ["Compare a 5-token greeting vs a 5,000-token prompt.", "Read real usageMetadata from the API response.", "Mention atomic update never below 0."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]]
+  },
+  {
+    "id": "viva-test-01",
+    "phase": "testing_limits",
+    "competency": "viva.testing",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "How did you test your application, and give me one important failure case you tested instead of only happy paths?",
+    "screen": "Discuss unit, integration, and real failure-mode testing.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Names concrete test layers used (Vitest unit tests, Supertest API/E2E tests, client tests, lint/build)" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Names at least one real edge/failure case (402 zero credits, duplicate webhook, 403 non-admin, 429 limit)" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Explains why testing failure paths matters more than only happy-path demos" }
+    ],
+    "probes": {
+      "k1": "How did you verify duplicate payment webhooks don't credit twice?",
+      "k2": "Which test fails if someone removes the userId filter?"
+    },
+    "stretch": "What gap still exists in your automated test suite right now?",
+    "redFlags": ["Says 'I just clicked around in the browser once'"],
+    "modelAnswer": "Combine automated Vitest unit tests (pure business logic like credits/orchestrator/scorer), Supertest integration journeys, client component tests, and ESLint/build gates. Highlight critical failure tests: 402 balance exhaustion, 403 non-admin access, concurrent webhook idempotency, malformed JSON, and cross-user isolation.",
+    "hints": ["Name the actual test runner (Vitest / Supertest).", "Cite a negative test: 402, 403, 429, or duplicate payment.", "Admit one remaining test gap honestly."],
+    "hintReveals": [[], ["k1", "k2"], ["k1", "k2", "k3"]]
+  },
+  {
+    "id": "viva-test-02",
+    "phase": "testing_limits",
+    "competency": "viva.testing",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "What are the real known limitations of your current system in production today?",
+    "screen": "Strong engineers know exactly where their system bends or breaks.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Identifies at least two genuine technical/infra limitations (e.g., Render cold start, free-tier API quotas, Atlas 512MB)" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Explains how the system handles or communicates those limits honestly to users" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Notes concrete fix path if upgraded beyond free tier" }
+    ],
+    "probes": {
+      "k1": "What happens to the very first visitor after 15 minutes of inactivity on Render?",
+      "k2": "What happens if Gemini's daily free-tier cap runs out mid-demo?"
+    },
+    "stretch": "Which limitation would you prioritize fixing first if 500 real students signed up tomorrow?",
+    "redFlags": ["Claims the system has zero limitations or supports millions of users today"],
+    "modelAnswer": "Be candid: Render free tier cold-starts (~30–60s), Gemini free-tier RPD/RPM limits are tight and shared across features, Atlas M0 caps at 512MB, Razorpay is test-mode only, and non-JS code isn't sandbox-executed yet. Mitigate via early /health warm-up, Simulation Mode, honest Retry/Not-Executed labels, and clear upgrade paths.",
+    "hints": ["Free-tier hosting has cold starts and RAM/storage caps.", "Free-tier AI keys have daily request limits.", "Pair every limitation with your honest mitigation."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]]
+  },
+  {
+    "id": "viva-test-03",
+    "phase": "testing_limits",
+    "competency": "viva.testing",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "If your payment gateway runs in Test Mode, how does an examiner know your billing integration is actually real engineering?",
+    "screen": "Explain webhook HMAC verification, server-owned plans, and idempotency.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "States production code path is identical — only API keys/mode differ (no KYC needed for demo)" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Prices/credits come strictly from server config, never trusted from client" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Covers HMAC signature verification on raw webhook body and unique paymentId idempotency" }
+    ],
+    "probes": {
+      "k1": "What stops someone from editing the price in browser DevTools before checkout?",
+      "k2": "Why handle both /verify and /webhooks/razorpay?"
+    },
+    "stretch": "What happens if the user closes their browser tab immediately after paying on UPI before redirect completes?",
+    "redFlags": ["Just adds credits directly when client hits a POST /add-credits endpoint"],
+    "modelAnswer": "Only the Razorpay mode/keys differ from production. Plans live strictly in server config (`plans.js`). Both client verify and server webhook verify HMAC signatures (raw body on webhook) and funnel through an atomic unique-`paymentId` ledger update so double delivery never double-credits and closed tabs still credit via webhook.",
+    "hints": ["Client sends planId, never price or credit count.", "Raw-body HMAC webhook catches closed browser tabs.", "Unique paymentId index stops double-crediting."],
+    "hintReveals": [[], ["k2"], ["k1", "k3"]]
+  },
+  {
+    "id": "viva-test-04",
+    "phase": "testing_limits",
+    "competency": "viva.testing",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "What privacy concern arises when sending user resumes or project files to a free-tier LLM API, and how should your app handle it?",
+    "screen": "Address free-tier data usage and explicit opt-in consent.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Recognizes free-tier LLM prompts may be used by providers to improve models" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Requires explicit opt-in consent (off by default) and minimizes data sent (compact extracts, no secrets)" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Notes paid API tiers or local redaction/filtering for sensitive production deployments" }
+    ],
+    "probes": {
+      "k1": "Should sending a user's resume or source code be opted-in automatically?",
+      "k2": "Which sensitive files should never be bundled into a prompt?"
+    },
+    "stretch": "How would you enforce .env/key redaction before building a project digest?",
+    "redFlags": ["Sends entire folders including .env files silently without notice"],
+    "modelAnswer": "Free-tier API terms allow prompt review/product improvement. Therefore grounding sources (resumes, project files) must use explicit per-source opt-in checkboxes defaulting to off, strip secrets/.env files, send only compact excerpts, and recommend paid non-training API tiers before real commercial rollout.",
+    "hints": ["Free-tier terms differ from paid enterprise APIs.", "Default opt-in checkboxes to off and inform users clearly.", "Never send .env files or secrets."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]]
+  },
+  {
+    "id": "viva-cont-01",
+    "phase": "contribution",
+    "competency": "viva.contribution",
+    "difficulty": 1,
+    "scored": true,
+    "spoken": "Which specific modules did you personally design and build, and what decision are you most proud of defending?",
+    "screen": "Be specific with module names, trade-offs, and measurable results.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Identifies concrete modules/files built personally rather than vague team statements" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Defends one design decision with clear before/after or trade-off reasoning" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Connects work to measurable verification (tests passing, error reduction, latency, or UX clarity)" }
+    ],
+    "probes": {
+      "k1": "Name the exact file where your favorite design decision lives.",
+      "k2": "What broke or felt worse in your first version before you redesigned it?"
+    },
+    "stretch": "If you started this project from scratch today, what one mistake would you avoid on day one?",
+    "redFlags": ["Uses only 'we' with no personal ownership", "Cannot recall how their own named module works"],
+    "modelAnswer": "Name specific owned modules (e.g., deterministic interview orchestrator, atomic credit ledger, JS Web Worker sandbox), describe one before-vs-after improvement (like replacing fake tests or word-count fallback with quote-verified rubrics), and cite concrete test/calibration results.",
+    "hints": ["Use 'I' for work you directly did.", "Tell one before-vs-after engineering story.", "End with how you proved it worked."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]]
+  },
+  {
+    "id": "viva-cont-02",
+    "phase": "contribution",
+    "competency": "viva.contribution",
+    "difficulty": 1,
+    "scored": true,
+    "spoken": "What are your next two realistic improvements under Future Scope, and what technical work would each require?",
+    "screen": "Show realistic roadmap judgment without hand-waving.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Names 2 realistic, well-scoped future enhancements tied to existing architecture" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Explains concrete engineering dependencies (consent, storage, WASM/sandbox, schema hooks)" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Prioritizes by user value vs cost/complexity" }
+    ],
+    "probes": {
+      "k1": "Which of the two delivers more value first, and why?",
+      "k2": "What new failure mode or privacy requirement does it introduce?"
+    },
+    "stretch": "Why did keeping those out of the current submission make the delivered product stronger?",
+    "redFlags": ["Lists buzzwords like 'add blockchain and AGI' with zero technical plan"],
+    "modelAnswer": "Pick concrete extensions built directly on current hooks — e.g., (1) opt-in Project Workspace grounding for Viva (zero-token codebase manifest + cited 40-line snippets), and (2) browser WASM sandboxes for SQL (`sql.js`) and Python (`Pyodide`). Explain privacy/bundle trade-offs and why deferring kept the core submission stable.",
+    "hints": ["Build on hooks already in your schema.", "Explain what library, quota, or consent work each requires.", "Keep it realistic for the next milestone."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]]
+  },
+  {
+    "id": "viva-df-04",
+    "phase": "data_flow",
+    "competency": "viva.data_flow",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "Explain how semantic vector search works in your app compared to plain keyword search, and why you still keep text fallback.",
+    "screen": "Cover embeddings, userId filter, hybrid merging, and graceful fallback.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Explains embeddings convert text to numeric vectors so similar meaning matches without exact words" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Scopes vector queries strictly by userId and isolates provider behind a service layer" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Explains hybrid fallback (exact keywords/acronyms/errors + graceful degradation if vector DB fails)" }
+    ],
+    "probes": {
+      "k1": "When does keyword search actually beat pure semantic search?",
+      "k2": "If Pinecone goes down, does saving a note still succeed?"
+    },
+    "stretch": "Why split long documents into overlapping chunks before embedding instead of truncating at 1,500 characters?",
+    "redFlags": ["Forgets userId metadata filter on vector query", "Confuses embeddings with encryption"],
+    "modelAnswer": "Embeddings map text meaning into dense vectors (cosine similarity finds conceptual matches like 'auth expiry' -> 'JWT refresh'). Always filter vectors by `userId` behind `vectorDb.service`. Combine with Mongo text search because exact error codes/IDs match better via keywords and saving still succeeds with `vectorId: null` if vector upsert fails.",
+    "hints": ["Meaning vs exact words.", "Exact error codes still love keyword search.", "Don't forget userId filtering and fault tolerance."],
+    "hintReveals": [[], ["k1"], ["k1", "k3"]]
+  },
+  {
+    "id": "viva-just-05",
+    "phase": "justification",
+    "competency": "viva.justification",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "Why use a 'Suggest -> Review -> Confirm' pattern before saving AI outputs instead of saving summaries and tags automatically?",
+    "screen": "Defend human-in-the-loop UX, trust, and data cleanliness.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Prevents hallucinated or wrong AI summaries/tags from silently polluting the user's database" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Gives users ownership/control to edit before committing and embedding vectors" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Saves wasted DB/vector writes on rejected or low-value drafts" }
+    ],
+    "probes": {
+      "k1": "What happens to semantic search quality if wrong tags get embedded silently?",
+      "k2": "Where else in your app do you follow this same confirmation rule?"
+    },
+    "stretch": "Does adding a review step hurt UX, and how do you keep it fast?",
+    "redFlags": ["Thinks AI output is always accurate enough to save silently"],
+    "modelAnswer": "AI can hallucinate or pick generic tags. Suggest -> Review -> Confirm keeps bad outputs out of MongoDB and vector indexes, respects user trust, avoids unnecessary vector writes, and stays fast with one-click confirm/edit defaults.",
+    "hints": ["Think about hallucinations polluting your Library.", "User confirms before permanent DB/vector writes.", "One-tap confirm keeps friction low."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]]
+  },
+  {
+    "id": "viva-code-04",
+    "phase": "own_code",
+    "competency": "viva.own_code",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "How do you validate that structured JSON coming back from an LLM matches your app's exact contract before trusting it?",
+    "screen": "Explain JSON schema enforcement, Zod validation, and safe failure recovery.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Requests structured JSON via responseMimeType/responseJsonSchema at the API layer" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Validates parsed output server-side with Zod before touching DB or UI" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Handles bad/truncated JSON honestly via bounded retry or safe retryable state (never fake data)" }
+    ],
+    "probes": {
+      "k1": "Why isn't telling the model 'return strict JSON only' in prose enough?",
+      "k2": "What happens if an LLM omits a required field or returns a string instead of a number?"
+    },
+    "stretch": "Why shouldn't you ask the LLM to compute final percentages inside the JSON?",
+    "redFlags": ["Calls JSON.parse directly into Mongo with zero validation"],
+    "modelAnswer": "Treat LLM output like untrusted external input: enforce `responseJsonSchema` in the API call, validate strictly with Zod on the server, retry once on parse/schema failure, and fall back to an honest retryable state (or deterministic fallback) — never write unvalidated shapes or fake scores.",
+    "hints": ["Treat LLM output like external user input.", "Combine API schema mode + server Zod validation.", "Retry once, then fail honestly."],
+    "hintReveals": [[], ["k2"], ["k1", "k3"]]
+  },
+  {
+    "id": "viva-test-05",
+    "phase": "testing_limits",
+    "competency": "viva.testing",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "How do you make sure an automated AI grader isn't fooled by long fluff answers or prompt injection inside a student's reply?",
+    "screen": "Explain evidence quotes, rubrics written beforehand, code-computed scores, and calibration.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Verifies verbatim candidate quotes in code before counting any rubric keypoint" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Computes all numeric scores and labels deterministically in code — model has no score field to hijack" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Tests against a golden benchmark set with fluff, STT noise, and injection stress cases" }
+    ],
+    "probes": {
+      "k1": "Why does removing the 0-100 score field from LLM output defend against prompt injection?",
+      "k2": "Why ignore word count completely in your scoring formula?"
+    },
+    "stretch": "How do you keep a grader from crediting praise written by the interviewer earlier?",
+    "redFlags": ["Relies purely on 'please be strict' adjectives in the system prompt"],
+    "modelAnswer": "Rubrics are fixed before the answer. The model only returns candidate quotes + discrete marks/anchors — never a score or label. Node verifies every quote exists in the candidate's own turns (and wasn't copied from prompts/hints), computes every number deterministically, excludes interviewer praise from grading input, and validates against a golden stress-test suite.",
+    "hints": ["Require verbatim quotes verified in code.", "Don't let the LLM output a final 0-100 number.", "Test with fluff and injection fixtures."],
+    "hintReveals": [[], ["k1", "k2"], ["k1", "k2", "k3"]]
+  },
+  {
+    "id": "viva-cont-03",
+    "phase": "contribution",
+    "competency": "viva.contribution",
+    "difficulty": 1,
+    "scored": true,
+    "spoken": "How did you manage Git branches, commits, and safe rollbacks while building this multi-phase application?",
+    "screen": "Explain feature branching, PR/merge discipline, linting/tests before merge, and secret hygiene.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Uses isolated feature branches off dev/main rather than stacking untested changes directly on main" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Verifies lint/tests/build before merging and keeps clean Conventional Commits" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Keeps .env/secrets untracked and documents decisions/progress" }
+    ],
+    "probes": {
+      "k1": "How would you undo a bad feature merged into dev without losing other work?",
+      "k2": "What checks run before you merge a feature branch?"
+    },
+    "stretch": "Why use `git merge --no-ff` on feature branches in a capstone repo?",
+    "redFlags": ["Commits everything straight to main with message 'update'"],
+    "modelAnswer": "Branch `feature/<name>` off `dev`, commit small logical steps with Conventional Commits, run lint + tests + build before merging (`--no-ff`), keep `main` for verified releases, never commit `.env` secrets, and log trade-offs in `docs/decisions.md`. Bad merges revert cleanly with `git revert -m 1`.",
+    "hints": ["Feature branches isolate risk.", "Run lint/tests before merge.", "Use git revert instead of force-pushing shared history."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]]
+  }
+]

@@ -57,7 +57,21 @@ export function sanitizeErrorMessage(raw) {
  */
 export async function parseSseStream(
   readableStream,
-  { onThought, onToken, onStep, onImage, onGrounding, onMemoryUpdated, onDone, onError } = {},
+  {
+    onThought,
+    onToken,
+    onStep,
+    onImage,
+    onGrounding,
+    onMemoryUpdated,
+    onStatus,
+    onState,
+    onSay,
+    onQuestion,
+    onCoach,
+    onDone,
+    onError,
+  } = {},
 ) {
   const reader = readableStream.getReader();
   const decoder = new TextDecoder('utf-8');
@@ -94,6 +108,18 @@ export async function parseSseStream(
       onGrounding?.(parsed);
     } else if (currentEvent === 'memory_updated') {
       onMemoryUpdated?.(parsed);
+    } else if (currentEvent === 'status') {
+      onStatus?.(parsed);
+    } else if (currentEvent === 'state') {
+      onState?.(parsed);
+    } else if (currentEvent === 'say') {
+      const text =
+        typeof parsed === 'object' && parsed !== null && 'text' in parsed ? parsed.text : parsed;
+      onSay?.(text);
+    } else if (currentEvent === 'question') {
+      onQuestion?.(parsed);
+    } else if (currentEvent === 'coach') {
+      onCoach?.(parsed);
     } else if (currentEvent === 'done') {
       onDone?.(typeof parsed === 'object' && parsed !== null ? parsed : { raw: parsed });
     } else if (currentEvent === 'error') {
@@ -304,12 +330,21 @@ export async function streamChatMessage({
  */
 export async function streamInterviewResponse({
   interviewId,
-  content,
+  turnId,
+  action = 'answer',
+  content = '',
   codeSolution = '',
   language = 'javascript',
+  inputMode = 'text',
+  runResult = null,
   model,
   isSimulation = false,
   signal,
+  onStatus,
+  onState,
+  onSay,
+  onQuestion,
+  onCoach,
   onToken,
   onDone,
   onError,
@@ -328,7 +363,17 @@ export async function streamInterviewResponse({
   const response = await fetch(url, {
     method: 'POST',
     headers,
-    body: JSON.stringify({ content, codeSolution, language, model, isSimulation }),
+    body: JSON.stringify({
+      turnId,
+      action,
+      content,
+      codeSolution,
+      language,
+      inputMode,
+      runResult,
+      model,
+      isSimulation,
+    }),
     signal,
     credentials: 'include',
   });
@@ -378,7 +423,16 @@ export async function streamInterviewResponse({
     throw err;
   }
 
-  await parseSseStream(response.body, { onToken, onDone, onError });
+  await parseSseStream(response.body, {
+    onStatus,
+    onState,
+    onSay,
+    onQuestion,
+    onCoach,
+    onToken,
+    onDone,
+    onError,
+  });
 }
 
 /**
@@ -468,3 +522,68 @@ export async function streamInterviewBuddy({
   await parseSseStream(response.body, { onToken, onDone, onError });
 }
 
+
+/**
+ * Initiates a narrow rubric-free SSE clarification stream (`POST /api/interview/:id/clarify`).
+ */
+export async function streamInterviewClarify({
+  interviewId,
+  query,
+  model,
+  isSimulation = false,
+  signal,
+  onToken,
+  onDone,
+  onError,
+}) {
+  const token = useAuthStore.getState().accessToken;
+  const baseUrl = import.meta.env.VITE_API_URL || '/api';
+  const url = `${baseUrl}/interview/${interviewId}/clarify`;
+
+  const headers = {
+    'Content-Type': 'application/json',
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  if (isSimulation) {
+    headers['x-simulation'] = 'true';
+  }
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ query, model, isSimulation }),
+    signal,
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    let errorJson = null;
+    try {
+      errorJson = await response.json();
+    } catch {
+      // ignore
+    }
+    const rawMsg = errorJson?.error?.message || response.statusText || 'Failed to clarify question';
+    const err = {
+      status: response.status,
+      code: errorJson?.error?.code || 'CLARIFY_ERROR',
+      message: sanitizeErrorMessage(rawMsg),
+    };
+    onError?.(err);
+    throw err;
+  }
+
+  if (!response.body) {
+    const err = {
+      status: 500,
+      code: 'EMPTY_RESPONSE_BODY',
+      message: 'Server returned an empty response body',
+    };
+    onError?.(err);
+    throw err;
+  }
+
+  await parseSseStream(response.body, { onToken, onDone, onError });
+}
