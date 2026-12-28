@@ -89,6 +89,7 @@ export function InterviewCodeEditor({
   isExecuting = false,
   onRunCode,
   placeholder = '// Write your code solution here...',
+  embedded = false,
 }) {
   const [copied, setCopied] = useState(false);
   const [consoleOpen, setConsoleOpen] = useState(false);
@@ -320,7 +321,7 @@ export function InterviewCodeEditor({
   };
 
   return (
-    <div className={styles.editorContainer}>
+    <div className={cn(styles.editorContainer, embedded && styles.embedded)}>
       {/* Top Editor Toolbar */}
       <div className={styles.editorToolbar}>
         <div className={styles.toolbarLeft}>
@@ -517,4 +518,5 @@ InterviewCodeEditor.propTypes = {
   isExecuting: PropTypes.bool,
   onRunCode: PropTypes.func,
   placeholder: PropTypes.string,
+  embedded: PropTypes.bool,
 };

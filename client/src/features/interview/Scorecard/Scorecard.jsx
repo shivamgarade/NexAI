@@ -7,7 +7,6 @@ import {
   AlertTriangle,
   Lightbulb,
   Bookmark,
-  RotateCcw,
   Copy,
   Check,
   Target,
@@ -34,12 +33,14 @@ export function Scorecard({
 
   if (!scorecard) {
     return (
-      <Card className={styles.loadingCard} padding="lg">
-        <p>No evaluation scorecard available.</p>
-        <Button variant="primary" onClick={onReset}>
-          Return to Setup
-        </Button>
-      </Card>
+      <div className={styles.scorecardContainer}>
+        <Card className={styles.loadingCard} padding="lg">
+          <p>No evaluation scorecard available.</p>
+          <Button variant="primary" onClick={onReset}>
+            Return to Setup
+          </Button>
+        </Card>
+      </div>
     );
   }
 
@@ -53,7 +54,7 @@ export function Scorecard({
     recommendedTopics = [],
   } = scorecard;
 
-  const getScoreVariant = (score) => {
+  const getScoreTone = (score) => {
     if (score >= 85) return 'success';
     if (score >= 70) return 'accent';
     if (score >= 50) return 'warning';
@@ -139,7 +140,11 @@ ${summary}`;
     }
   };
 
-  const isIncomplete = scorecard?.isIncomplete || scorecard?.rating === 'Incomplete' || session?.status === 'incomplete';
+  const isIncomplete = Boolean(
+    scorecard?.isIncomplete ||
+      scorecard?.rating === 'Incomplete' ||
+      session?.status === 'incomplete',
+  );
 
   return (
     <div className={styles.scorecardContainer}>
@@ -148,12 +153,14 @@ ${summary}`;
         <div className={styles.heroTop}>
           <div className={styles.roleHeader}>
             <div className={styles.badgeRow}>
-              <Badge variant={isIncomplete ? 'warning' : 'accent'} size="sm">
+              <Badge tone={isIncomplete ? 'warning' : 'accent'}>
                 {isIncomplete ? 'INCOMPLETE SESSION' : 'COMPLETED EVALUATION'}
               </Badge>
-              <Badge variant="secondary" size="sm">
-                {session?.difficulty}
-              </Badge>
+              {session?.difficulty && (
+                <Badge tone="neutral" className={styles.difficultyBadge}>
+                  {session.difficulty}
+                </Badge>
+              )}
             </div>
             <h1 className={styles.sessionTitle}>{session?.role}</h1>
             <p className={styles.sessionTopic}>{session?.topic}</p>
@@ -166,14 +173,14 @@ ${summary}`;
                 <span className={styles.scoreNum}>{overallScore}</span>
                 <span className={styles.scoreTotal}>/100</span>
               </div>
-              <Badge variant={getScoreVariant(overallScore)} size="md" className={styles.ratingBadge}>
+              <Badge tone={getScoreTone(overallScore)} className={styles.ratingBadge}>
                 <Award size={14} />
                 {rating}
               </Badge>
             </div>
           ) : (
             <div className={styles.scoreBadgeBox}>
-              <Badge variant="warning" size="md" className={styles.ratingBadge}>
+              <Badge tone="warning" className={styles.ratingBadge}>
                 <AlertTriangle size={14} />
                 Session Incomplete
               </Badge>
@@ -239,113 +246,171 @@ ${summary}`;
         </div>
       </Card>
 
-      {/* Breakdown Grid */}
-      <div className={styles.metricsGrid}>
-        {/* Categorical Scores Progress */}
-        <Card className={styles.sectionCard} padding="lg">
-          <h3 className={styles.sectionTitle}>
-            <Target size={16} />
-            Competency Breakdown
-          </h3>
-
-          <div className={styles.categoriesList}>
-            {[
-              {
-                id: 'technicalAccuracy',
-                label: 'Technical Accuracy',
-                score: categories.technicalAccuracy ?? 0,
-              },
-              {
-                id: 'problemSolving',
-                label: 'Problem Solving & Reasoning',
-                score: categories.problemSolving ?? 0,
-              },
-              {
-                id: 'communication',
-                label: 'Communication & Articulation',
-                score: categories.communication ?? 0,
-              },
-              {
-                id: 'systemDesign',
-                label: 'System Design & Trade-offs',
-                score: categories.systemDesign ?? 0,
-              },
-            ].map((cat) => (
-              <div key={cat.id} className={styles.catItem}>
-                <div className={styles.catHeader}>
-                  <span className={styles.catLabel}>{cat.label}</span>
-                  <span className={cn(styles.catScore, getScoreTextClass(cat.score))}>
-                    {cat.score}%
-                  </span>
-                </div>
-                <div className={styles.progressBarBg}>
-                  <div
-                    className={cn(styles.progressBarFill, getScoreFillClass(cat.score))}
-                    style={{ width: `${Math.min(100, Math.max(0, cat.score))}%` }}
-                  />
-                </div>
-              </div>
-            ))}
+      {isIncomplete ? (
+        <Card className={styles.incompleteCard} padding="lg">
+          <div className={styles.incompleteHeader}>
+            <div className={styles.incompleteIconWrap}>
+              <AlertTriangle size={18} />
+            </div>
+            <div>
+              <h2 className={styles.incompleteTitle}>Evaluation Skipped — Incomplete Session</h2>
+              <p className={styles.incompleteSubtitle}>
+                Complete at least 3 technical answers in a session to unlock a scored competency breakdown.
+              </p>
+            </div>
           </div>
-        </Card>
 
-        {/* Executive Summary */}
-        <Card className={styles.sectionCard} padding="lg">
-          <h3 className={styles.sectionTitle}>
-            <Lightbulb size={16} />
-            Lead Examiner Summary
-          </h3>
-          <p className={styles.summaryText}>{summary}</p>
+          {summary && <p className={styles.summaryText}>{summary}</p>}
 
           {recommendedTopics.length > 0 && (
             <div className={styles.recommendedBox}>
-              <span className={styles.recommendedTitle}>Recommended Study Focus:</span>
+              <span className={styles.recommendedTitle}>Recommended Study Focus</span>
               <div className={styles.topicTags}>
                 {recommendedTopics.map((topic, i) => (
-                  <Badge key={i} variant="secondary" size="sm">
+                  <Badge key={i} tone="neutral">
                     {topic}
                   </Badge>
                 ))}
               </div>
             </div>
           )}
-        </Card>
-      </div>
 
-      {/* Strengths and Improvements Cards */}
-      <div className={styles.feedbackGrid}>
-        {/* Strengths */}
-        <Card className={styles.feedbackCard} padding="lg">
-          <div className={styles.feedbackHeader}>
-            <CheckCircle2 size={18} className={styles.successIcon} />
-            <h4 className={styles.feedbackTitle}>Key Demonstrated Strengths</h4>
+          <div className={styles.incompleteActions}>
+            <Button
+              variant="primary"
+              size="md"
+              onClick={onReset}
+              leftIcon={<Plus size={16} />}
+            >
+              Start a Full Interview
+            </Button>
           </div>
-          <ul className={styles.feedbackList}>
-            {strengths.map((item, idx) => (
-              <li key={idx} className={styles.feedbackItem}>
-                <span className={styles.bulletCheck}>✓</span>
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
         </Card>
+      ) : (
+        <>
+          {/* Breakdown Grid */}
+          <div className={styles.metricsGrid}>
+            {/* Categorical Scores Progress */}
+            <Card className={styles.sectionCard} padding="lg">
+              <h3 className={styles.sectionTitle}>
+                <Target size={16} />
+                Competency Breakdown
+              </h3>
 
-        {/* Improvements */}
-        <Card className={styles.feedbackCard} padding="lg">
-          <div className={styles.feedbackHeader}>
-            <AlertTriangle size={18} className={styles.warningIcon} />
-            <h4 className={styles.feedbackTitle}>Targeted Areas for Improvement</h4>
+              <div className={styles.categoriesList}>
+                {[
+                  {
+                    id: 'technicalAccuracy',
+                    label: 'Technical Accuracy',
+                    score: categories.technicalAccuracy ?? 0,
+                  },
+                  {
+                    id: 'problemSolving',
+                    label: 'Problem Solving & Reasoning',
+                    score: categories.problemSolving ?? 0,
+                  },
+                  {
+                    id: 'communication',
+                    label: 'Communication & Articulation',
+                    score: categories.communication ?? 0,
+                  },
+                  {
+                    id: 'systemDesign',
+                    label: 'System Design & Trade-offs',
+                    score: categories.systemDesign ?? 0,
+                  },
+                ].map((cat) => (
+                  <div key={cat.id} className={styles.catItem}>
+                    <div className={styles.catHeader}>
+                      <span className={styles.catLabel}>{cat.label}</span>
+                      <span className={cn(styles.catScore, getScoreTextClass(cat.score))}>
+                        {cat.score}%
+                      </span>
+                    </div>
+                    <div className={styles.progressBarBg}>
+                      <div
+                        className={cn(styles.progressBarFill, getScoreFillClass(cat.score))}
+                        style={{ width: `${Math.min(100, Math.max(0, cat.score))}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+
+            {/* Executive Summary */}
+            <Card className={styles.sectionCard} padding="lg">
+              <h3 className={styles.sectionTitle}>
+                <Lightbulb size={16} />
+                Lead Examiner Summary
+              </h3>
+              <p className={styles.summaryText}>
+                {summary || 'No examiner summary was returned for this session.'}
+              </p>
+
+              {recommendedTopics.length > 0 && (
+                <div className={styles.recommendedBox}>
+                  <span className={styles.recommendedTitle}>Recommended Study Focus</span>
+                  <div className={styles.topicTags}>
+                    {recommendedTopics.map((topic, i) => (
+                      <Badge key={i} tone="neutral">
+                        {topic}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </Card>
           </div>
-          <ul className={styles.feedbackList}>
-            {improvements.map((item, idx) => (
-              <li key={idx} className={styles.feedbackItem}>
-                <span className={styles.bulletWarning}>!</span>
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </div>
+
+          {/* Strengths and Improvements Cards */}
+          <div className={styles.feedbackGrid}>
+            {/* Strengths */}
+            <Card className={styles.feedbackCard} padding="lg">
+              <div className={styles.feedbackHeader}>
+                <CheckCircle2 size={18} className={styles.successIcon} />
+                <h4 className={styles.feedbackTitle}>Key Demonstrated Strengths</h4>
+              </div>
+              {strengths.length > 0 ? (
+                <ul className={styles.feedbackList}>
+                  {strengths.map((item, idx) => (
+                    <li key={idx} className={styles.feedbackItem}>
+                      <span className={styles.bulletCheck}>✓</span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className={styles.emptyFeedbackText}>
+                  No specific strengths recorded for this session.
+                </p>
+              )}
+            </Card>
+
+            {/* Improvements */}
+            <Card className={styles.feedbackCard} padding="lg">
+              <div className={styles.feedbackHeader}>
+                <AlertTriangle size={18} className={styles.warningIcon} />
+                <h4 className={styles.feedbackTitle}>Targeted Areas for Improvement</h4>
+              </div>
+              {improvements.length > 0 ? (
+                <ul className={styles.feedbackList}>
+                  {improvements.map((item, idx) => (
+                    <li key={idx} className={styles.feedbackItem}>
+                      <span className={styles.bulletWarning}>!</span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className={styles.emptyFeedbackText}>
+                  No improvement areas recorded for this session.
+                </p>
+              )}
+            </Card>
+          </div>
+        </>
+      )}
     </div>
   );
 }

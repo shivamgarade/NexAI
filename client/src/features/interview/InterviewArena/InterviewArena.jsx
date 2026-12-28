@@ -9,9 +9,7 @@ import {
   Square,
   Award,
   Copy,
-  Check,
   Bot,
-  User,
   Clock,
   ArrowLeft,
   Plus,
@@ -21,16 +19,16 @@ import {
   ChevronUp,
   Code2,
   Sparkles,
-  AlertCircle,
-  X,
   FastForward,
   FileText,
-  Terminal,
+  Menu,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { IconButton } from '@/components/ui/IconButton';
 import { Badge } from '@/components/ui/Badge';
-import { Card } from '@/components/ui/Card';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { InterviewCodeEditor, STARTER_TEMPLATES } from '../InterviewCodeEditor/InterviewCodeEditor';
+import { useWalletStore } from '@/store/walletStore';
 import { toast } from '@/components/ui/Toast';
 import { MarkdownRenderer } from '@/features/chat/MarkdownRenderer/MarkdownRenderer';
 import {
@@ -112,6 +110,7 @@ export function InterviewArena({
   onStopStreaming,
   onConclude,
   onReset,
+  onOpenMenu,
   isListening = false,
   setIsListening,
   isSpeaking = false,
@@ -132,9 +131,10 @@ export function InterviewArena({
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isPastTurnsOpen, setIsPastTurnsOpen] = useState(false);
   const [showConcludeConfirm, setShowConcludeConfirm] = useState(false);
-  const [hasCopiedTranscript, setHasCopiedTranscript] = useState(false);
   const [isSpeechSupported, setIsSpeechSupported] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const governance = useWalletStore((state) => state.governance);
+  const isQuotaMode = governance?.billingEnforcementMode !== 'credit_strict';
 
   const recognitionRef = useRef(null);
   const textareaRef = useRef(null);
@@ -429,9 +429,7 @@ export function InterviewArena({
 
     try {
       await navigator.clipboard.writeText(transcriptText);
-      setHasCopiedTranscript(true);
       toast.success('Complete interview transcript copied to clipboard');
-      setTimeout(() => setHasCopiedTranscript(false), 2000);
     } catch {
       toast.error('Failed to copy transcript');
     }
@@ -478,8 +476,20 @@ export function InterviewArena({
       {/* 1. TOP BAR: Clean, single unified header                      */}
       {/* ------------------------------------------------------------- */}
       <header className={styles.topBar}>
-        {/* Left: Back to setup & Role */}
+        {/* Left: Mobile Menu, Back to setup & Role */}
         <div className={styles.navGroup}>
+          {onOpenMenu && (
+            <div className={styles.mobileMenuBtn}>
+              <IconButton
+                icon={<Menu size={18} />}
+                label="Open menu"
+                size="sm"
+                variant="ghost"
+                onClick={onOpenMenu}
+              />
+            </div>
+          )}
+
           {onReset && (
             <button
               type="button"
@@ -489,14 +499,14 @@ export function InterviewArena({
               aria-label="Back to Setup"
             >
               <ArrowLeft size={14} />
-              <span>Setup</span>
+              <span className={styles.backBtnLabel}>Setup</span>
             </button>
           )}
 
           <div className={styles.roleIdentity}>
             <span className={styles.roleTitle}>{session?.role || 'Technical Interview'}</span>
             <span className={styles.dotSeparator}>·</span>
-            <Badge variant="accent" size="sm" className={styles.difficultyBadge}>
+            <Badge tone="accent" className={styles.difficultyBadge}>
               {session?.difficulty}
             </Badge>
           </div>
@@ -522,8 +532,15 @@ export function InterviewArena({
               <Clock size={12} />
               <span>{formatTimer(elapsedSeconds)}</span>
             </div>
-            <span className={styles.creditEstimateNotice} title="Estimated session credit consumption">
-              ~{estimatedCreditsUsed} cr
+            <span
+              className={styles.creditEstimateNotice}
+              title={
+                isQuotaMode
+                  ? 'Running in Daily Quota mode'
+                  : 'Estimated session credit consumption'
+              }
+            >
+              {isQuotaMode ? 'Quota Mode' : `~${estimatedCreditsUsed} cr`}
             </span>
           </div>
         </div>
@@ -635,9 +652,14 @@ export function InterviewArena({
           {/* Active Question Card */}
           <div className={styles.problemCard}>
             <div className={styles.problemHeader}>
-              <div className={styles.topicPill}>
-                <Sparkles size={12} />
-                <span>{parsedQuestion.topicTag}</span>
+              <div className={styles.problemMetaLeft}>
+                <span className={styles.questionBadge}>
+                  Question {questionNumber} of {BENCHMARK_QUESTIONS_TOTAL}
+                </span>
+                <div className={styles.topicPill}>
+                  <Sparkles size={12} />
+                  <span>{parsedQuestion.topicTag}</span>
+                </div>
               </div>
 
               {/* Compact Audio Status Bar */}
@@ -816,6 +838,7 @@ export function InterviewArena({
                   starterCode={currentStarterCode}
                   suggestedLanguage={latestAssistantMessage?.suggestedLanguage || null}
                   isExecuting={isStreaming}
+                  embedded
                 />
               </div>
             ) : (
@@ -908,44 +931,20 @@ export function InterviewArena({
       {/* ------------------------------------------------------------- */}
       {/* 3. Conclude Confirmation Modal Dialog                         */}
       {/* ------------------------------------------------------------- */}
-      {showConcludeConfirm && (
-        <div className={styles.modalBackdrop} onClick={() => setShowConcludeConfirm(false)}>
-          <div className={styles.confirmModal} onClick={(e) => e.stopPropagation()}>
-            <div className={styles.confirmHeader}>
-              <div className={styles.confirmIconWrap}>
-                <Award size={18} className={styles.confirmAwardIcon} />
-              </div>
-              <h3>Conclude Technical Interview?</h3>
-            </div>
-            <p className={styles.confirmBody}>
-              Are you ready to submit your interview session for comprehensive AI competency
-              evaluation? A full scorecard and performance report will be generated.
-            </p>
-            <div className={styles.confirmActions}>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setShowConcludeConfirm(false)}
-                disabled={isConcluding}
-              >
-                Continue Interview
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => {
-                  setShowConcludeConfirm(false);
-                  onConclude();
-                }}
-                loading={isConcluding}
-                leftIcon={<Award size={14} />}
-              >
-                Conclude & Grade
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={showConcludeConfirm}
+        title="Conclude Technical Interview?"
+        description="Are you ready to submit your interview session for comprehensive AI competency evaluation? A full scorecard and performance report will be generated."
+        confirmLabel="Conclude & Grade"
+        cancelLabel="Continue Interview"
+        tone="primary"
+        loading={isConcluding}
+        onConfirm={() => {
+          setShowConcludeConfirm(false);
+          onConclude();
+        }}
+        onCancel={() => setShowConcludeConfirm(false)}
+      />
     </div>
   );
 }
@@ -974,6 +973,7 @@ InterviewArena.propTypes = {
   onStopStreaming: PropTypes.func,
   onConclude: PropTypes.func.isRequired,
   onReset: PropTypes.func,
+  onOpenMenu: PropTypes.func,
   isListening: PropTypes.bool,
   setIsListening: PropTypes.func,
   isSpeaking: PropTypes.bool,

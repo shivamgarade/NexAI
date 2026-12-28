@@ -118,4 +118,33 @@ describe('InterviewArena Conditional Code Editor & Submit Validation', () => {
     );
     expect(screen.getByRole('textbox', { name: /code editor/i })).toBeInTheDocument();
   });
+
+  it('renders mobile menu trigger when onOpenMenu is provided and uses ConfirmDialog for Conclude', () => {
+    const onOpenMenu = vi.fn();
+    const onConclude = vi.fn();
+    render(
+      <InterviewArena
+        {...baseProps}
+        onOpenMenu={onOpenMenu}
+        onConclude={onConclude}
+        messages={[
+          {
+            role: 'assistant',
+            content: 'Explain event delegation.',
+            requiresCode: false,
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Open menu/i }));
+    expect(onOpenMenu).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /^Conclude$/i }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByText('Conclude Technical Interview?')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Conclude & Grade/i }));
+    expect(onConclude).toHaveBeenCalledTimes(1);
+  });
 });

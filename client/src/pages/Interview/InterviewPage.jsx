@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CreditCard, Mic, Menu } from 'lucide-react';
-import { PageHeader } from '@/components/common/PageHeader';
+import { Mic, Menu } from 'lucide-react';
+import { CreditBadge } from '@/components/common/CreditBadge';
 import { IconButton } from '@/components/ui/IconButton';
 import {
   InterviewSetup,
@@ -9,7 +9,7 @@ import {
   Scorecard,
 } from '@/features/interview';
 import { useInterviewStore } from '@/store/interviewStore';
-import { useAuthStore } from '@/store/authStore';
+import { useWalletStore } from '@/store/walletStore';
 import { useUiStore } from '@/store/uiStore';
 import { ROUTES } from '@/constants/routes';
 import { cn } from '@/lib/utils/cn';
@@ -18,14 +18,12 @@ import styles from './InterviewPage.module.scss';
 export default function InterviewPage() {
   const navigate = useNavigate();
   const setDrawerOpen = useUiStore((state) => state.setDrawerOpen);
-  const user = useAuthStore((state) => state.user);
-  const creditsRemaining = user?.wallet?.creditsRemaining ?? 0;
+  const fetchWallet = useWalletStore((state) => state.fetchWallet);
 
   const {
     currentSession,
     messages,
     scorecard,
-    archivedLibraryItem,
     isStarting,
     isStreaming,
     isConcluding,
@@ -58,7 +56,8 @@ export default function InterviewPage() {
 
   useEffect(() => {
     fetchSessions();
-  }, [fetchSessions]);
+    fetchWallet();
+  }, [fetchSessions, fetchWallet]);
 
   const handleStart = () => {
     startInterview({
@@ -76,21 +75,29 @@ export default function InterviewPage() {
 
   const isArenaActive = Boolean(currentSession && !scorecard);
 
-  // Lock outer window scroll when inside active interview arena
+  // Lock outer window scroll only on desktop split-cockpit view so mobile/tablet can scroll naturally
   useEffect(() => {
-    if (isArenaActive) {
-      document.body.style.overflow = 'hidden';
-    } else {
+    if (!isArenaActive || typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
       document.body.style.overflow = '';
+      return undefined;
     }
+
+    const mediaQuery = window.matchMedia('(min-width: 1024px)');
+    const syncOverflow = () => {
+      document.body.style.overflow = mediaQuery.matches ? 'hidden' : '';
+    };
+    syncOverflow();
+    mediaQuery.addEventListener?.('change', syncOverflow);
+
     return () => {
+      mediaQuery.removeEventListener?.('change', syncOverflow);
       document.body.style.overflow = '';
     };
   }, [isArenaActive]);
 
   return (
     <div className={cn(styles.pageContainer, isArenaActive && styles.arenaPageContainer)}>
-      {!currentSession && (
+      {!isArenaActive && (
         <header className={styles.stickyHeader}>
           <div className={styles.commandRow}>
             <div className={styles.navLeft}>
@@ -110,21 +117,11 @@ export default function InterviewPage() {
             </div>
 
             <div className={styles.actionsGroup}>
-              <div
-                className={styles.creditPill}
-                onClick={handleRechargeClick}
-                role="button"
-                tabIndex={0}
-                title="Wallet Credits"
-              >
-                <CreditCard size={13} />
-                <span>{creditsRemaining} credits</span>
-              </div>
+              <CreditBadge onClick={handleRechargeClick} size="sm" />
             </div>
           </div>
         </header>
       )}
-
 
       {/* Main Content View Switcher */}
       <div className={cn(styles.contentArea, isArenaActive && styles.arenaContentArea)}>
@@ -132,7 +129,6 @@ export default function InterviewPage() {
           <Scorecard
             session={currentSession}
             scorecard={scorecard}
-            archivedLibraryItem={archivedLibraryItem}
             onReset={resetSession}
           />
         ) : currentSession ? (
@@ -145,6 +141,7 @@ export default function InterviewPage() {
             onStopStreaming={stopStreaming}
             onConclude={concludeInterview}
             onReset={resetSession}
+            onOpenMenu={() => setDrawerOpen(true)}
             isListening={isListening}
             setIsListening={setIsListening}
             isSpeaking={isSpeaking}

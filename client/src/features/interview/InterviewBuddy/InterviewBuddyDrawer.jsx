@@ -99,7 +99,7 @@ export function InterviewBuddyDrawer({ isOpen, onClose, currentQuestion, draftCo
             <div>
               <div className={styles.titleRow}>
                 <h3 className={styles.title}>Interview Co-Pilot</h3>
-                <Badge variant="primary" size="sm" className={styles.guardrailBadge}>
+                <Badge tone="accent" className={styles.guardrailBadge}>
                   <ShieldAlert size={11} className={styles.shieldIcon} />
                   Socratic Mode
                 </Badge>

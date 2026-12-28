@@ -4,11 +4,17 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: 100%;
-  max-height: 100%;
+  height: auto;
+  min-height: 100%;
   background-color: var(--color-bg-app);
-  overflow: hidden;
+  overflow: visible;
   user-select: none;
+
+  @include up(lg) {
+    height: 100%;
+    max-height: 100%;
+    overflow: hidden;
+  }
 }
 
 /* 1. TOP BAR */
@@ -16,19 +22,44 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 48px;
-  padding: 0 var(--space-4);
+  min-height: 50px;
+  padding: 6px var(--space-3);
   background-color: var(--color-bg-surface);
   border-bottom: 1px solid var(--color-border);
   flex-shrink: 0;
-  gap: var(--space-3);
+  gap: var(--space-2);
+
+  @include up(md) {
+    padding: 0 var(--space-4);
+    gap: var(--space-3);
+  }
+}
+
+.mobileMenuBtn {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+
+  @include up(md) {
+    display: none;
+  }
+}
+
+.backBtnLabel {
+  @include down(sm) {
+    display: none;
+  }
 }
 
 .navGroup {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-width: 0;
+
+  @include up(md) {
+    gap: var(--space-3);
+  }
 }
 
 .backButton {
@@ -43,6 +74,7 @@
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
+  flex-shrink: 0;
   transition: all var(--duration-fast);
 
   &:hover {
@@ -56,6 +88,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
 .roleTitle {
@@ -63,15 +96,30 @@
   font-weight: 600;
   color: var(--color-text-primary);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+
+  @include up(sm) {
+    max-width: 240px;
+  }
 }
 
 .dotSeparator {
   color: var(--color-text-muted);
+
+  @include down(sm) {
+    display: none;
+  }
 }
 
 .difficultyBadge {
   font-size: 11px;
   text-transform: capitalize;
+
+  @include down(sm) {
+    display: none;
+  }
 }
 
 .progressCenter {
@@ -139,7 +187,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: #ef4444;
+  background-color: var(--color-danger);
   animation: pulse 1.5s infinite;
 }
 
@@ -291,20 +339,21 @@
   }
 }
 
-/* 2. MAIN SPLIT COCKPIT (LeetCode Style) */
+/* 2. MAIN SPLIT COCKPIT */
 .splitCockpit {
   display: grid;
-  grid-template-columns: 1fr 1.15fr;
-  gap: var(--space-3);
-  height: calc(100% - 48px);
-  padding: var(--space-3);
-  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-3) var(--space-5);
+  overflow: visible;
   box-sizing: border-box;
 
-  @include down(lg) {
-    grid-template-columns: 1fr;
-    overflow-y: auto;
-    height: auto;
+  @include up(lg) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    height: calc(100% - 50px);
+    padding: var(--space-4);
+    gap: var(--space-4);
+    overflow: hidden;
   }
 }
 
@@ -313,21 +362,26 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  height: 100%;
-  overflow-y: auto;
   min-height: 0;
-  @include custom-scrollbar;
+  overflow: visible;
+
+  @include up(lg) {
+    height: 100%;
+    overflow-y: auto;
+    @include custom-scrollbar;
+  }
 }
 
 .problemCard {
   background-color: var(--color-bg-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md, 8px);
+  border-radius: var(--radius-lg, 10px);
   padding: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
   flex-shrink: 0;
+  box-shadow: var(--shadow-sm);
 }
 
 .problemHeader {
@@ -335,8 +389,26 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  border-bottom: 1px solid var(--color-border-subtle, rgba(255, 255, 255, 0.05));
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--color-border);
   padding-bottom: var(--space-3);
+}
+
+.problemMetaLeft {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.questionBadge {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+  white-space: nowrap;
 }
 
 .topicPill {
@@ -397,7 +469,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background-color: #10b981;
+  background-color: var(--color-success);
 }
 
 .replayMiniBtn {
@@ -428,17 +500,17 @@
 
 .scenarioBlock {
   color: var(--color-text-secondary);
-  font-size: 13.5px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.65;
 }
 
 .calloutBlock {
   display: flex;
   gap: 12px;
-  background: color-mix(in srgb, var(--color-accent) 7%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 22%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 6%, var(--color-bg-elevated));
+  border: 1px solid color-mix(in srgb, var(--color-accent) 22%, var(--color-border));
   border-radius: var(--radius-md, 8px);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-4);
 }
 
 .calloutAccent {
@@ -540,10 +612,10 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 8px 10px;
-  background: rgba(255, 255, 255, 0.02);
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.04);
+  padding: 10px 12px;
+  background: var(--color-bg-elevated);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
 }
 
 .pastQuestionBox {
@@ -577,31 +649,28 @@
 .workspacePane {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  min-height: 0;
+  min-height: 360px;
+  height: auto;
   background-color: var(--color-bg-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md, 8px);
+  border-radius: var(--radius-lg, 10px);
   overflow: hidden;
   position: relative;
-  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
 
-  /* Single Cobalt Blue edge indicator for active turn */
-  &.glowRight {
-    border-right-color: var(--color-accent);
-    box-shadow: 10px 0 24px -8px color-mix(in srgb, var(--color-accent) 32%, transparent);
+  @include up(lg) {
+    height: 100%;
+    min-height: 0;
   }
 
-  &.glowLeft {
-    border-left-color: var(--color-accent);
-    box-shadow: -10px 0 24px -8px color-mix(in srgb, var(--color-accent) 32%, transparent);
-  }
-
+  /* Single Cobalt Blue border & subtle halo for active turn */
+  &.glowRight,
+  &.glowLeft,
   &.glowRight.glowLeft {
-    border-right-color: var(--color-accent);
-    border-left-color: var(--color-accent);
-    box-shadow: 10px 0 24px -8px color-mix(in srgb, var(--color-accent) 32%, transparent),
-                -10px 0 24px -8px color-mix(in srgb, var(--color-accent) 32%, transparent);
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-accent) 45%, transparent),
+      0 8px 24px -12px color-mix(in srgb, var(--color-accent) 28%, transparent);
   }
 }
 
@@ -721,13 +790,14 @@
 .notesTextarea {
   width: 100%;
   height: 100%;
+  min-height: 220px;
   background: transparent;
   border: none;
   outline: none;
   resize: none;
   color: var(--color-text-primary);
-  font-size: 13.5px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.65;
   font-family: inherit;
   user-select: text;
   @include custom-scrollbar;
@@ -742,8 +812,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 48px;
-  padding: 0 var(--space-3);
+  min-height: 52px;
+  padding: var(--space-2) var(--space-3);
+  gap: var(--space-2);
+  flex-wrap: wrap;
   background-color: var(--color-bg-elevated);
   border-top: 1px solid var(--color-border);
   flex-shrink: 0;
@@ -759,7 +831,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 12px;
+  padding: 6px 12px;
   border-radius: var(--radius-sm, 6px);
   font-size: 12px;
   font-weight: 500;
@@ -775,9 +847,9 @@
   }
 
   &.recordingActive {
-    color: #ef4444;
-    background-color: rgba(239, 68, 68, 0.15);
-    border-color: rgba(239, 68, 68, 0.35);
+    color: var(--color-danger);
+    background-color: color-mix(in srgb, var(--color-danger) 14%, transparent);
+    border-color: color-mix(in srgb, var(--color-danger) 38%, transparent);
     animation: pulse 1.2s infinite;
   }
 
@@ -820,66 +892,4 @@
 .submitAnswerBtn {
   font-weight: 600;
   font-size: 12px;
-}
-
-/* Conclude Confirmation Dialog Modal */
-.modalBackdrop {
-  position: fixed;
-  inset: 0;
-  background-color: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: var(--z-modal, 400);
-}
-
-.confirmModal {
-  width: min(90vw, 420px);
-  background-color: var(--color-bg-elevated);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg, 12px);
-  padding: var(--space-5);
-  box-shadow: var(--shadow-lg);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.confirmHeader {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-
-  h3 {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--color-text-primary);
-  }
-}
-
-.confirmIconWrap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
-  color: var(--color-accent-text);
-}
-
-.confirmBody {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-}
-
-.confirmActions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
 }
