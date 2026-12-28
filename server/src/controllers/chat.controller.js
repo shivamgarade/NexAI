@@ -10,6 +10,7 @@ import { deductCredits } from '../services/credit.service.js';
 import { memoryService } from '../services/memory.service.js';
 import * as skillService from '../services/skill.service.js';
 import { systemConfigService } from '../services/systemConfig.service.js';
+import { imageGenService } from '../services/imageGen.service.js';
 import { logger } from '../utils/logger.js';
 
 /**
@@ -321,12 +322,18 @@ export async function sendMessage(req, res, next) {
     let thoughts = '';
     let tokensUsed = 0;
     const recordedSteps = [];
+    const recordedImages = [];
     let recordedGrounding = null;
 
     const toolExecutionMode = req.user.settings?.toolExecutionMode || 'auto';
-    let resolvedTools = Array.isArray(enabledTools) ? enabledTools : [];
+    let resolvedTools = Array.isArray(enabledTools) ? [...enabledTools] : [];
+    const imageProviders = imageGenService.getConfiguredProviders();
+    const hasFreeImageProvider = imageProviders.cloudflare || imageProviders.nvidia;
     if (resolvedTools.length === 0 && !activeSkill && toolExecutionMode !== 'manual') {
       resolvedTools = ['web_search', 'fetch_url', 'workspace_search'];
+      if (hasFreeImageProvider) {
+        resolvedTools.push('generate_image');
+      }
     }
 
     const stream = streamChatReply({
@@ -343,6 +350,7 @@ export async function sendMessage(req, res, next) {
       context: {
         userId: req.user._id,
         projectId: chat.projectId,
+        chatId: chat._id,
         webSearchDefaultOn: req.user.settings?.webSearchDefaultOn !== false,
       },
     });
@@ -360,6 +368,11 @@ export async function sendMessage(req, res, next) {
           recordedSteps.push(chunk.step);
         }
         sendSse(res, 'step', chunk.step);
+      }
+
+      if (chunk.generatedImage) {
+        recordedImages.push(chunk.generatedImage);
+        sendSse(res, 'image', chunk.generatedImage);
       }
 
       if (chunk.groundingMetadata) {
@@ -395,20 +408,22 @@ export async function sendMessage(req, res, next) {
       tokensUsed = Math.max(1, Math.ceil(totalChars / 4));
     }
 
-    // Ensure all recorded steps are marked completed before finalizing
+    // Ensure all recorded steps preserve failed status and mark others completed
     const finalizedSteps = recordedSteps.map((s) => ({
       ...s,
-      status: 'completed',
+      status: s.status === 'failed' ? 'failed' : 'completed',
     }));
 
     const safeContent =
       (fullText && fullText.trim()) ||
       (thoughts && thoughts.trim()) ||
-      (finalizedSteps.length > 0
-        ? 'I completed the research actions above, but no further details were found.'
-        : 'Response completed.');
+      (recordedImages.length > 0
+        ? 'Here is the generated image.'
+        : finalizedSteps.length > 0
+          ? 'I completed the research actions above, but no further details were found.'
+          : 'Response completed.');
 
-    // Save assistant message with steps and grounding citations (guaranteed non-empty string)
+    // Save assistant message with steps, generated images, and grounding citations (guaranteed non-empty string)
     const assistantMessage = await Message.create({
       chatId: chat._id,
       role: 'assistant',
@@ -417,6 +432,7 @@ export async function sendMessage(req, res, next) {
       tokensUsed: tokensUsed || 0,
       skillId: activeSkill ? activeSkill._id : null,
       steps: finalizedSteps,
+      generatedImages: recordedImages,
       groundingMetadata: recordedGrounding,
     });
 
@@ -474,6 +490,7 @@ export async function sendMessage(req, res, next) {
       chatTitle: chat.title,
       thoughts,
       steps: finalizedSteps,
+      generatedImages: recordedImages,
       groundingMetadata: recordedGrounding,
       skillId: activeSkill ? activeSkill._id.toString() : null,
       memoriesUpdated: liveMemoriesUpdated,

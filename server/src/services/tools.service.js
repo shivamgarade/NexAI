@@ -4,6 +4,7 @@ import * as memoryService from './memory.service.js';
 import { Project } from '../models/Project.js';
 import { Document } from '../models/Document.js';
 import { LibraryItem } from '../models/LibraryItem.js';
+import { imageGenService } from './imageGen.service.js';
 import { getGeminiClient, getModelName } from '../config/gemini.js';
 import { logger } from '../utils/logger.js';
 
@@ -560,6 +561,27 @@ export const TOOL_DECLARATIONS = {
       required: ['title', 'content'],
     },
   },
+  generate_image: {
+    name: 'generate_image',
+    description:
+      'Generate a high-quality AI image from a descriptive text prompt using free-tier image models (Cloudflare Workers AI FLUX.2 Klein / NVIDIA NIM FLUX). Use whenever the user asks to create, draw, design, illustrate, or generate an image, picture, poster, logo, or visual artwork.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        prompt: {
+          type: 'STRING',
+          description:
+            'A rich, vivid visual prompt describing the subject, composition, lighting, colors, and style (3 to 1000 chars).',
+        },
+        aspectRatio: {
+          type: 'STRING',
+          description:
+            'Optional aspect ratio: "1:1" (square, default), "16:9" (landscape), "9:16" (portrait), "4:3" (standard), "3:4" (vertical), or "1:1-fast" (512px fast square).',
+        },
+      },
+      required: ['prompt'],
+    },
+  },
 };
 
 /**
@@ -752,6 +774,41 @@ export async function executeAgentTool(name, args = {}, context = {}) {
         return {
           query,
           memories: memories.map((m) => m.fact || m),
+        };
+      }
+
+      case 'generate_image': {
+        if (!userId) {
+          return { error: 'User must be authenticated to generate images' };
+        }
+        const prompt = args.prompt?.trim();
+        if (!prompt || prompt.length < 3) {
+          return { error: 'Image prompt must be at least 3 characters long' };
+        }
+        const validRatios = ['1:1', '1:1-fast', '16:9', '9:16', '4:3', '3:4'];
+        const aspectRatio = validRatios.includes(args.aspectRatio) ? args.aspectRatio : '1:1';
+        const { image } = await imageGenService.generateAndStore({
+          userId,
+          prompt: prompt.slice(0, 1000),
+          aspectRatio,
+          provider: 'auto',
+          chatId: context.chatId || null,
+        });
+        return {
+          success: true,
+          image: {
+            imageId: image._id.toString(),
+            prompt: image.prompt,
+            url: image.url,
+            provider: image.provider,
+            model: image.model,
+            width: image.width,
+            height: image.height,
+            mimeType: image.mimeType,
+            seed: image.seed,
+            fallbackFrom: image.fallbackFrom,
+            libraryItemId: image.libraryItemId ? image.libraryItemId.toString() : null,
+          },
         };
       }
 

@@ -515,6 +515,7 @@ export const useChatStore = create((set, get) => ({
       content: '',
       thoughts: '',
       steps: [],
+      generatedImages: [],
       groundingMetadata: null,
       skillId,
       isThinking: false,
@@ -597,6 +598,23 @@ export const useChatStore = create((set, get) => ({
             return { messages: msgs };
           });
         },
+        onImage: (image) => {
+          set((state) => {
+            const msgs = [...state.messages];
+            const lastMsg = msgs[msgs.length - 1];
+            if (lastMsg && lastMsg.role === 'assistant' && image?.url) {
+              const existingImages = Array.isArray(lastMsg.generatedImages)
+                ? [...lastMsg.generatedImages]
+                : [];
+              existingImages.push(image);
+              msgs[msgs.length - 1] = {
+                ...lastMsg,
+                generatedImages: existingImages,
+              };
+            }
+            return { messages: msgs };
+          });
+        },
         onGrounding: (grounding) => {
           set((state) => {
             const msgs = [...state.messages];
@@ -635,7 +653,11 @@ export const useChatStore = create((set, get) => ({
               for (const s of rawSteps) {
                 const key = s.id || s.title;
                 if (key) {
-                  stepMap.set(key, { ...stepMap.get(key), ...s, status: 'completed' });
+                  stepMap.set(key, {
+                    ...stepMap.get(key),
+                    ...s,
+                    status: s.status === 'failed' ? 'failed' : 'completed',
+                  });
                 }
               }
               const finalizedSteps = Array.from(stepMap.values());
@@ -647,6 +669,10 @@ export const useChatStore = create((set, get) => ({
                 tokensUsed: doneData.tokensUsed,
                 followUps: doneData.followUps || [],
                 steps: finalizedSteps,
+                generatedImages:
+                  Array.isArray(doneData.generatedImages) && doneData.generatedImages.length > 0
+                    ? doneData.generatedImages
+                    : lastMsg.generatedImages || [],
                 groundingMetadata: doneData.groundingMetadata || lastMsg.groundingMetadata || null,
                 memoriesUpdated: doneData.memoriesUpdated || lastMsg.memoriesUpdated || [],
                 skillId: doneData.skillId || skillId,
@@ -748,6 +774,23 @@ export const useChatStore = create((set, get) => ({
   },
 
   /**
+   * Updates an inline generated image's libraryItemId after the user saves it to Library.
+   */
+  markGeneratedImageSaved: (imageId, libraryItemId) => {
+    set((state) => ({
+      messages: state.messages.map((msg) => {
+        if (!Array.isArray(msg.generatedImages) || msg.generatedImages.length === 0) return msg;
+        return {
+          ...msg,
+          generatedImages: msg.generatedImages.map((img) =>
+            (img.imageId || img._id) === imageId ? { ...img, libraryItemId } : img,
+          ),
+        };
+      }),
+    }));
+  },
+
+  /**
    * Abort the active response generation
    */
   stopGeneration: () => {
@@ -834,6 +877,7 @@ export const useChatStore = create((set, get) => ({
       content: '',
       thoughts: '',
       steps: [],
+      generatedImages: [],
       groundingMetadata: null,
       skillId,
       isThinking: false,

@@ -8,6 +8,7 @@ import {
   Bookmark,
   Terminal,
   Mic,
+  ImagePlus,
   Settings,
   Layers,
   PanelLeftClose,
@@ -156,6 +157,7 @@ export function Sidebar({ onItemClick, isMobile = false }) {
       items: [
         { to: ROUTES.INTERVIEW, label: 'Interview', icon: <Mic size={16} /> },
         { to: ROUTES.CHAT, label: 'Chat', icon: <MessageSquare size={16} /> },
+        { to: ROUTES.IMAGES, label: 'Images', icon: <ImagePlus size={16} /> },
         { to: ROUTES.LIBRARY, label: 'Library', icon: <Bookmark size={16} /> },
       ],
     },

@@ -17,6 +17,7 @@ import {
   FileSpreadsheet,
   Paperclip,
   Zap,
+  ImagePlus,
 } from 'lucide-react';
 import { libraryApi } from '@/lib/api/library.api';
 import { cn } from '@/lib/utils/cn';
@@ -74,7 +75,15 @@ const TABS = [
   { key: 'notes', label: 'Notes' },
 ];
 
-export function AttachContextPopover({ open, onClose, anchorRef, onSelect, onUploadLocal, onOpenSkills }) {
+export function AttachContextPopover({
+  open,
+  onClose,
+  anchorRef,
+  onSelect,
+  onUploadLocal,
+  onOpenSkills,
+  onToggleImageMode,
+}) {
   // Views: 'root' | 'library'
   const [currentView, setCurrentView] = useState('root');
   const [items, setItems] = useState([]);
@@ -252,6 +261,29 @@ export function AttachContextPopover({ open, onClose, anchorRef, onSelect, onUpl
                 <ChevronRight size={14} className={styles.chevronIcon} />
               </div>
             </button>
+
+            {onToggleImageMode && (
+              <>
+                <div className={styles.divider} />
+                <button
+                  type="button"
+                  className={styles.navRow}
+                  onClick={() => {
+                    onClose();
+                    onToggleImageMode();
+                  }}
+                >
+                  <div className={styles.navRowLeft}>
+                    <ImagePlus size={15} className={styles.navIcon} />
+                    <span className={styles.navLabel}>Create Image</span>
+                  </div>
+                  <div className={styles.navValueWrap}>
+                    <span className={styles.navValue}>FLUX</span>
+                    <ChevronRight size={14} className={styles.chevronIcon} />
+                  </div>
+                </button>
+              </>
+            )}
           </div>
         )}
 
@@ -387,4 +419,5 @@ AttachContextPopover.propTypes = {
   onSelect: PropTypes.func.isRequired,
   onUploadLocal: PropTypes.func,
   onOpenSkills: PropTypes.func,
+  onToggleImageMode: PropTypes.func,
 };

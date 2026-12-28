@@ -57,7 +57,7 @@ export function sanitizeErrorMessage(raw) {
  */
 export async function parseSseStream(
   readableStream,
-  { onThought, onToken, onStep, onGrounding, onMemoryUpdated, onDone, onError } = {},
+  { onThought, onToken, onStep, onImage, onGrounding, onMemoryUpdated, onDone, onError } = {},
 ) {
   const reader = readableStream.getReader();
   const decoder = new TextDecoder('utf-8');
@@ -88,6 +88,8 @@ export async function parseSseStream(
       onToken?.(text);
     } else if (currentEvent === 'step') {
       onStep?.(parsed);
+    } else if (currentEvent === 'image') {
+      onImage?.(parsed);
     } else if (currentEvent === 'grounding') {
       onGrounding?.(parsed);
     } else if (currentEvent === 'memory_updated') {
@@ -185,6 +187,7 @@ export async function streamChatMessage({
   onThought,
   onToken,
   onStep,
+  onImage,
   onGrounding,
   onMemoryUpdated,
   onDone,
@@ -271,7 +274,16 @@ export async function streamChatMessage({
     throw err;
   }
 
-  await parseSseStream(response.body, { onThought, onToken, onStep, onGrounding, onMemoryUpdated, onDone, onError });
+  await parseSseStream(response.body, {
+    onThought,
+    onToken,
+    onStep,
+    onImage,
+    onGrounding,
+    onMemoryUpdated,
+    onDone,
+    onError,
+  });
 }
 
 /**

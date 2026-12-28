@@ -20,8 +20,8 @@ export const app = express();
 // Trust proxy for secure cookies and accurate IP rate-limiting behind reverse proxies (Render, Vercel)
 app.set('trust proxy', 1);
 
-// Security and utility middleware
-app.use(helmet());
+// Security and utility middleware (allow cross-origin loading of /uploads/* media across Vercel/Render)
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 const allowedOrigins = [
   env.CLIENT_URL?.replace(/\/$/, ''),
   'http://localhost:5173',

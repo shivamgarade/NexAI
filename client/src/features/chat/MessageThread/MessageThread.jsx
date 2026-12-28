@@ -35,10 +35,13 @@ import { ThinkingDrawer } from '../ThinkingDrawer/ThinkingDrawer';
 import { InlineThinking } from './InlineThinking';
 import { MessageAttachments } from './MessageAttachments';
 import { AgentStepTimeline } from './AgentStepTimeline';
+import { AttachmentLightbox } from '../AttachmentLightbox';
+import { GeneratedImageCard } from '@/features/images';
 import { PromptFormModal } from '@/features/prompts';
 import { interviewApi } from '@/lib/api/interview.api.js';
 import { useAuthStore } from '@/store/authStore';
 import { useChatStore } from '@/store/chatStore';
+import { useImageStore } from '@/store/imageStore';
 import { usePromptStore } from '@/store/promptStore';
 import { useLibraryStore } from '@/store/libraryStore';
 import { toast } from '@/store/uiStore';
@@ -269,6 +272,9 @@ const MessageItem = React.memo(function MessageItem({
   onSelectSuggestion,
   onOpenThinkingDrawer,
   onToggleSpeak,
+  onExpandImage,
+  onSaveGeneratedImage,
+  savingImageIds,
 }) {
   const isUser = message.role === 'user';
   const hasError = Boolean(message.error);
@@ -324,6 +330,23 @@ const MessageItem = React.memo(function MessageItem({
             <div className={styles.aiContentContainer}>
               {hasAttachments && (
                 <MessageAttachments attachments={message.attachments} />
+              )}
+              {Array.isArray(message.generatedImages) && message.generatedImages.length > 0 && (
+                <div className={styles.generatedImagesList}>
+                  {message.generatedImages.map((img, imgIdx) => {
+                    const imgId = img.imageId || img._id;
+                    return (
+                      <GeneratedImageCard
+                        key={imgId || `${img.url}-${imgIdx}`}
+                        image={img}
+                        compact
+                        onExpand={onExpandImage}
+                        onSaveToLibrary={imgId ? onSaveGeneratedImage : undefined}
+                        isSaving={Boolean(imgId && savingImageIds?.includes(imgId))}
+                      />
+                    );
+                  })}
+                </div>
               )}
               <AgentStepTimeline
                 steps={message.steps}
@@ -594,6 +617,8 @@ export function MessageThread({ onSelectSuggestion, onEditPrompt }) {
   const [speakingId, setSpeakingId] = useState(null);
   const [loadingTtsId, setLoadingTtsId] = useState(null);
   const [savePromptData, setSavePromptData] = useState(null);
+  const [lightboxImage, setLightboxImage] = useState(null);
+  const savingImageIds = useImageStore((state) => state.savingIds);
   const userScrolledUpRef = useRef(false);
   const activePlaybackRef = useRef(null);
   const ttsAbortRef = useRef(null);
@@ -785,6 +810,17 @@ export function MessageThread({ onSelectSuggestion, onEditPrompt }) {
     setActiveDrawerThought(thoughtsOrId);
   }, [setActiveDrawerThought]);
 
+  const handleSaveGeneratedImage = useCallback(async (imageId) => {
+    try {
+      const saved = await useImageStore.getState().saveToLibrary(imageId);
+      if (saved?.image?.libraryItemId) {
+        useChatStore.getState().markGeneratedImageSaved(imageId, saved.image.libraryItemId);
+      }
+    } catch {
+      // Toast already emitted by imageStore
+    }
+  }, []);
+
   // Check scroll position to determine if auto-scroll should happen (throttled with RAF)
   const rafIdRef = useRef(null);
   const handleScroll = useCallback(() => {
@@ -915,6 +951,9 @@ export function MessageThread({ onSelectSuggestion, onEditPrompt }) {
                   onSelectSuggestion={onSelectSuggestion}
                   onOpenThinkingDrawer={handleOpenThinkingDrawer}
                   onToggleSpeak={handleToggleSpeak}
+                  onExpandImage={setLightboxImage}
+                  onSaveGeneratedImage={handleSaveGeneratedImage}
+                  savingImageIds={savingImageIds}
                 />
               );
             })}
@@ -961,6 +1000,13 @@ export function MessageThread({ onSelectSuggestion, onEditPrompt }) {
 
       {/* AI Reasoning / Thinking Slide-Over Drawer */}
       <ThinkingDrawer />
+
+      {/* Generated Image Lightbox Preview */}
+      <AttachmentLightbox
+        open={Boolean(lightboxImage)}
+        item={lightboxImage}
+        onClose={() => setLightboxImage(null)}
+      />
     </div>
 
   );

@@ -44,6 +44,9 @@ export function getModelName(type = 'flash') {
   if (type === 'tts') {
     return env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-lite-tts';
   }
+  if (type === 'image') {
+    return env.GEMINI_IMAGE_MODEL || '';
+  }
   return env.GEMINI_FLASH_MODEL || 'gemini-3.1-flash-lite';
 }
 

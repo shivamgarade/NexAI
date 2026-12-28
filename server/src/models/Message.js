@@ -67,6 +67,21 @@ const messageSchema = new mongoose.Schema(
         size: { type: Number, default: 0 },
       },
     ],
+    generatedImages: [
+      {
+        imageId: { type: mongoose.Schema.Types.ObjectId, ref: 'GeneratedImage' },
+        prompt: { type: String, default: '' },
+        url: { type: String, required: true },
+        provider: { type: String, default: 'cloudflare' },
+        model: { type: String, default: '' },
+        width: { type: Number, default: 1024 },
+        height: { type: Number, default: 1024 },
+        mimeType: { type: String, default: 'image/png' },
+        seed: { type: Number, default: null },
+        fallbackFrom: { type: String, default: null },
+        libraryItemId: { type: mongoose.Schema.Types.ObjectId, ref: 'LibraryItem', default: null },
+      },
+    ],
   },
   { timestamps: true },
 );

@@ -2179,3 +2179,45 @@ Toggle favorite state for a skill.
 ```
 - **Response `200 OK`:** Returns updated connected app state.
 
+---
+
+## Image Generation (ADR-033: Multi-Provider Free-Tier Stack)
+
+Free-tier primary provider is **Cloudflare Workers AI** (`@cf/black-forest-labs/flux-2-klein-4b`, 10,000 Neurons/day free ≈ 95 images/day at 1024×1024), with automatic fallback to **NVIDIA Build (NIM)** (`black-forest-labs/flux-1-schnell`) and optional paid **Google Gemini Image** (`GEMINI_IMAGE_MODEL`, credit-gated).
+
+### GET `/api/images/status`
+- **Auth:** Bearer Token
+- **Response `200 OK`:** Provider availability (`cloudflare`, `nvidia`, `gemini`), Cloudflare daily neuron telemetry (`used`, `limit`, `remaining`, `estimatedImagesLeft`, `resetTimeUTC`), and supported aspect ratio presets. Never returns secret keys.
+
+### POST `/api/images/generate`
+- **Auth:** Bearer Token (rate-limited: 20 req/min per IP; HTTP `402 INSUFFICIENT_CREDITS` enforced strictly when `provider === 'gemini'` or `IMAGE_PROVIDER === 'gemini'`).
+- **Request Body:**
+```json
+{
+  "prompt": "Minimalist isometric developer desk with cobalt lighting",
+  "aspectRatio": "1:1",
+  "provider": "auto",
+  "seed": 42
+}
+```
+  - `aspectRatio`: `"1:1"` (1024×1024) | `"1:1-fast"` (512×512) | `"16:9"` (1024×576) | `"9:16"` (576×1024) | `"4:3"` (1024×768) | `"3:4"` (768×1024)
+  - `provider`: `"auto"` (free tiers only: `cloudflare` → `nvidia`) | `"cloudflare"` | `"nvidia"` | `"gemini"`
+- **Response `201 Created`:** `{ data: { image, creditsDeducted, creditsRemaining }, meta: { provider, fallbackFrom, cloudflareQuota } }`.
+- Generated binaries are stored via `storageService` (ImageKit → Cloudinary → local `/uploads`). Does **not** silently save to Library.
+
+### GET `/api/images?page=1&limit=24&provider=`
+- **Auth:** Bearer Token
+- **Response `200 OK`:** Paginated list of generated images strictly scoped to `req.user._id`.
+
+### POST `/api/images/:id/save-to-library`
+- **Auth:** Bearer Token
+- **Request Body (optional):** `{ "title": "Poster", "tags": ["design"] }`
+- **Response `201 Created` / `200 OK`:** Idempotently creates a `LibraryItem` (`type: "file"`) and links `libraryItemId`.
+
+### DELETE `/api/images/:id`
+- **Auth:** Bearer Token
+- **Response `200 OK`:** Removes the `GeneratedImage` record (any explicitly saved `LibraryItem` remains preserved).
+
+### Chat SSE Event: `event: image`
+When the chat agent invokes the `generate_image` tool (`POST /api/chats/:id/messages`), the server emits `event: image` with `{ imageId, prompt, url, provider, model, width, height, mimeType, seed, fallbackFrom, libraryItemId }` and persists `generatedImages` on the assistant `Message` (also returned in `event: done`).
+

@@ -89,7 +89,7 @@ This phase turns "AI chat app" into "AI SaaS platform" in the examiner's eyes �
 
 | Feature                      | Detail                                                                                           |
 | ---------------------------- | ------------------------------------------------------------------------------------------------ |
-| AI Image Generation (Future) | Generate images via model API; automatically catalog and preserve generated assets in Library.   |
+| AI Image Generation | Multi-provider free-tier image generation (Cloudflare Workers AI `flux-2-klein-4b` primary + NVIDIA NIM optional fallback + Gemini opt-in paid engine). Available via `/images` Studio and inline Chat tool with explicit Save to Library (see ADR-033). |
 | Developer Utilities (subset) | JSON formatter, regex tester, snippet manager with tags — pick 2–3, not the full list from v1    |
 | Learning tools (subset)      | Flashcard generator from a saved note/document — pick one, not all of Section G from v1          |
 
@@ -137,7 +137,7 @@ Stating these as "considered, deliberately deferred" is stronger than silently d
 | Hosting — frontend | Vercel Hobby                                                | $0                                                                                    |
 | Hosting — backend  | Render free web service                                     | Known cold-start trade-off                                                            |
 
-Only real cost risk in the entire stack: Gemini image generation, if ever added — kept out of scope for now (Future Scope), exactly to avoid this.
+Image generation uses free-tier Cloudflare Workers AI (`flux-2-klein-4b`, ~95 × 1024×1024/day) with optional NVIDIA Build NIM fallback, keeping the entire stack at $0 (Gemini image generation remains opt-in only if paid billing is enabled; see ADR-033).
 
 ---
 

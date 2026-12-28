@@ -450,3 +450,17 @@ This log tracks architectural and design decisions made for the NexAI project, p
      - Extraction is strictly bypassed for temporary chats (`isTemporary === true`).
      - Sensitive credentials (passwords, API keys, cards, tokens) are filtered out unless explicitly accompanied by a `"remember that"` directive.
      - Per-user cap of 200 memories with automatic pruning of oldest unpinned, low-use records.
+
+## ADR-033: Multi-Provider Free-Tier Image Generation (Cloudflare Workers AI + NVIDIA NIM + Opt-In Gemini)
+
+- **Date:** 2026-12-29
+- **Status:** Accepted (Implemented on `feature/image-generation`)
+- **Context:** Dedicated Gemini API image generation models (Nano Banana / Imagen) are unavailable on Google's Free Tier (0 free API calls, requiring paid billing). PRD Section 5 explicitly deferred image generation because of Gemini image cost. To deliver generous, high-quality image generation for NexAI at $0 ongoing cost while keeping Gemini ready for future paid billing, a provider-agnostic adapter mirroring ADR-030 (Edge Neural TTS vs Gemini TTS) was needed.
+- **Decision:**
+  1. **Provider Stack (`server/src/services/imageGen.service.js`):**
+     - **Primary (Free Default):** Cloudflare Workers AI (`@cf/black-forest-labs/flux-2-klein-4b`, multipart/form-data API; ~95 full 1024×1024 images/day within the 10,000 Neurons/day free tier). Also supports JSON models like `@cf/black-forest-labs/flux-1-schnell` via `CLOUDFLARE_IMAGE_MODEL`.
+     - **Secondary Fallback (Free Dev):** NVIDIA Build NIM (`black-forest-labs/flux-1-schnell` default, rate-limited prototyping tier ~40 RPM). Automatically attempted when Cloudflare fails or its estimated daily neuron budget is exhausted.
+     - **Opt-In Paid Engine:** Google Gemini image generation (`@google/genai`, `responseModalities: ['TEXT', 'IMAGE']`), strictly driven by `GEMINI_IMAGE_MODEL` env var. Never auto-selected in `auto` mode and gated by `creditCheck` + atomic token deduction (`UsageLog` with `model: 'image'`, `feature: 'image'`).
+  2. **Explicit Library Save (Suggest -> Review -> Confirm):** Generated images are uploaded through `storageService` (ImageKit -> Cloudinary -> local disk fallback) and tracked in `GeneratedImage`, without silently inserting into `LibraryItem`. Users explicitly click **Save to Library** (`POST /api/images/:id/save-to-library`).
+  3. **Dual UI Entry Points:** Dedicated `/images` Image Studio page (quota meter, aspect ratio selector, provider selector, seed, gallery, lightbox, delete confirmation) **plus** inline Chat integration (`generate_image` agent tool + `Create Image` toggle in `AttachContextPopover` + SSE `event: image` + persisted `Message.generatedImages`).
+  4. **Media Serving:** Added `/uploads` proxy in `client/vite.config.js`, `resolveMediaUrl` helper on the client, and `helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } })` so local fallback images render cleanly across origins.
