@@ -11,6 +11,8 @@ import {
   streamInterviewTurn,
   streamInterviewBuddyTurn,
   generateInterviewScorecard,
+  parseInterviewMetadata,
+  createStreamingMetaFilter,
 } from '../agents/interview.agent.js';
 import { logger } from '../utils/logger.js';
 
@@ -25,12 +27,18 @@ export const startInterview = asyncHandler(async (req, res) => {
   const userId = req.user._id;
 
   let greetingText = '';
+  let requiresCode = false;
+  let suggestedLanguage = null;
+  let starterCode = null;
   let tokensUsed = 0;
   let creditsDeducted = 0;
   let creditsRemaining = req.user.wallet?.creditsRemaining ?? 0;
 
   if (isSimulation) {
     greetingText = `Welcome to the ${role} (${difficulty.toUpperCase()}) simulated technical screening, focusing on ${topic}.\n\nI'll be your Lead Technical Examiner for this interactive session. Let's begin with your core architectural approach:\n\nWhen designing or refactoring a production service in ${topic}, how do you establish service boundaries, data isolation, and resilient error recovery under heavy traffic?`;
+    requiresCode = false;
+    suggestedLanguage = null;
+    starterCode = null;
   } else {
     // Generate greeting and initial question via Gemini
     const result = await generateInterviewGreeting({
@@ -39,7 +47,18 @@ export const startInterview = asyncHandler(async (req, res) => {
       topic,
       model,
     });
-    greetingText = result.text;
+    const parsedMeta = parseInterviewMetadata(result.text, { topic });
+    greetingText = parsedMeta.cleanText;
+    // Prefer explicitly returned metadata from agent/mocks when present
+    if (typeof result.requiresCode === 'boolean') {
+      requiresCode = result.requiresCode;
+      suggestedLanguage = requiresCode ? result.suggestedLanguage || 'javascript' : null;
+      starterCode = requiresCode ? result.starterCode || null : null;
+    } else {
+      requiresCode = parsedMeta.requiresCode;
+      suggestedLanguage = parsedMeta.suggestedLanguage;
+      starterCode = parsedMeta.starterCode;
+    }
     tokensUsed = result.tokensUsed;
 
     if (tokensUsed > 0) {
@@ -66,6 +85,9 @@ export const startInterview = asyncHandler(async (req, res) => {
       {
         role: 'assistant',
         content: greetingText,
+        requiresCode,
+        suggestedLanguage,
+        starterCode,
         tokensUsed,
         timestamp: new Date(),
       },
@@ -150,15 +172,60 @@ export const respondInterview = async (req, res) => {
     if (session.isSimulation || req.body?.isSimulation) {
       const userTurns = session.messages.filter((m) => m.role === 'user').length;
       let simResponse = '';
+      let simMeta = {
+        requiresCode: false,
+        suggestedLanguage: null,
+        starterCode: null,
+      };
 
       if (userTurns === 1) {
-        simResponse = `Good points on structuring the domain logic and establishing clear boundaries. You touched on decoupling components, which is critical for scalability.\n\nNow, let's look at resilience under high concurrency: suppose incoming write traffic spikes by 10x and database connection pool saturation begins causing latency timeouts. How would you introduce queuing, backpressure, or rate limiting in ${session.topic} to ensure the system degrades gracefully without dropping critical requests?`;
+        simResponse = `Good points on structuring the domain logic and establishing clear boundaries. You touched on decoupling components, which is critical for scalability.\n\nNow let's move to a practical coding exercise in ${session.topic}: implement a per-key sliding-window rate limiter class in JavaScript that allows at most \`maxRequests\` within \`windowMs\` milliseconds and cleanly handles burst traffic and expired timestamps.`;
+        simMeta = {
+          requiresCode: true,
+          suggestedLanguage: 'javascript',
+          starterCode: `/**
+ * Implement a per-key sliding-window rate limiter for ${session.topic}.
+ *
+ * Requirements:
+ * - allowRequest(key, nowMs) returns true if key has fewer than maxRequests in (nowMs - windowMs, nowMs].
+ * - Prune expired timestamps so memory does not grow unbounded.
+ * - Handle maxRequests <= 0 or windowMs <= 0 safely.
+ */
+class SlidingWindowRateLimiter {
+  constructor(maxRequests, windowMs) {
+    this.maxRequests = maxRequests;
+    this.windowMs = windowMs;
+    this.buckets = new Map();
+  }
+
+  allowRequest(key, nowMs = Date.now()) {
+    // Implement sliding-window admission check here
+  }
+}
+`,
+        };
       } else if (userTurns === 2) {
-        simResponse = `Excellent analysis of asynchronous queuing and load shedding. Your consideration of circuit breaking and dead-letter queues is spot-on for production systems.\n\nMoving to observability and debugging: when an intermittent latency bug arises in production across services handling this pipeline, what is your approach to distributed tracing, structured correlation IDs, and diagnosing p99 latency spikes?`;
+        simResponse = `Solid approach to rate limiting and pruning expired timestamps. Consider also how you would distribute that state across multiple instances with Redis atomic Lua scripts.\n\nMoving to observability and debugging: when an intermittent latency bug arises in production across services handling this pipeline, what is your approach to distributed tracing, structured correlation IDs, and diagnosing p99 latency spikes?`;
       } else if (userTurns === 3) {
-        simResponse = `Great insight into trace propagation with OpenTelemetry and correlation IDs. That level of telemetry makes root cause analysis significantly faster in production environments.\n\nLastly, let's talk architectural trade-offs: between strict data consistency and high availability (CAP theorem), how would you balance caching layers (such as Redis) against cache invalidation races and eventual consistency in this architecture?`;
+        simResponse = `Great insight into trace propagation with OpenTelemetry and correlation IDs. That level of telemetry makes root cause analysis significantly faster in production environments.\n\nFor a quick data query exercise: write a PostgreSQL query against \`request_logs(id, endpoint, status_code, latency_ms, created_at)\` to find the top 5 slowest endpoints by p95 latency over the last 24 hours, including total request count and error rate percentage.`;
+        simMeta = {
+          requiresCode: true,
+          suggestedLanguage: 'sql',
+          starterCode: `-- Find top 5 endpoints by p95 latency over the last 24 hours.
+-- Table: request_logs(id, endpoint, status_code, latency_ms, created_at)
+-- Output: endpoint, total_requests, p95_latency_ms, error_rate_pct
+-- Edge case: avoid division by zero and filter out NULL latency_ms.
+
+SELECT
+  endpoint
+FROM request_logs
+WHERE created_at >= NOW() - INTERVAL '24 hours'
+  AND latency_ms IS NOT NULL
+GROUP BY endpoint;
+`,
+        };
       } else {
-        simResponse = `Thorough breakdown of cache-aside patterns and event-driven invalidation. You've demonstrated strong architectural depth across all topics we covered today.\n\nWe have covered architecture, concurrency, observability, and data consistency. Feel free to add any closing thoughts, or click 'Conclude & Evaluate' at the top to generate your comprehensive performance evaluation scorecard.`;
+        simResponse = `Thorough breakdown of latency percentiles, error budgeting, and query filtering. You've demonstrated strong architectural and coding depth across all topics we covered today.\n\nWe have covered architecture, rate-limiting implementation, observability, and SQL diagnostics. Feel free to add any closing thoughts, or click 'Conclude' at the top to generate your comprehensive performance evaluation scorecard.`;
       }
 
       const words = simResponse.match(/\S+\s*/g) || [simResponse];
@@ -176,6 +243,9 @@ export const respondInterview = async (req, res) => {
       const assistantMsg = {
         role: 'assistant',
         content: fullText,
+        requiresCode: simMeta.requiresCode,
+        suggestedLanguage: simMeta.suggestedLanguage,
+        starterCode: simMeta.starterCode,
         tokensUsed: 0,
         timestamp: new Date(),
       };
@@ -194,7 +264,7 @@ export const respondInterview = async (req, res) => {
       return;
     }
 
-    // Live AI Streaming via Gemini
+    // Live AI Streaming via Gemini with metadata tag filtering
     const stream = streamInterviewTurn({
       messages: session.messages,
       role: session.role,
@@ -203,6 +273,8 @@ export const respondInterview = async (req, res) => {
       model,
     });
 
+    const metaFilter = createStreamingMetaFilter();
+
     for await (const chunk of stream) {
       if (!isClientConnected) {
         break;
@@ -210,7 +282,10 @@ export const respondInterview = async (req, res) => {
 
       if (chunk.text) {
         fullText += chunk.text;
-        sendSse(res, 'token', { text: chunk.text });
+        const safeText = metaFilter.push(chunk.text);
+        if (safeText) {
+          sendSse(res, 'token', { text: safeText });
+        }
       }
 
       if (chunk.usageMetadata) {
@@ -224,6 +299,13 @@ export const respondInterview = async (req, res) => {
       }
     }
 
+    const trailingText = metaFilter.flush();
+    if (trailingText && isClientConnected) {
+      sendSse(res, 'token', { text: trailingText });
+    }
+
+    const parsedMeta = parseInterviewMetadata(fullText, { topic: session.topic });
+
     // Fallback token estimation if usage metadata wasn't provided
     if (tokensUsed <= 0) {
       const totalChars =
@@ -233,7 +315,10 @@ export const respondInterview = async (req, res) => {
 
     const assistantMsg = {
       role: 'assistant',
-      content: fullText,
+      content: parsedMeta.cleanText,
+      requiresCode: parsedMeta.requiresCode,
+      suggestedLanguage: parsedMeta.suggestedLanguage,
+      starterCode: parsedMeta.starterCode,
       tokensUsed,
       timestamp: new Date(),
     };
