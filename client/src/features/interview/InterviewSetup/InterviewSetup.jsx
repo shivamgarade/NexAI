@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import PropTypes from 'prop-types';
 import {
-  Sparkles,
   Layers,
   Zap,
   Cpu,
@@ -13,6 +12,8 @@ import {
   Clock,
   Award,
   Bot,
+  ShieldCheck,
+  BookOpen,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -23,12 +24,20 @@ import { formatDate } from '@/lib/utils/formatDate';
 import { cn } from '@/lib/utils/cn';
 import styles from './InterviewSetup.module.scss';
 
+const INTERVIEW_TYPES = [
+  { id: 'role_qa', label: 'Role Q&A', desc: 'Bank-verified fundamentals, debug & trade-offs' },
+  { id: 'capstone_viva', label: 'MSBTE Capstone Viva', desc: '7-phase oral defense & code ownership' },
+];
+
+const INTERVIEW_MODES = [
+  { id: 'strict', label: 'Strict Mode', desc: 'Realistic neutral interview, counts in trends' },
+  { id: 'coach', label: 'Coach Mode', desc: 'Feedback cards on close + L3 hints' },
+];
+
 const ROLE_PRESETS = [
   { id: 'Full-Stack Engineer', label: 'Full-Stack Engineer', icon: <Layers size={14} /> },
   { id: 'Frontend React', label: 'Frontend React', icon: <Zap size={14} /> },
   { id: 'Node.js Backend', label: 'Node.js Backend', icon: <Cpu size={14} /> },
-  { id: 'System Design Architect', label: 'System Design', icon: <Sparkles size={14} /> },
-  { id: 'MSBTE Capstone Viva', label: 'MSBTE Capstone Viva', icon: <GraduationCap size={14} /> },
 ];
 
 const SENIORITY_LEVELS = [
@@ -39,20 +48,24 @@ const SENIORITY_LEVELS = [
 
 const QUICK_TOPICS = [
   { label: 'MERN APIs', value: 'MERN Stack Architecture & REST/WebSocket APIs' },
-  { label: 'React 19 Hooks', value: 'React 19 Hooks & Performance' },
-  { label: 'Microservices', value: 'Microservices & Distributed Systems' },
+  { label: 'React Hooks', value: 'React Hooks, Closures & Performance' },
+  { label: 'Node & Security', value: 'Node.js Async, Auth & MongoDB' },
   { label: 'MSBTE Defense', value: 'MSBTE Capstone Viva Defense' },
 ];
 
 export function InterviewSetup({
+  interviewType = 'role_qa',
+  mode = 'strict',
   role,
   difficulty,
   topic,
-  selectedModel,
+  consentFlags = { useResume: false, useProjectFiles: false, usePastWeaknesses: false },
+  onInterviewTypeChange,
+  onModeChange,
+  onConsentChange,
   onRoleChange,
   onDifficultyChange,
   onTopicChange,
-  onModelChange,
   onStart,
   isStarting = false,
   sessions = [],
@@ -62,18 +75,21 @@ export function InterviewSetup({
   voiceEngine = 'edge',
   onVoiceEngineChange,
 }) {
+  const isViva = interviewType === 'capstone_viva';
   const isPresetRole = ROLE_PRESETS.some((p) => p.id === role);
-  const [customRoleMode, setCustomRoleMode] = useState(!isPresetRole && Boolean(role));
+  const [customRoleMode, setCustomRoleMode] = useState(!isViva && !isPresetRole && Boolean(role));
 
-  const completedSessions = sessions.filter(
-    (s) => s.status === 'completed' && s.scorecard?.overallScore !== undefined
+  const gradedSessions = sessions.filter(
+    (s) =>
+      ['completed', 'graded'].includes(s.status) &&
+      s.scorecard?.overallScore !== undefined &&
+      !s.scorecard?.isIncomplete,
   );
-  const totalCompleted = completedSessions.length;
   const avgScore =
-    totalCompleted > 0
+    gradedSessions.length > 0
       ? Math.round(
-          completedSessions.reduce((acc, s) => acc + (s.scorecard.overallScore || 0), 0) /
-            totalCompleted
+          gradedSessions.reduce((acc, s) => acc + (s.scorecard.overallScore || 0), 0) /
+            gradedSessions.length,
         )
       : null;
 
@@ -84,92 +100,150 @@ export function InterviewSetup({
 
   const handleCustomRoleClick = () => {
     setCustomRoleMode(true);
-    if (isPresetRole) {
-      onRoleChange('');
-    }
+    if (isPresetRole) onRoleChange('');
   };
 
   return (
     <div className={styles.setupContainer}>
       <div className={styles.mainGrid}>
-        {/* Left Column: Focused Setup Form */}
         <div className={styles.configColumn}>
           <Card className={styles.setupCard} padding="lg">
             <div className={styles.headerArea}>
-              <h2 className={styles.title}>Start Technical Interview</h2>
+              <h2 className={styles.title}>Start Practice Interview</h2>
               <p className={styles.subtitle}>
-                Configure your target role, seniority level, and focus topic.
+                Bank-verified questions, adaptive follow-ups, and quote-verified readiness reports.
               </p>
             </div>
 
-            {/* Target Role */}
+            {/* Interview Type */}
             <div className={styles.formGroup}>
-              <label className={styles.groupLabel}>Target Role</label>
-              <div className={styles.rolesGrid}>
-                {ROLE_PRESETS.map((preset) => {
-                  const isSelected = !customRoleMode && role === preset.id;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      className={cn(styles.rolePill, isSelected && styles.selected)}
-                      onClick={() => handleSelectPreset(preset.id)}
-                    >
-                      <span className={styles.pillIcon}>{preset.icon}</span>
-                      <span className={styles.pillLabel}>{preset.label}</span>
-                      {isSelected && <Check size={13} className={styles.checkIcon} />}
-                    </button>
-                  );
-                })}
-
-                <button
-                  type="button"
-                  className={cn(styles.rolePill, customRoleMode && styles.selected)}
-                  onClick={handleCustomRoleClick}
-                >
-                  <Plus size={14} className={styles.pillIcon} />
-                  <span className={styles.pillLabel}>Custom Role</span>
-                  {customRoleMode && <Check size={13} className={styles.checkIcon} />}
-                </button>
-              </div>
-
-              {customRoleMode && (
-                <div className={styles.customRoleInput}>
-                  <Input
-                    placeholder="Enter custom role title (e.g., DevOps Engineer, iOS Developer)"
-                    value={role}
-                    onChange={(e) => onRoleChange(e.target.value)}
-                    autoFocus
-                  />
-                </div>
-              )}
-            </div>
-
-            {/* Seniority Level */}
-            <div className={styles.formGroup}>
-              <label className={styles.groupLabel}>Seniority Level</label>
+              <label className={styles.groupLabel}>Interview Type</label>
               <div className={styles.segmentedControl}>
-                {SENIORITY_LEVELS.map((lvl) => {
-                  const isSelected = difficulty === lvl.id;
+                {INTERVIEW_TYPES.map((t) => {
+                  const active = interviewType === t.id;
                   return (
                     <button
-                      key={lvl.id}
+                      key={t.id}
                       type="button"
-                      className={cn(styles.segmentBtn, isSelected && styles.segmentSelected)}
-                      onClick={() => onDifficultyChange(lvl.id)}
+                      className={cn(styles.segmentBtn, active && styles.segmentSelected)}
+                      onClick={() => onInterviewTypeChange?.(t.id)}
+                      title={t.desc}
                     >
-                      <span>{lvl.label}</span>
+                      <span className={styles.segmentInner}>
+                        {t.id === 'capstone_viva' ? (
+                          <GraduationCap size={14} />
+                        ) : (
+                          <BookOpen size={14} />
+                        )}
+                        {t.label}
+                      </span>
                     </button>
                   );
                 })}
               </div>
             </div>
+
+            {/* Mode: Strict vs Coach */}
+            <div className={styles.formGroup}>
+              <label className={styles.groupLabel}>Session Mode</label>
+              <div className={styles.segmentedControl}>
+                {INTERVIEW_MODES.map((m) => {
+                  const active = mode === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      className={cn(styles.segmentBtn, active && styles.segmentSelected)}
+                      onClick={() => onModeChange?.(m.id)}
+                      title={m.desc}
+                    >
+                      <span className={styles.segmentInner}>
+                        {m.id === 'strict' ? <ShieldCheck size={14} /> : <Award size={14} />}
+                        {m.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className={styles.modeHelper}>
+                {mode === 'strict'
+                  ? 'Neutral acknowledgments, no mid-turn verdicts, hints L1–L2 only.'
+                  : 'Feedback card after each closed question + hints L1–L3 (excluded from trends).'}
+              </p>
+            </div>
+
+            {/* Target Role (hidden when Viva preset selected) */}
+            {!isViva && (
+              <div className={styles.formGroup}>
+                <label className={styles.groupLabel}>Target Role</label>
+                <div className={styles.rolesGrid}>
+                  {ROLE_PRESETS.map((preset) => {
+                    const isSelected = !customRoleMode && role === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        className={cn(styles.rolePill, isSelected && styles.selected)}
+                        onClick={() => handleSelectPreset(preset.id)}
+                      >
+                        <span className={styles.pillIcon}>{preset.icon}</span>
+                        <span className={styles.pillLabel}>{preset.label}</span>
+                        {isSelected && <Check size={13} className={styles.checkIcon} />}
+                      </button>
+                    );
+                  })}
+
+                  <button
+                    type="button"
+                    className={cn(styles.rolePill, customRoleMode && styles.selected)}
+                    onClick={handleCustomRoleClick}
+                  >
+                    <Plus size={14} className={styles.pillIcon} />
+                    <span className={styles.pillLabel}>Custom Role</span>
+                    {customRoleMode && <Check size={13} className={styles.checkIcon} />}
+                  </button>
+                </div>
+
+                {customRoleMode && (
+                  <div className={styles.customRoleInput}>
+                    <Input
+                      placeholder="Enter custom role title (e.g., DevOps Engineer, Android Dev)"
+                      value={role}
+                      onChange={(e) => onRoleChange(e.target.value)}
+                      autoFocus
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Seniority Level (hidden for MSBTE Capstone Viva) */}
+            {!isViva && (
+              <div className={styles.formGroup}>
+                <label className={styles.groupLabel}>Seniority Level</label>
+                <div className={styles.segmentedControl}>
+                  {SENIORITY_LEVELS.map((lvl) => {
+                    const isSelected = difficulty === lvl.id;
+                    return (
+                      <button
+                        key={lvl.id}
+                        type="button"
+                        className={cn(styles.segmentBtn, isSelected && styles.segmentSelected)}
+                        onClick={() => onDifficultyChange(lvl.id)}
+                      >
+                        <span>{lvl.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* Topic & Focus Area */}
             <div className={styles.formGroup}>
-              <label className={styles.groupLabel}>Topic or Tech Stack</label>
+              <label className={styles.groupLabel}>Topic or Focus Area</label>
               <Input
-                placeholder="e.g. MERN Stack Architecture, React 19 Fiber, PostgreSQL..."
+                placeholder="e.g. MERN Stack Architecture, React Hooks, MSBTE Defense..."
                 value={topic}
                 onChange={(e) => onTopicChange(e.target.value)}
               />
@@ -191,7 +265,35 @@ export function InterviewSetup({
               </div>
             </div>
 
-            {/* Compact Voice & Mode Settings */}
+            {/* Free-tier Privacy & Phase 3 Opt-in Hooks */}
+            <div className={styles.consentBox}>
+              <span className={styles.consentTitle}>Optional Context Grounding (Phase 3 Preview)</span>
+              <p className={styles.consentNote}>
+                Off by default. On free-tier Gemini API keys, prompts may be used to improve models.
+              </p>
+              <div className={styles.consentChecks}>
+                <label className={styles.consentCheck}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(consentFlags.useProjectFiles)}
+                    onChange={(e) => onConsentChange?.('useProjectFiles', e.target.checked)}
+                    disabled
+                  />
+                  <span>Include Project Workspace files (coming in Phase 3)</span>
+                </label>
+                <label className={styles.consentCheck}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(consentFlags.useResume)}
+                    onChange={(e) => onConsentChange?.('useResume', e.target.checked)}
+                    disabled
+                  />
+                  <span>Include Library resume/PDF (coming in Phase 3)</span>
+                </label>
+              </div>
+            </div>
+
+            {/* Voice & Mode Settings */}
             <div className={styles.optionsRow}>
               <div className={styles.voiceSection}>
                 <span className={styles.optionLabel}>Voice Engine</span>
@@ -201,7 +303,6 @@ export function InterviewSetup({
                     className={cn(styles.optionPill, voiceEngine === 'edge' && styles.optionPillActive)}
                     onClick={() => onVoiceEngineChange && onVoiceEngineChange('edge')}
                     aria-pressed={voiceEngine === 'edge'}
-                    title="Free, ultra-fast neural voice"
                   >
                     <Zap size={12} />
                     <span>Edge Neural (Free)</span>
@@ -211,32 +312,29 @@ export function InterviewSetup({
                     className={cn(styles.optionPill, voiceEngine === 'gemini' && styles.optionPillActive)}
                     onClick={() => onVoiceEngineChange && onVoiceEngineChange('gemini')}
                     aria-pressed={voiceEngine === 'gemini'}
-                    title="Google Gemini Cloud voice"
                   >
                     <Bot size={12} />
-                    <span>Gemini 3.8 TTS</span>
+                    <span>Gemini TTS</span>
                   </button>
                 </div>
               </div>
 
               {onToggleSimulation && (
                 <div className={styles.modeSection}>
-                  <span className={styles.optionLabel}>Mode</span>
+                  <span className={styles.optionLabel}>Runner</span>
                   <button
                     type="button"
                     className={cn(styles.simToggleBtn, isSimulation && styles.simActive)}
                     onClick={onToggleSimulation}
                     aria-pressed={isSimulation}
-                    title="Toggle Zero-Token Simulation mode"
                   >
                     <Zap size={12} />
-                    <span>{isSimulation ? 'Simulation Mode' : 'Live AI'}</span>
+                    <span>{isSimulation ? 'Simulation (0 Credits)' : 'Live AI'}</span>
                   </button>
                 </div>
               )}
             </div>
 
-            {/* CTA Button */}
             <div className={styles.actionRow}>
               <Button
                 variant="primary"
@@ -247,13 +345,13 @@ export function InterviewSetup({
                 loading={isStarting}
                 leftIcon={<Play size={16} />}
               >
-                {isSimulation ? 'Enter Simulation Arena' : 'Start Technical Interview'}
+                {isSimulation ? 'Enter Simulation Arena' : 'Start Practice Interview'}
               </Button>
             </div>
           </Card>
         </div>
 
-        {/* Right Column: Recent Sessions Only (No Bloat) */}
+        {/* Recent Sessions */}
         <div className={styles.historyColumn}>
           <Card className={styles.historyCard} padding="lg">
             <div className={styles.historyHeader}>
@@ -265,9 +363,7 @@ export function InterviewSetup({
                 <span className={styles.statsBadge}>
                   {sessions.length} {sessions.length === 1 ? 'session' : 'sessions'}
                 </span>
-                {avgScore !== null && (
-                  <span className={styles.statsBadge}>Avg: {avgScore}%</span>
-                )}
+                {avgScore !== null && <span className={styles.statsBadge}>Avg: {avgScore}%</span>}
               </div>
             </div>
 
@@ -275,13 +371,14 @@ export function InterviewSetup({
               <EmptyState
                 icon={<Award size={32} />}
                 title="No Interviews Yet"
-                description="Start your first session to receive an automated competency scorecard."
+                description="Start your first session to receive a quote-verified readiness report."
               />
             ) : (
               <div className={styles.sessionsList}>
                 {sessions.slice(0, 5).map((sess) => {
-                  const isCompleted = sess.status === 'completed';
+                  const isGraded = ['completed', 'graded'].includes(sess.status);
                   const score = sess.scorecard?.overallScore;
+                  const label = sess.scorecard?.displayLabel;
                   return (
                     <div
                       key={sess._id}
@@ -299,23 +396,26 @@ export function InterviewSetup({
                       <div className={styles.sessionMain}>
                         <div className={styles.sessionTop}>
                           <span className={styles.sessionRole}>{sess.role}</span>
-                          {isCompleted && score !== undefined ? (
-                            <Badge
-                              tone={score >= 80 ? 'success' : score >= 60 ? 'warning' : 'danger'}
-                            >
-                              {score}/100
+                          {sess.status === 'grading' ? (
+                            <Badge tone="warning">Retry Grade</Badge>
+                          ) : isGraded && score !== undefined ? (
+                            <Badge tone={score >= 80 ? 'success' : score >= 65 ? 'accent' : 'warning'}>
+                              {label ? `${score} · ${label}` : `${score}/100`}
                             </Badge>
+                          ) : sess.status === 'incomplete' ? (
+                            <Badge tone="warning">Incomplete</Badge>
                           ) : (
-                            <Badge tone="accent">
-                              In Progress
-                            </Badge>
+                            <Badge tone="accent">In Progress</Badge>
                           )}
                         </div>
                         <p className={styles.sessionTopic} title={sess.topic}>
                           {sess.topic}
                         </p>
                         <div className={styles.sessionMeta}>
-                          <span className={styles.metaPill}>{sess.difficulty}</span>
+                          <span className={styles.metaPill}>
+                            {sess.interviewType === 'capstone_viva' ? 'Viva' : sess.difficulty}
+                          </span>
+                          {sess.mode && <span className={styles.metaPill}>{sess.mode}</span>}
                           <span className={styles.metaDate}>{formatDate(sess.createdAt)}</span>
                         </div>
                       </div>
@@ -333,14 +433,20 @@ export function InterviewSetup({
 }
 
 InterviewSetup.propTypes = {
+  interviewType: PropTypes.string,
+  mode: PropTypes.oneOf(['strict', 'coach']),
   role: PropTypes.string.isRequired,
   difficulty: PropTypes.oneOf(['junior', 'mid', 'senior']).isRequired,
   topic: PropTypes.string.isRequired,
-  selectedModel: PropTypes.oneOf(['flash', 'pro']).isRequired,
+  selectedModel: PropTypes.oneOf(['flash', 'pro']),
+  consentFlags: PropTypes.object,
+  onInterviewTypeChange: PropTypes.func,
+  onModeChange: PropTypes.func,
+  onConsentChange: PropTypes.func,
   onRoleChange: PropTypes.func.isRequired,
   onDifficultyChange: PropTypes.func.isRequired,
   onTopicChange: PropTypes.func.isRequired,
-  onModelChange: PropTypes.func.isRequired,
+  onModelChange: PropTypes.func,
   onStart: PropTypes.func.isRequired,
   isStarting: PropTypes.bool,
   sessions: PropTypes.array,

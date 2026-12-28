@@ -46,14 +46,22 @@ const PromptsPage = lazy(() => import('@/pages/Prompts/PromptsPage'));
 const SkillsPage = lazy(() => import('@/pages/Skills/SkillsPage'));
 
 const TABS = [
-  { id: 'all', label: 'All Items', icon: <Layers size={15} /> },
-  { id: 'notes', label: 'Notes & Docs', icon: <FileText size={15} /> },
+  { id: 'all', label: 'All', icon: <Layers size={15} /> },
+  { id: 'notes_docs', label: 'Notes & Docs', icon: <FileText size={15} /> },
   { id: 'files', label: 'Files & Media', icon: <Paperclip size={15} /> },
   { id: 'images', label: 'Images', icon: <ImagePlus size={15} /> },
-  { id: 'prompts', label: 'Prompt Vault', icon: <Terminal size={15} /> },
-  { id: 'skills', label: 'Agent Skills', icon: <Zap size={15} /> },
+  { id: 'prompts', label: 'Prompts', icon: <Terminal size={15} /> },
+  { id: 'skills', label: 'Skills', icon: <Zap size={15} /> },
   { id: 'interviews', label: 'Interviews', icon: <Mic size={15} /> },
 ];
+
+const LEGACY_TAB_MAP = {
+  notes: 'notes_docs',
+  notes_links: 'notes_docs',
+  documents: 'notes_docs',
+  links: 'notes_docs',
+  bookmarks: 'notes_docs',
+};
 
 export default function LibraryPage() {
   const navigate = useNavigate();
@@ -150,10 +158,11 @@ export default function LibraryPage() {
     return items.slice(0, visibleCount);
   }, [items, visibleCount]);
 
-  // Sync tab with URL query parameter
+  // Sync tab with URL query parameter (including legacy redirects like ?tab=documents)
   useEffect(() => {
-    if (urlTab && TABS.some((t) => t.id === urlTab) && urlTab !== activeTab) {
-      setActiveTab(urlTab);
+    const resolvedTab = urlTab ? LEGACY_TAB_MAP[urlTab] || urlTab : null;
+    if (resolvedTab && TABS.some((t) => t.id === resolvedTab) && resolvedTab !== activeTab) {
+      setActiveTab(resolvedTab);
     }
   }, [urlTab, activeTab, setActiveTab]);
 
@@ -256,15 +265,21 @@ export default function LibraryPage() {
             </Button>
           ),
         };
+      case 'notes_docs':
       case 'notes_links':
         return {
           icon: <Bookmark size={32} />,
-          title: 'No notes or links saved',
-          description: 'Save articles, documentation, or personal notes with AI-generated summaries and auto-tags.',
+          title: 'No notes, links, or documents yet',
+          description: 'Save articles, personal notes, or draft AI-structured documents with instant PDF export.',
           action: (
-            <Button variant="primary" onClick={openAddModal} leftIcon={<Plus size={16} />}>
-              Add Note or Link
-            </Button>
+            <div className={styles.emptyActions}>
+              <Button variant="secondary" onClick={openDocGenModal} leftIcon={<Sparkles size={16} />}>
+                New Document
+              </Button>
+              <Button variant="primary" onClick={openAddModal} leftIcon={<Plus size={16} />}>
+                Add Note or Link
+              </Button>
+            </div>
           ),
         };
       default:
@@ -313,15 +328,34 @@ export default function LibraryPage() {
 
   return (
     <div className={styles.page}>
-      {/* Higher-Order Workspace Header: Unified Layout Skeleton */}
+      {/* Higher-Order Workspace Header: 3-Zone Layout Skeleton */}
       <WorkspaceHeader
-        titleIcon={<Bookmark size={15} />}
+        titleIcon={<Bookmark size={16} />}
         titleText="Library"
+        subtitle="Notes, docs, files, images, prompts, skills & interviews"
+        primaryAction={
+          <Dropdown
+            align="right"
+            trigger={
+              <Button
+                variant="primary"
+                size="sm"
+                leftIcon={<Plus size={14} />}
+                rightIcon={<ChevronDown size={12} />}
+                aria-label="Add new item"
+                title="Add new item"
+              >
+                Add
+              </Button>
+            }
+            items={actionDropdownItems}
+          />
+        }
         tabs={TABS.map((tab) => ({
           id: tab.id,
           label: tab.label,
           icon: tab.icon,
-          count: counts?.[tab.id] ?? 0,
+          count: tab.id === 'prompts' || tab.id === 'skills' ? undefined : (counts?.[tab.id] ?? 0),
         }))}
         activeTab={activeTab}
         onTabChange={handleTabChange}
@@ -357,23 +391,6 @@ export default function LibraryPage() {
                   onSelectTag={setActiveTag}
                 />
               )}
-
-              <Dropdown
-                align="right"
-                trigger={
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    leftIcon={<Plus size={14} />}
-                    rightIcon={<ChevronDown size={12} />}
-                    aria-label="Add new item"
-                    title="Add new item"
-                  >
-                    Add
-                  </Button>
-                }
-                items={actionDropdownItems}
-              />
             </>
           )
         }
@@ -382,7 +399,7 @@ export default function LibraryPage() {
             <div className={styles.filterBanner}>
               {activeTag && (
                 <div className={styles.activeTagBadge}>
-                  <span className={styles.activeTagText}>#{activeTag}</span>
+                  <span>#{activeTag}</span>
                   <button
                     type="button"
                     className={styles.activeTagRemoveBtn}
@@ -496,6 +513,7 @@ export default function LibraryPage() {
                       size: item.size,
                       libraryItemId: null,
                     }}
+                    square
                     onExpand={setLightboxImage}
                     onDelete={() => openDeleteDialog(item)}
                   />

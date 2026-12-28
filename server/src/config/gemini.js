@@ -38,6 +38,9 @@ export function getModelName(type = 'flash') {
   if (type === 'pro') {
     return env.GEMINI_PRO_MODEL || 'gemini-3.1-pro-preview';
   }
+  if (type === 'interviewGrader') {
+    return env.GEMINI_INTERVIEW_GRADER_MODEL || env.GEMINI_FLASH_MODEL || 'gemini-3.5-flash-lite';
+  }
   if (type === 'embed') {
     return env.GEMINI_EMBED_MODEL || 'text-embedding-004';
   }

@@ -1,17 +1,14 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import {
   Bot,
   X,
   Send,
-  Sparkles,
-  ShieldAlert,
   Lightbulb,
-  Boxes,
-  AlertTriangle,
+  Lock,
   HelpCircle,
   Loader2,
-  User,
+  ShieldAlert,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -20,39 +17,23 @@ import { useInterviewStore } from '@/store/interviewStore';
 import { cn } from '@/lib/utils/cn';
 import styles from './InterviewBuddyDrawer.module.scss';
 
-const QUICK_HINT_PROMPTS = [
-  {
-    id: 'concept',
-    label: 'Conceptual Invariant',
-    icon: Lightbulb,
-    hintLevel: 'concept',
-    prompt: 'Can you give me a conceptual hint on which algorithmic paradigm fits this problem?',
-  },
-  {
-    id: 'structure',
-    label: 'Data Structure Nudge',
-    icon: Boxes,
-    hintLevel: 'structure',
-    prompt: 'What data structure should I consider to optimize time and space complexity here?',
-  },
-  {
-    id: 'edge_case',
-    label: 'Edge Cases to Check',
-    icon: AlertTriangle,
-    hintLevel: 'edge_case',
-    prompt: 'What critical boundary conditions and edge cases should I safeguard my implementation against?',
-  },
-  {
-    id: 'clarify',
-    label: 'Clarify Constraints',
-    icon: HelpCircle,
-    hintLevel: 'general',
-    prompt: 'Can you clarify the input constraints, scale expectations, and memory limits?',
-  },
+const HINT_TIERS = [
+  { level: 1, label: 'Hint 1 · Nudge', impact: '-5 Indep.', coachOnly: false },
+  { level: 2, label: 'Hint 2 · Direction', impact: '-10 Indep.', coachOnly: false },
+  { level: 3, label: 'Hint 3 · Key Clue', impact: '-20 Indep.', coachOnly: true },
 ];
 
-export function InterviewBuddyDrawer({ isOpen, onClose, currentQuestion, draftCode }) {
-  const { buddyMessages, isBuddyStreaming, askBuddy } = useInterviewStore();
+export function InterviewBuddyDrawer({ isOpen, onClose, mode = 'strict' }) {
+  const {
+    buddyMessages,
+    isBuddyStreaming,
+    isHintLoading,
+    revealedHints,
+    activeHintsUsed,
+    requestHint,
+    askBuddy,
+  } = useInterviewStore();
+
   const [inputText, setInputText] = useState('');
   const messagesEndRef = useRef(null);
 
@@ -64,21 +45,17 @@ export function InterviewBuddyDrawer({ isOpen, onClose, currentQuestion, draftCo
 
   if (!isOpen) return null;
 
-  const handleSend = (text, hintLevel = 'general') => {
-    const q = (text || inputText).trim();
+  const handleSendClarify = () => {
+    const q = inputText.trim();
     if (!q || isBuddyStreaming) return;
-    askBuddy({
-      query: q,
-      hintLevel,
-      codeContext: draftCode,
-    });
+    askBuddy({ query: q });
     setInputText('');
   };
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      handleSend();
+      handleSendClarify();
     }
   };
 
@@ -88,9 +65,8 @@ export function InterviewBuddyDrawer({ isOpen, onClose, currentQuestion, draftCo
         className={styles.drawerContainer}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
-        aria-label="AI Interview Co-Pilot"
+        aria-label="Hints and Clarification"
       >
-        {/* Drawer Header */}
         <header className={styles.header}>
           <div className={styles.headerLeft}>
             <div className={styles.botIconWrap}>
@@ -98,14 +74,14 @@ export function InterviewBuddyDrawer({ isOpen, onClose, currentQuestion, draftCo
             </div>
             <div>
               <div className={styles.titleRow}>
-                <h3 className={styles.title}>Interview Co-Pilot</h3>
+                <h3 className={styles.title}>Hints & Clarify</h3>
                 <Badge tone="accent" className={styles.guardrailBadge}>
                   <ShieldAlert size={11} className={styles.shieldIcon} />
-                  Socratic Mode
+                  {mode === 'coach' ? 'Coach Mode' : 'Strict Mode'}
                 </Badge>
               </div>
               <p className={styles.subtitle}>
-                Ask doubts & progressive hints without advancing questions.
+                Blueprint hints use 0 credits. Clarifications never reveal the rubric.
               </p>
             </div>
           </div>
@@ -113,53 +89,64 @@ export function InterviewBuddyDrawer({ isOpen, onClose, currentQuestion, draftCo
             type="button"
             className={styles.closeBtn}
             onClick={onClose}
-            title="Close Co-Pilot (Esc)"
+            title="Close drawer (Esc)"
             aria-label="Close"
           >
             <X size={16} />
           </button>
         </header>
 
-        {/* Quick Hint Action Chips */}
+        {/* Zero-token Blueprint Hints */}
         <div className={styles.quickHintsBar}>
           <div className={styles.quickHintChips}>
-            {QUICK_HINT_PROMPTS.map((h) => {
-              const Icon = h.icon;
+            {HINT_TIERS.map((h) => {
+              const locked = h.coachOnly && mode !== 'coach';
+              const revealed = Boolean(revealedHints?.[h.level]);
+              const used = activeHintsUsed?.includes(h.level);
               return (
                 <button
-                  key={h.id}
+                  key={h.level}
                   type="button"
-                  className={styles.hintChip}
-                  onClick={() => handleSend(h.prompt, h.hintLevel)}
-                  disabled={isBuddyStreaming}
+                  className={cn(styles.hintChip, (revealed || used) && styles.hintChipUsed)}
+                  disabled={locked || isHintLoading || revealed}
+                  onClick={() => requestHint(h.level)}
+                  title={locked ? 'Available in Coach Mode only' : `Unlock ${h.label} (${h.impact})`}
                 >
-                  <Icon size={12} className={styles.chipIcon} />
+                  {locked ? (
+                    <Lock size={12} className={styles.chipIcon} />
+                  ) : (
+                    <Lightbulb size={12} className={styles.chipIcon} />
+                  )}
                   <span>{h.label}</span>
+                  <span className={styles.hintImpact}>{locked ? 'Coach' : h.impact}</span>
                 </button>
               );
             })}
           </div>
+
+          {Object.keys(revealedHints || {}).length > 0 && (
+            <div className={styles.revealedHintsStack}>
+              {HINT_TIERS.filter((h) => revealedHints[h.level]).map((h) => (
+                <div key={h.level} className={styles.revealedHintCard}>
+                  <strong>{h.label}:</strong> {revealedHints[h.level]}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Message Thread */}
+        {/* Rubric-free Clarify Messages */}
         <div className={styles.messagesScrollArea}>
           {buddyMessages.length === 0 ? (
             <div className={styles.emptyState}>
               <div className={styles.emptyGlowIcon}>
-                <Sparkles size={28} />
+                <HelpCircle size={28} />
               </div>
-              <h4 className={styles.emptyHeading}>How can I help you think?</h4>
+              <h4 className={styles.emptyHeading}>Need wording clarified?</h4>
               <p className={styles.emptyText}>
-                Stuck on a requirement or algorithmic approach? Ask any clarifying question or tap a
-                hint above.
+                Ask a clarifying question about constraints or phrasing. It does not advance your
+                question or lower your Independence score.
               </p>
-              <div className={styles.ruleNotice}>
-                <ShieldAlert size={14} className={styles.ruleIcon} />
-                <span>
-                  <strong>Strict Socratic Policy:</strong> Direct code solutions or copy-paste
-                  answers are prohibited. I will guide you toward uncovering the solution yourself.
-                </span>
-              </div>
             </div>
           ) : (
             <div className={styles.messagesList}>
@@ -172,7 +159,7 @@ export function InterviewBuddyDrawer({ isOpen, onClose, currentQuestion, draftCo
                   >
                     <div className={styles.msgHeader}>
                       <span className={styles.msgSender}>
-                        {isUser ? 'You' : 'Co-Pilot Mentor'}
+                        {isUser ? 'You' : 'Clarification'}
                       </span>
                     </div>
                     <div className={styles.msgBody}>
@@ -188,7 +175,7 @@ export function InterviewBuddyDrawer({ isOpen, onClose, currentQuestion, draftCo
               {isBuddyStreaming && (
                 <div className={styles.streamingIndicator}>
                   <Loader2 size={14} className={styles.spin} />
-                  <span>Formulating Socratic guidance...</span>
+                  <span>Clarifying...</span>
                 </div>
               )}
               <div ref={messagesEndRef} />
@@ -196,12 +183,11 @@ export function InterviewBuddyDrawer({ isOpen, onClose, currentQuestion, draftCo
           )}
         </div>
 
-        {/* Input Bar */}
         <footer className={styles.footer}>
           <div className={styles.inputContainer}>
             <textarea
               className={styles.textarea}
-              placeholder="Ask for clarification or guidance (e.g. 'What is the optimal complexity?')..."
+              placeholder="Clarify wording or constraints (no hints/answers)..."
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               onKeyDown={handleKeyDown}
@@ -212,15 +198,15 @@ export function InterviewBuddyDrawer({ isOpen, onClose, currentQuestion, draftCo
               variant="primary"
               size="sm"
               className={styles.sendBtn}
-              onClick={() => handleSend()}
+              onClick={handleSendClarify}
               disabled={!inputText.trim() || isBuddyStreaming}
-              icon={isBuddyStreaming ? <Loader2 size={14} className={styles.spin} /> : <Send size={14} />}
+              leftIcon={isBuddyStreaming ? <Loader2 size={14} className={styles.spin} /> : <Send size={14} />}
             >
               Ask
             </Button>
           </div>
           <p className={styles.footerDisclaimer}>
-            Co-Pilot discussions are not counted as formal answer submissions.
+            Clarifications are rubric-free and do not advance progress.
           </p>
         </footer>
       </aside>
@@ -231,6 +217,5 @@ export function InterviewBuddyDrawer({ isOpen, onClose, currentQuestion, draftCo
 InterviewBuddyDrawer.propTypes = {
   isOpen: PropTypes.bool.isRequired,
   onClose: PropTypes.func.isRequired,
-  currentQuestion: PropTypes.string,
-  draftCode: PropTypes.string,
+  mode: PropTypes.oneOf(['strict', 'coach']),
 };

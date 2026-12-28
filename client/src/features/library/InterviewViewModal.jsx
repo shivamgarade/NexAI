@@ -31,21 +31,37 @@ export function InterviewViewModal() {
   if (!viewingInterview) return null;
 
   const scorecard = viewingInterview.scorecard || {};
+  const isV2 = scorecard.reportVersion === 2;
   const {
     overallScore = 0,
     rating = 'Completed',
+    displayLabel = '',
+    dimensions = null,
+    independence = null,
+    confidence = null,
+    fixFirst = '',
     categories = {},
     strengths = [],
     improvements = [],
     summary = viewingInterview.summary || '',
     recommendedTopics = [],
   } = scorecard;
+  const shownLabel = displayLabel || rating;
+  const dimensionEntries =
+    isV2 && dimensions && Object.keys(dimensions).length > 0
+      ? Object.values(dimensions)
+      : [
+          { label: 'Technical Accuracy', score: categories.technicalAccuracy ?? 0 },
+          { label: 'Problem Solving', score: categories.problemSolving ?? 0 },
+          { label: 'Communication', score: categories.communication ?? 0 },
+          { label: 'System Design', score: categories.systemDesign ?? 0 },
+        ];
 
   const transcript = viewingInterview.transcript || [];
 
   const handleCopyReport = async () => {
     const reportText = `MOCK INTERVIEW EVALUATION: ${viewingInterview.title}
-Score: ${overallScore}/100 (${rating})
+Score: ${overallScore}/100 (${shownLabel})
 Role: ${viewingInterview.role || 'Candidate'}
 Difficulty: ${viewingInterview.difficulty || 'N/A'}
 Topic: ${viewingInterview.topic || 'N/A'}
@@ -54,10 +70,7 @@ SUMMARY:
 ${summary}
 
 CATEGORIES:
-- Technical Accuracy: ${categories.technicalAccuracy || 0}%
-- Problem Solving: ${categories.problemSolving || 0}%
-- Communication: ${categories.communication || 0}%
-- System Design: ${categories.systemDesign || 0}%
+${dimensionEntries.map((d) => `- ${d.label}: ${d.score}%`).join('\n')}
 
 STRENGTHS:
 ${strengths.map((s) => `• ${s}`).join('\n')}
@@ -121,10 +134,30 @@ ${improvements.map((i) => `• ${i}`).join('\n')}`;
                 <span className={styles.scoreNum}>{overallScore}</span>
                 <span className={styles.scoreTotal}>/100</span>
               </div>
-              <span className={styles.ratingText}>{rating}</span>
+              <span className={styles.ratingText}>{shownLabel}</span>
             </div>
           )}
         </div>
+
+        {(independence || confidence || fixFirst) && (
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', fontSize: '12px' }}>
+            {confidence && (
+              <Badge variant="secondary" size="sm">
+                Confidence: {confidence}
+              </Badge>
+            )}
+            {independence && (
+              <Badge variant="secondary" size="sm">
+                Independence: {independence.score}% ({independence.label})
+              </Badge>
+            )}
+            {fixFirst && (
+              <Badge variant="accent" size="sm">
+                Fix first: {fixFirst}
+              </Badge>
+            )}
+          </div>
+        )}
 
         {/* Competency Bars */}
         <div className={styles.competencySection}>
@@ -134,12 +167,7 @@ ${improvements.map((i) => `• ${i}`).join('\n')}`;
           </h3>
 
           <div className={styles.catGrid}>
-            {[
-              { label: 'Technical Accuracy', score: categories.technicalAccuracy ?? 0 },
-              { label: 'Problem Solving', score: categories.problemSolving ?? 0 },
-              { label: 'Communication', score: categories.communication ?? 0 },
-              { label: 'System Design', score: categories.systemDesign ?? 0 },
-            ].map((cat, i) => (
+            {dimensionEntries.map((cat, i) => (
               <div key={i} className={styles.catItem}>
                 <div className={styles.catMeta}>
                   <span className={styles.catLabel}>{cat.label}</span>

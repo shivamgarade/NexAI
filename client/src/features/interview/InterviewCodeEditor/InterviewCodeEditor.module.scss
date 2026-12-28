@@ -7,7 +7,7 @@
   height: 100%;
   min-height: 380px;
   background-color: var(--color-bg-app);
-  border-radius: var(--radius-md, 8px);
+  border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   overflow: hidden;
   position: relative;
@@ -23,12 +23,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 38px;
-  padding: 0 var(--space-3);
+  min-height: 38px;
+  padding: var(--space-1) var(--space-3);
   background-color: var(--color-bg-elevated);
   border-bottom: 1px solid var(--color-border);
   flex-shrink: 0;
   user-select: none;
+  gap: var(--space-2);
+  flex-wrap: wrap;
 }
 
 .toolbarLeft {
@@ -40,11 +42,11 @@
 .langSelectorWrap {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
   background-color: var(--color-bg-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm, 4px);
-  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  padding: 2px var(--space-2);
 }
 
 .langIcon {
@@ -56,8 +58,8 @@
   background: transparent;
   border: none;
   color: var(--color-text-primary);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
   cursor: pointer;
   outline: none;
 
@@ -67,37 +69,49 @@
   }
 }
 
+.notExecBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: var(--weight-medium);
+  color: var(--color-warning);
+  background-color: color-mix(in srgb, var(--color-warning) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 28%, transparent);
+}
+
 .toolbarRight {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .toolBtn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 9px;
-  border-radius: var(--radius-sm, 4px);
+  padding: 3px var(--space-2);
+  border-radius: var(--radius-sm);
   font-size: 11.5px;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   color: var(--color-text-secondary);
   background-color: var(--color-bg-surface);
   border: 1px solid var(--color-border);
   cursor: pointer;
-  transition: all var(--duration-fast, 120ms);
+  transition: all var(--duration-fast) var(--ease-standard);
 
   &:hover {
     color: var(--color-text-primary);
     background-color: var(--color-bg-hover);
-    border-color: var(--color-border);
   }
 
   &.runBtn {
     background-color: color-mix(in srgb, var(--color-accent) 14%, transparent);
     border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
     color: var(--color-accent-text);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 
     &:hover {
       background-color: var(--color-accent);
@@ -142,13 +156,13 @@
 }
 
 .langNoticeBtn {
-  padding: 2px 8px;
+  padding: 2px var(--space-2);
   border-radius: var(--radius-sm);
   border: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
   background: color-mix(in srgb, var(--color-accent) 12%, transparent);
   color: var(--color-accent-text);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   cursor: pointer;
   transition: all var(--duration-fast);
 
@@ -174,7 +188,7 @@
   }
 }
 
-/* Editor Canvas: Gutter + Textarea */
+/* Editor Canvas: Gutter + Prism Highlight Overlay + Textarea */
 .editorCanvas {
   display: flex;
   flex: 1 1 auto;
@@ -203,8 +217,88 @@
   padding-right: 8px;
 }
 
-.codeTextarea {
+.codeSurface {
   flex: 1;
+  position: relative;
+  overflow: hidden;
+  min-height: 180px;
+}
+
+.syntaxOverlay {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 12px 14px;
+  background: transparent;
+  pointer-events: none;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 22px;
+  tab-size: 2;
+  white-space: pre;
+  overflow: hidden;
+  color: var(--color-text-primary);
+  letter-spacing: 0;
+
+  /* Theme-aware syntax palette using semantic CSS variables (no hard-coded hex) */
+  :global {
+    .token.comment,
+    .token.prolog,
+    .token.doctype,
+    .token.cdata {
+      color: var(--color-text-muted);
+      font-style: italic;
+    }
+
+    .token.keyword,
+    .token.boolean,
+    .token.important,
+    .token.atrule {
+      color: var(--color-accent-text);
+      font-weight: 600;
+    }
+
+    .token.string,
+    .token.char,
+    .token.attr-value,
+    .token.regex {
+      color: var(--color-success);
+    }
+
+    .token.function,
+    .token.class-name,
+    .token.method {
+      color: var(--color-info);
+    }
+
+    .token.number,
+    .token.constant,
+    .token.symbol,
+    .token.builtin {
+      color: var(--color-warning);
+    }
+
+    .token.operator,
+    .token.entity,
+    .token.deleted {
+      color: var(--color-danger);
+    }
+
+    .token.punctuation {
+      color: var(--color-text-secondary);
+    }
+
+    .token.variable,
+    .token.property,
+    .token.tag {
+      color: var(--color-text-primary);
+    }
+  }
+}
+
+.codeTextarea {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   padding: 12px 14px;
@@ -212,18 +306,82 @@
   border: none;
   outline: none;
   resize: none;
-  color: var(--color-text-primary);
+  color: transparent;
+  caret-color: var(--color-text-primary);
   font-family: var(--font-mono);
   font-size: 13px;
   line-height: 22px;
   tab-size: 2;
   white-space: pre;
   overflow: auto;
+  letter-spacing: 0;
   @include custom-scrollbar;
+
+  &::selection {
+    background-color: color-mix(in srgb, var(--color-accent) 32%, transparent);
+    color: transparent;
+  }
 
   &::placeholder {
     color: var(--color-text-muted);
   }
+}
+
+/* Caret-positioned local autocomplete dropdown */
+.autocompleteMenu {
+  position: absolute;
+  z-index: var(--z-dropdown);
+  min-width: 190px;
+  max-width: 260px;
+  max-height: 210px;
+  overflow-y: auto;
+  background-color: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  padding: var(--space-1);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  @include custom-scrollbar;
+}
+
+.autocompleteItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 5px var(--space-2);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &.autocompleteItemActive {
+    background-color: color-mix(in srgb, var(--color-accent) 18%, transparent);
+    color: var(--color-accent-text);
+  }
+}
+
+.autocompleteLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.autocompleteKind {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+  flex-shrink: 0;
 }
 
 /* Collapsible Execution / Test Drawer */
@@ -232,7 +390,7 @@
   flex-direction: column;
   background-color: var(--color-bg-surface);
   border-top: 1px solid var(--color-border);
-  max-height: 180px;
+  max-height: 200px;
   flex-shrink: 0;
 }
 
@@ -252,7 +410,7 @@
   align-items: center;
   gap: 6px;
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--color-text-secondary);
 }
 
@@ -262,6 +420,22 @@
   border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--color-success) 15%, transparent);
   color: var(--color-success);
+}
+
+.statusInfoPill {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-info) 15%, transparent);
+  color: var(--color-info);
+}
+
+.statusWarnPill {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-warning) 15%, transparent);
+  color: var(--color-warning);
 }
 
 .statusErrorPill {
@@ -283,7 +457,7 @@
   padding: var(--space-2) var(--space-3);
   overflow-y: auto;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.5;
   @include custom-scrollbar;
 }
@@ -291,7 +465,7 @@
 .consoleRunning {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   color: var(--color-accent-text);
 }
 
@@ -300,12 +474,17 @@
 }
 
 @keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .metricsRow {
   display: flex;
+  align-items: center;
   gap: var(--space-4);
   color: var(--color-text-muted);
   font-size: 11px;
@@ -313,6 +492,28 @@
 
   strong {
     color: var(--color-text-primary);
+  }
+}
+
+.selfRunNote {
+  margin-left: auto;
+  font-family: var(--font-sans);
+  font-style: italic;
+}
+
+.infoBox {
+  background: color-mix(in srgb, var(--color-warning) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 28%, transparent);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  margin-bottom: 6px;
+
+  p {
+    margin: 2px 0 0;
+    color: var(--color-text-secondary);
   }
 }
 
@@ -325,6 +526,20 @@
   margin-bottom: 6px;
 }
 
+.logsBox {
+  background: var(--color-bg-app);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+  margin-bottom: 6px;
+  color: var(--color-text-secondary);
+}
+
+.logLine {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .testCasesList {
   display: flex;
   flex-direction: column;
@@ -334,9 +549,9 @@
 .testCaseItem {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 3px 8px;
-  border-radius: 4px;
+  gap: var(--space-2);
+  padding: 3px var(--space-2);
+  border-radius: var(--radius-sm);
   background: var(--color-bg-elevated);
   font-size: 11.5px;
 
@@ -357,7 +572,7 @@
 
 .caseBadge {
   font-size: 10px;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   padding: 1px 5px;
   border-radius: 3px;
 }
@@ -369,6 +584,7 @@
 .caseOutput {
   color: var(--color-text-muted);
   margin-left: auto;
+  text-align: right;
 }
 
 .emptyConsoleNotice {

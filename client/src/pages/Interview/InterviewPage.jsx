@@ -8,6 +8,7 @@ import {
   InterviewArena,
   Scorecard,
 } from '@/features/interview';
+import { interviewApi } from '@/lib/api/interview.api';
 import { useInterviewStore } from '@/store/interviewStore';
 import { useWalletStore } from '@/store/walletStore';
 import { useUiStore } from '@/store/uiStore';
@@ -22,15 +23,26 @@ export default function InterviewPage() {
 
   const {
     currentSession,
+    activeQuestion,
+    phases,
     messages,
+    coachCard,
+    isWrapped,
+    revealedHints,
+    activeHintsUsed,
     scorecard,
+    gradingFailed,
+    gradingErrorMessage,
     isStarting,
     isStreaming,
     isConcluding,
+    interviewType,
+    mode,
     role,
     difficulty,
     topic,
     selectedModel,
+    consentFlags,
     isSimulation,
     toggleSimulation,
     sessions,
@@ -43,10 +55,14 @@ export default function InterviewPage() {
     voiceEngine,
     setVoiceEngine,
     setSetupField,
+    setConsentFlag,
+    dismissCoachCard,
     startInterview,
     sendResponse,
     stopStreaming,
     concludeInterview,
+    retryGrading,
+    requestHint,
     resetSession,
     fetchSessions,
     loadSession,
@@ -55,15 +71,20 @@ export default function InterviewPage() {
   } = useInterviewStore();
 
   useEffect(() => {
+    // Silently wake Render free-tier backend while user configures setup
+    interviewApi.warmUpHealth();
     fetchSessions();
     fetchWallet();
   }, [fetchSessions, fetchWallet]);
 
   const handleStart = () => {
     startInterview({
+      interviewType,
+      mode,
       role,
       difficulty,
       topic,
+      consentFlags,
       model: selectedModel,
       isSimulation,
     });
@@ -75,7 +96,6 @@ export default function InterviewPage() {
 
   const isArenaActive = Boolean(currentSession && !scorecard);
 
-  // Lock outer window scroll only on desktop split-cockpit view so mobile/tablet can scroll naturally
   useEffect(() => {
     if (!isArenaActive || typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
       document.body.style.overflow = '';
@@ -123,7 +143,6 @@ export default function InterviewPage() {
         </header>
       )}
 
-      {/* Main Content View Switcher */}
       <div className={cn(styles.contentArea, isArenaActive && styles.arenaContentArea)}>
         {scorecard ? (
           <Scorecard
@@ -134,7 +153,18 @@ export default function InterviewPage() {
         ) : currentSession ? (
           <InterviewArena
             session={currentSession}
+            activeQuestion={activeQuestion}
+            phases={phases}
             messages={messages}
+            coachCard={coachCard}
+            onDismissCoachCard={dismissCoachCard}
+            isWrapped={isWrapped}
+            revealedHints={revealedHints}
+            activeHintsUsed={activeHintsUsed}
+            onRequestHint={requestHint}
+            gradingFailed={gradingFailed}
+            gradingErrorMessage={gradingErrorMessage}
+            onRetryGrading={retryGrading}
             isStreaming={isStreaming}
             isConcluding={isConcluding}
             onSendResponse={sendResponse}
@@ -155,10 +185,24 @@ export default function InterviewPage() {
           />
         ) : (
           <InterviewSetup
+            interviewType={interviewType}
+            mode={mode}
             role={role}
             difficulty={difficulty}
             topic={topic}
             selectedModel={selectedModel}
+            consentFlags={consentFlags}
+            onInterviewTypeChange={(val) => {
+              setSetupField('interviewType', val);
+              if (val === 'capstone_viva') {
+                setSetupField('role', 'MSBTE Capstone Viva');
+                setSetupField('topic', 'MSBTE Capstone Viva Defense');
+              } else if (role === 'MSBTE Capstone Viva') {
+                setSetupField('role', 'Full-Stack Engineer');
+              }
+            }}
+            onModeChange={(val) => setSetupField('mode', val)}
+            onConsentChange={setConsentFlag}
             onRoleChange={(val) => setSetupField('role', val)}
             onDifficultyChange={(val) => setSetupField('difficulty', val)}
             onTopicChange={(val) => setSetupField('topic', val)}

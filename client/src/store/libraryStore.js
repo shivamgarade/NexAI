@@ -12,6 +12,7 @@ export const useLibraryStore = create((set, get) => ({
     all: 0,
     notes_links: 0,
     documents: 0,
+    notes_docs: 0,
     files: 0,
     images: 0,
     interviews: 0,
@@ -268,11 +269,19 @@ export const useLibraryStore = create((set, get) => ({
       set((state) => {
         const updatedTags = Array.from(new Set([...state.tags, ...(newItem.tags || [])])).sort();
         const updatedCounts = { ...state.counts, all: state.counts.all + 1 };
-        if (newItem.type === 'document') updatedCounts.documents += 1;
-        else if (newItem.type === 'file') updatedCounts.files += 1;
-        else if (newItem.type === 'image') updatedCounts.images = (updatedCounts.images || 0) + 1;
-        else if (newItem.type === 'interview') updatedCounts.interviews += 1;
-        else updatedCounts.notes_links += 1;
+        if (newItem.type === 'document') {
+          updatedCounts.documents += 1;
+          updatedCounts.notes_docs = (updatedCounts.notes_docs || 0) + 1;
+        } else if (newItem.type === 'file') {
+          updatedCounts.files += 1;
+        } else if (newItem.type === 'image') {
+          updatedCounts.images = (updatedCounts.images || 0) + 1;
+        } else if (newItem.type === 'interview') {
+          updatedCounts.interviews += 1;
+        } else {
+          updatedCounts.notes_links += 1;
+          updatedCounts.notes_docs = (updatedCounts.notes_docs || 0) + 1;
+        }
 
         return {
           items: [newItem, ...state.items],
@@ -476,6 +485,7 @@ export const useLibraryStore = create((set, get) => ({
         const updatedCounts = { ...state.counts, all: Math.max(0, state.counts.all - 1) };
         if (itemToDelete.type === 'document') {
           updatedCounts.documents = Math.max(0, updatedCounts.documents - 1);
+          updatedCounts.notes_docs = Math.max(0, (updatedCounts.notes_docs || 0) - 1);
         } else if (itemToDelete.type === 'file') {
           updatedCounts.files = Math.max(0, updatedCounts.files - 1);
         } else if (itemToDelete.type === 'image') {
@@ -484,6 +494,7 @@ export const useLibraryStore = create((set, get) => ({
           updatedCounts.interviews = Math.max(0, updatedCounts.interviews - 1);
         } else {
           updatedCounts.notes_links = Math.max(0, updatedCounts.notes_links - 1);
+          updatedCounts.notes_docs = Math.max(0, (updatedCounts.notes_docs || 0) - 1);
         }
 
         return {

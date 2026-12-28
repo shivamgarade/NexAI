@@ -14,6 +14,7 @@ import {
   resolveProviderOrder,
 } from '../src/services/imageGen.service.js';
 import { storageService } from '../src/services/storage.service.js';
+import { executeAgentTool } from '../src/services/tools.service.js';
 
 // Minimal valid 1x1 PNG buffer
 const TINY_PNG_BUFFER = Buffer.from(
@@ -232,6 +233,38 @@ describe('Image Generation Feature', () => {
       expect(res.status).toBe(200);
       expect(res.body.data.user.settings.imageProvider).toBe('cloudflare');
       expect(res.body.data.user.settings.imageAspectRatio).toBe('16:9');
+    });
+
+    it('honors explicit chat aspectRatio even if the model guesses 1:1', async () => {
+      env.CLOUDFLARE_ACCOUNT_ID = 'cf-acc';
+      env.CLOUDFLARE_API_TOKEN = 'cf-tok';
+
+      vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true, result: { image: TINY_PNG_B64 }, errors: [] }),
+      });
+      vi.spyOn(storageService, 'upload').mockResolvedValueOnce({
+        url: '/uploads/mock_ratio.png',
+        thumbnailUrl: '/uploads/mock_ratio.png',
+        fileId: 'mock_ratio.png',
+        size: TINY_PNG_BUFFER.length,
+        provider: 'local',
+      });
+
+      const toolResult = await executeAgentTool(
+        'generate_image',
+        { prompt: 'Alpine lake at sunrise', aspectRatio: '1:1' },
+        {
+          userId: userA._id,
+          imageAspectRatio: '16:9',
+          explicitImageRatio: true,
+        },
+      );
+
+      expect(toolResult.success).toBe(true);
+      expect(toolResult.image.aspectRatio).toBe('16:9');
+      expect(toolResult.image.width).toBe(1024);
+      expect(toolResult.image.height).toBe(576);
     });
 
     it('falls back automatically to NVIDIA NIM when Cloudflare fails', async () => {

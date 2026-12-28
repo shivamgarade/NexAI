@@ -142,7 +142,7 @@ describe('InterviewArena Conditional Code Editor & Submit Validation', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^Conclude$/i }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByText('Conclude Technical Interview?')).toBeInTheDocument();
+    expect(screen.getByText('Conclude Practice Interview?')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Conclude & Grade/i }));
     expect(onConclude).toHaveBeenCalledTimes(1);

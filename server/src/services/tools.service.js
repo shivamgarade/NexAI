@@ -786,11 +786,15 @@ export async function executeAgentTool(name, args = {}, context = {}) {
           return { error: 'Image prompt must be at least 3 characters long' };
         }
         const validRatios = ['1:1', '1:1-fast', '16:9', '9:16', '4:3', '3:4'];
-        const aspectRatio = validRatios.includes(args.aspectRatio)
-          ? args.aspectRatio
-          : validRatios.includes(context.imageAspectRatio)
+        // Explicit ratio selected via the Chat '+' picker always takes precedence over model-guessed args
+        const aspectRatio =
+          context.explicitImageRatio && validRatios.includes(context.imageAspectRatio)
             ? context.imageAspectRatio
-            : '1:1';
+            : validRatios.includes(args.aspectRatio)
+              ? args.aspectRatio
+              : validRatios.includes(context.imageAspectRatio)
+                ? context.imageAspectRatio
+                : '1:1';
         const validProviders = ['auto', 'cloudflare', 'nvidia', 'gemini'];
         const provider = validProviders.includes(context.imageProvider)
           ? context.imageProvider

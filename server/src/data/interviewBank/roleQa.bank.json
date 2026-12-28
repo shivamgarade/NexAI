@@ -1,0 +1,878 @@
+[
+  {
+    "id": "rqa-warm-01",
+    "roleTags": ["full-stack", "frontend", "backend"],
+    "phase": "warmup",
+    "competency": "background",
+    "difficulty": 1,
+    "scored": false,
+    "spoken": "To warm up, tell me about one feature you recently built and the trickiest bug you solved in it.",
+    "screen": "Warm-up (unscored). Keep it under 60 seconds: mention what you built, what broke, and how you fixed it.",
+    "keypoints": [
+      { "id": "k1", "tier": "should", "weight": 1, "text": "States the feature and concrete problem clearly" },
+      { "id": "k2", "tier": "should", "weight": 1, "text": "Explains the root cause and fix" }
+    ],
+    "probes": {
+      "k1": "What was the exact symptom users saw?",
+      "k2": "How did you verify the fix didn't break anything else?"
+    },
+    "stretch": "",
+    "redFlags": [],
+    "modelAnswer": "Give a crisp 45-second summary: context, symptom, root cause, fix, and verification.",
+    "hints": ["Pick one specific pull request or module.", "Focus on why it broke, not just what you changed.", "End with how you tested the fix."],
+    "hintReveals": [[], [], []]
+  },
+  {
+    "id": "rqa-fs-j-01",
+    "roleTags": ["full-stack", "backend"],
+    "phase": "fundamentals",
+    "competency": "http.rest",
+    "difficulty": 1,
+    "scored": true,
+    "spoken": "What is the difference between HTTP 401 and 403, and when should your API return each?",
+    "screen": "Compare authentication vs authorization status codes with one API example for each.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "401 means unauthenticated (missing, invalid, or expired credentials)" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "403 means authenticated user lacks permission for the resource" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Gives a concrete example (e.g., expired JWT vs non-admin hitting /admin)" },
+      { "id": "k4", "tier": "bonus", "weight": 1, "text": "Notes security nuance like returning 404 to avoid leaking resource existence" }
+    ],
+    "probes": {
+      "k1": "If a JWT expires, should the server send 401 or 403?",
+      "k2": "If a logged-in standard user calls an admin route, which code applies?",
+      "k3": "Walk me through one real endpoint example for each."
+    },
+    "stretch": "When might an API intentionally return 404 instead of 403 for an unauthorized resource lookup?",
+    "redFlags": ["Swaps the meanings of 401 and 403", "Says 401 means forbidden after login"],
+    "modelAnswer": "401 Unauthorized means the client isn't authenticated (missing/invalid/expired token). 403 Forbidden means identity is verified but lacks role/ownership permissions, like a regular user calling /api/admin. Sensitive resources sometimes return 404 instead of 403 to avoid leaking ID existence.",
+    "hints": ["Think: who are you vs what can you do?", "401 checks identity; 403 checks permissions.", "Expired token = 401; wrong role = 403."],
+    "hintReveals": [[], ["k1", "k2"], ["k1", "k2", "k3"]]
+  },
+  {
+    "id": "rqa-fs-j-02",
+    "roleTags": ["full-stack", "frontend", "backend"],
+    "phase": "fundamentals",
+    "competency": "web.auth",
+    "difficulty": 1,
+    "scored": true,
+    "spoken": "Why do apps often store refresh tokens in HttpOnly cookies instead of localStorage?",
+    "screen": "Compare XSS and CSRF exposure when storing auth tokens in localStorage vs HttpOnly cookies.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "HttpOnly cookies cannot be read by JavaScript, reducing XSS token theft" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "localStorage is readable by any injected script running on the origin" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Mentions CSRF protection (SameSite, Secure, or CSRF token) needed for cookies" },
+      { "id": "k4", "tier": "bonus", "weight": 1, "text": "Suggests short-lived in-memory access token paired with HttpOnly refresh cookie" }
+    ],
+    "probes": {
+      "k1": "What happens if an attacker injects JavaScript into your page?",
+      "k2": "Why can't JavaScript read an HttpOnly cookie?",
+      "k3": "What new risk do cookies introduce compared to Authorization headers?"
+    },
+    "stretch": "How does SameSite=None affect cross-domain deployments like Vercel frontend plus Render backend?",
+    "redFlags": ["Claims HttpOnly cookies stop CSRF automatically without SameSite", "Says localStorage is encrypted by the browser"],
+    "modelAnswer": "Any XSS script can exfiltrate tokens from localStorage. HttpOnly cookies block document.cookie access, protecting refresh tokens. Because browsers attach cookies automatically, you must mitigate CSRF using SameSite, Secure, and CORS allowlists. Best practice pairs a short-lived in-memory access token with an HttpOnly refresh cookie.",
+    "hints": ["Think about XSS scripts running document.cookie vs localStorage.getItem.", "HttpOnly hides the cookie from JavaScript.", "Cookies are sent automatically by browsers — what attack exploits that?"],
+    "hintReveals": [[], ["k1"], ["k1", "k3"]]
+  },
+  {
+    "id": "rqa-fs-j-03",
+    "roleTags": ["full-stack", "backend"],
+    "phase": "fundamentals",
+    "competency": "db.indexing",
+    "difficulty": 1,
+    "scored": true,
+    "spoken": "What does a database index do, and what downside does adding too many indexes create?",
+    "screen": "Explain read speedup vs write/storage cost for database indexes.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Indexes speed up reads/filters by avoiding full collection/table scans" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Extra indexes slow down writes (inserts/updates/deletes) and consume storage/RAM" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Mentions indexing fields used in WHERE, JOIN, or SORT (e.g., userId + createdAt)" }
+    ],
+    "probes": {
+      "k1": "Without an index on userId, how does the database find matching rows?",
+      "k2": "What extra work happens during an INSERT when five indexes exist?",
+      "k3": "Which query patterns benefit most from a compound index?"
+    },
+    "stretch": "Why does field order matter in a compound index like (userId, createdAt)?",
+    "redFlags": ["Claims indexes make writes faster", "Says you should index every column"],
+    "modelAnswer": "An index builds a sorted lookup structure (typically a B-tree) so queries avoid full table scans. The trade-off is slower writes, because every insert/update/delete must update all affected indexes, plus extra disk and memory usage. Index selectively on frequent filter/sort patterns like (userId, createdAt).",
+    "hints": ["Compare flipping to a book's index vs reading every page.", "Reads get faster; what operation has to update the index?", "Think about extra memory and insert overhead."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]]
+  },
+  {
+    "id": "rqa-fs-m-01",
+    "roleTags": ["full-stack", "backend"],
+    "phase": "applied",
+    "competency": "js.coding",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "There's a JavaScript task on your screen. Walk me through your approach before writing deduplicateById.",
+    "screen": "Implement `deduplicateById(items)` keeping the **last** occurrence for each unique `id`. Ignore null/invalid items without a non-null `id`.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Uses a Map/object keyed by id for O(n) single-pass deduplication" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Overwrites with latest item while handling null/missing id safely" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Handles empty array or non-array inputs cleanly" },
+      { "id": "k4", "tier": "bonus", "weight": 1, "text": "States O(n) time and O(n) space complexity" }
+    ],
+    "probes": {
+      "k1": "How do you avoid nested O(n^2) loops?",
+      "k2": "What happens if an item is null or missing its id property?",
+      "k3": "What should your function return for an empty input array?"
+    },
+    "stretch": "How would you modify this if you only wanted to keep the item with the newest `updatedAt` timestamp?",
+    "redFlags": ["Uses nested loops causing O(n^2) without justification", "Crashes on null entries"],
+    "modelAnswer": "Iterate once with a Map keyed by item.id. Skip null/non-object items or items missing an id (checking item.id !== undefined && item.id !== null). Store each item with map.set(item.id, item) so later entries overwrite earlier ones, and return Array.from(map.values()). Time and space are O(n).",
+    "hints": ["A Map gives O(1) lookup and preserves insertion order.", "Check item != null && item.id != null before reading id.", "Return Array.from(map.values())."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]],
+    "code": {
+      "language": "javascript",
+      "starterCode": "/**\n * Deduplicate items by `id`, keeping the latest occurrence for each id.\n * Skip null/undefined entries or items missing a non-null `id`.\n */\nfunction deduplicateById(items) {\n  // Write your solution here\n  return [];\n}\n",
+      "entry": "deduplicateById",
+      "visibleTests": [
+        { "name": "Keeps latest item per id", "args": [[{ "id": 1, "v": "a" }, { "id": 2, "v": "b" }, { "id": 1, "v": "c" }]], "expected": [{ "id": 1, "v": "c" }, { "id": 2, "v": "b" }] },
+        { "name": "Handles empty array", "args": [[]], "expected": [] }
+      ],
+      "hiddenTests": [
+        { "name": "Skips null and missing id", "args": [[null, { "v": "no-id" }, { "id": 0, "v": "zero" }, { "id": 0, "v": "zero2" }]], "expected": [{ "id": 0, "v": "zero2" }] },
+        { "name": "Non-array returns empty", "args": [null], "expected": [] }
+      ],
+      "expectedComplexity": "O(n) time, O(n) space"
+    }
+  },
+  {
+    "id": "rqa-fs-m-02",
+    "roleTags": ["full-stack", "backend"],
+    "phase": "applied",
+    "competency": "security.review",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "An AI generated the Express handler on your screen. What critical bugs or security flaws do you spot?",
+    "screen": "Review this AI-generated Express route handler:\n```js\napp.post('/api/credits/add', auth, async (req, res) => {\n  const user = await User.findById(req.body.userId);\n  user.credits += req.body.amount;\n  await user.save();\n  res.json({ ok: true, credits: user.credits });\n});\n```",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "IDOR / auth bypass: trusts client req.body.userId instead of req.user._id or admin role" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Trusts client-supplied amount without server-side validation, negative check, or payment verification" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Race condition: read-modify-write save() is not atomic ($inc / transaction)" },
+      { "id": "k4", "tier": "bonus", "weight": 1, "text": "Missing null check on user and missing error handling / idempotency key" }
+    ],
+    "probes": {
+      "k1": "Which user's credits get modified if an attacker changes userId in the body?",
+      "k2": "Why shouldn't the client control amount or skip payment proof?",
+      "k3": "What happens if two concurrent requests arrive at the same millisecond?"
+    },
+    "stretch": "How would you make this endpoint idempotent so duplicate webhook retries never double-credit?",
+    "redFlags": ["Says the code looks production-ready", "Only mentions missing try/catch and misses authorization"],
+    "modelAnswer": "Three major flaws: (1) trusts req.body.userId (IDOR) instead of req.user._id/RBAC; (2) trusts client-controlled amount with no validation or verified server payment; (3) non-atomic read-modify-write risks lost updates under concurrency (use atomic $inc + unique paymentId index for idempotency), plus null check if user isn't found.",
+    "hints": ["Look closely at every field read from req.body.", "Ask: what if two requests run at the exact same time?", "Can a malicious user pass negative amount or another user's ID?"],
+    "hintReveals": [[], ["k1", "k2"], ["k1", "k2", "k3"]]
+  },
+  {
+    "id": "rqa-fs-m-03",
+    "roleTags": ["full-stack", "backend"],
+    "phase": "tradeoffs",
+    "competency": "arch.tradeoffs",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "When would you choose Server-Sent Events over WebSockets for a real-time feature, and when would you switch?",
+    "screen": "Compare SSE vs WebSockets for streaming AI output, notifications, and collaborative chat.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "SSE is unidirectional (server to client) over plain HTTP; WebSockets are full-duplex bidirectional" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Fits AI token streaming/live feeds due to simplicity, proxy friendliness, and HTTP semantics" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Switches to WebSockets for frequent two-way low-latency messages (multiplayer, live typing, collaboration)" },
+      { "id": "k4", "tier": "bonus", "weight": 1, "text": "Notes fetch+ReadableStream needed if sending POST body or custom Bearer header" }
+    ],
+    "probes": {
+      "k1": "How does data flow differ between SSE and WebSockets?",
+      "k2": "Why does SSE work nicely behind standard HTTP proxies and CDNs?",
+      "k3": "Give a feature where SSE becomes painful and WebSockets win."
+    },
+    "stretch": "Why can't the browser's built-in EventSource send your Bearer JWT header or a POST body?",
+    "redFlags": ["Claims SSE supports binary duplex video streaming", "Says WebSockets are strictly better for every case"],
+    "modelAnswer": "Use SSE for server-to-client streams like LLM token output, build logs, or notifications — it runs over standard HTTP, works through proxies, and stays simple to scale. Switch to WebSockets when both sides send frequent low-latency frames (chat typing, multiplayer, collaborative editors). For authenticated POST streams, use fetch + ReadableStream instead of EventSource.",
+    "hints": ["Think about whether the client needs to push continuous messages back.", "Compare HTTP simplicity vs persistent duplex socket state.", "AI streaming flows mainly server -> client."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]]
+  },
+  {
+    "id": "rqa-fs-m-04",
+    "roleTags": ["full-stack", "backend"],
+    "phase": "fundamentals",
+    "competency": "js.coding",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "Write a small JavaScript utility to group an array of objects by a property key. Explain your edge cases first.",
+    "screen": "Implement `groupByKey(items, key)` returning an object mapping each key value to its matching array of items.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Single-pass grouping using object or Map without mutating input" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Handles missing keys or empty input cleanly" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Uses Object.prototype.hasOwnProperty or null-prototype object / Map to avoid prototype collisions" }
+    ],
+    "probes": {
+      "k1": "How do you initialize the bucket when seeing a key for the first time?",
+      "k2": "What happens if an object doesn't have the requested key?",
+      "k3": "What edge case happens if a key value is 'toString' or 'constructor'?"
+    },
+    "stretch": "Why is Object.create(null) or Map safer than {} when grouping untrusted keys?",
+    "redFlags": ["Uses global state between calls", "Mutates original objects"],
+    "modelAnswer": "Use Object.create(null) (or check hasOwnProperty), loop once, skip null items, read item[key] (skipping undefined), push into acc[k], and return acc. Time O(n), space O(n). Using null-prototype avoids collisions with 'constructor' or 'toString'.",
+    "hints": ["Loop once and create an array bucket if missing.", "Check typeof key or item[key] !== undefined.", "Use Object.create(null) or Object.hasOwn to stay safe."],
+    "hintReveals": [[], ["k1"], ["k1", "k3"]],
+    "code": {
+      "language": "javascript",
+      "starterCode": "/**\n * Group an array of objects by `key`.\n * Return a plain object mapping key value -> array of items.\n */\nfunction groupByKey(items, key) {\n  // Write your solution here\n  return {};\n}\n",
+      "entry": "groupByKey",
+      "visibleTests": [
+        { "name": "Groups by role", "args": [[{ "name": "A", "role": "dev" }, { "name": "B", "role": "qa" }, { "name": "C", "role": "dev" }], "role"], "expected": { "dev": [{ "name": "A", "role": "dev" }, { "name": "C", "role": "dev" }], "qa": [{ "name": "B", "role": "qa" }] } },
+        { "name": "Empty list returns empty object", "args": [[], "role"], "expected": {} }
+      ],
+      "hiddenTests": [
+        { "name": "Skips items missing key", "args": [[{ "name": "A" }, { "name": "B", "role": "dev" }], "role"], "expected": { "dev": [{ "name": "B", "role": "dev" }] } }
+      ],
+      "expectedComplexity": "O(n) time, O(n) space"
+    }
+  },
+  {
+    "id": "rqa-fs-s-01",
+    "roleTags": ["full-stack", "backend"],
+    "phase": "tradeoffs",
+    "competency": "arch.tradeoffs",
+    "difficulty": 3,
+    "scored": true,
+    "spoken": "Your MongoDB app hits high latency after a sudden traffic spike. How do you diagnose and decide between indexing, caching, or scaling?",
+    "screen": "Walk through a structured diagnosis order before throwing hardware or Redis at the bottleneck.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Measures first using logs/profiler/explain() to isolate slow queries vs CPU vs network" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Addresses root cause cheaply first (indexes, projections, pagination, N+1 fixes)" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Applies caching only for read-heavy tolerant-staleness data with clear invalidation strategy" },
+      { "id": "k4", "tier": "bonus", "weight": 1, "text": "Notes connection pool saturation and write vs read scaling trade-offs" }
+    ],
+    "probes": {
+      "k1": "What exact signal tells you it's a query scan rather than Node event-loop blocking?",
+      "k2": "Why fix query plans before introducing Redis?",
+      "k3": "What breaks if you cache user-mutable data without invalidation?"
+    },
+    "stretch": "If cache misses suddenly stampede the database during expiry, how would you protect it?",
+    "redFlags": ["Immediately recommends microservices or sharding without profiling", "Caches everything indefinitely with no invalidation"],
+    "modelAnswer": "Profile before scaling: inspect p95/p99 endpoint latency, Node event-loop lag, pool saturation, and Mongo explain('executionStats'). Fix cheap root causes first — missing indexes, unbounded queries, projections, N+1 loops. Add Redis/cache only for hot read-heavy data with TTL/invalidation. Scale horizontally or add replicas only when database compute remains saturated.",
+    "hints": ["Never optimize blind — what tool shows query execution plans?", "Compare fixing a full scan vs maintaining a distributed cache.", "Stale data and cache stampedes are hidden costs."],
+    "hintReveals": [[], ["k1"], ["k1", "k3"]]
+  },
+  {
+    "id": "rqa-fs-s-02",
+    "roleTags": ["full-stack", "backend"],
+    "phase": "tradeoffs",
+    "competency": "arch.reliability",
+    "difficulty": 3,
+    "scored": true,
+    "spoken": "You have a free-tier Node API that wakes up slowly and calls third-party LLMs. What trade-offs keep it reliable without paid infrastructure?",
+    "screen": "Think about timeouts, retries, rate limits, fallbacks, and stateless persistence.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Stores all state in DB (stateless server) so cold starts or restarts lose zero progress" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Applies strict timeouts, bounded retries with backoff, and explicit fallback/degraded modes" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Protects downstream quota with rate limits, caching, and idempotency keys" }
+    ],
+    "probes": {
+      "k1": "What breaks if session state lives only in a Node Map?",
+      "k2": "Why can unbounded retries make a 429 outage worse?",
+      "k3": "How do you prevent double-charges when a client retries a timed-out request?"
+    },
+    "stretch": "How would you warm a cold-starting backend without violating free-tier politeness or causing unnecessary cost?",
+    "redFlags": ["Recommends infinite retry loops", "Keeps active user sessions strictly in process memory"],
+    "modelAnswer": "Keep the API stateless by persisting workflow state in MongoDB so spin-downs are safe. Use explicit request timeouts, bounded exponential backoff only on transient 429/503 errors, per-user rate limits, and idempotency keys on writes/AI turns. Pre-warm via lightweight /health ping on page mount and degrade cleanly to retryable UI states on upstream failure.",
+    "hints": ["Think: what survives a container restart?", "429 storms get worse when every client retries immediately.", "Use DB state + idempotency + bounded retries."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]]
+  },
+  {
+    "id": "rqa-fe-j-01",
+    "roleTags": ["frontend", "full-stack"],
+    "phase": "fundamentals",
+    "competency": "react.state",
+    "difficulty": 1,
+    "scored": true,
+    "spoken": "In React, why shouldn't you mutate state directly like array.push instead of creating a new array?",
+    "screen": "Explain how React detects state changes and schedules re-renders.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "React compares references (Object.is); mutating keeps the same reference so React may skip re-rendering" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Immutable updates ([...prev, item]) give React a new reference and keep memo/effects predictable" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Notes subtle bugs with React.memo, useEffect dependencies, or stale comparisons" }
+    ],
+    "probes": {
+      "k1": "How does React quickly check whether a state value changed?",
+      "k2": "Show mentally how you'd add an item immutably with setItems.",
+      "k3": "Why does direct mutation break memoized child components?"
+    },
+    "stretch": "When using a functional updater setItems(prev => [...prev, x]), what bug does it prevent?",
+    "redFlags": ["Says React deep-compares every nested object on every render"],
+    "modelAnswer": "React uses shallow reference equality (Object.is). Mutating an array in place preserves the exact reference, so React sees no change and skips re-rendering (and breaks useMemo, React.memo, and dependency arrays). Returning a new copy like setItems(prev => [...prev, item]) guarantees predictable updates.",
+    "hints": ["React doesn't deep-compare big objects — it checks reference identity.", "array.push returns the same array reference.", "Use spread syntax or .map/.filter to return a new array."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]]
+  },
+  {
+    "id": "rqa-fe-j-02",
+    "roleTags": ["frontend", "full-stack"],
+    "phase": "fundamentals",
+    "competency": "react.keys",
+    "difficulty": 1,
+    "scored": true,
+    "spoken": "Why is using the array index as a React list key risky when items can be added or reordered?",
+    "screen": "Explain reconciliation identity bugs when using index keys on dynamic lists.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Keys identify elements across renders; index shifts when items are inserted, deleted, or reordered" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Causes stale/swapped component state (inputs, checkboxes, focus) or wasted DOM updates" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Safe only for purely static lists that never reorder, filter, or hold item state" }
+    ],
+    "probes": {
+      "k1": "If you prepend a new item at index 0, what key does the old first item get?",
+      "k2": "What breaks if each row has an uncontrolled text input?",
+      "k3": "When is an index key actually acceptable?"
+    },
+    "stretch": "What makes a good stable key if items come from a database vs client drafts?",
+    "redFlags": ["Suggests Math.random() as the key prop"],
+    "modelAnswer": "React uses keys to match existing component instances across renders. When items shift, index keys reassign identity, leaving local state/input values stuck on the wrong rows and hurting reconciliation. Prefer stable unique IDs (like DB _id or crypto.randomUUID()). Index is only acceptable on static, never-reordered lists.",
+    "hints": ["What happens to key={0} when a new item is unshifted to the front?", "Think about component state staying attached to index 0.", "Stable IDs tie state to data, not position."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]]
+  },
+  {
+    "id": "rqa-fe-m-01",
+    "roleTags": ["frontend", "full-stack"],
+    "phase": "applied",
+    "competency": "react.effects",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "The React component on your screen fetches in useEffect and loops forever. Why is it looping, and how do you fix it?",
+    "screen": "Debug this broken component:\n```jsx\nfunction UserProfile({ userId }) {\n  const [data, setData] = useState(null);\n  const options = { id: userId };\n  useEffect(() => {\n    fetch('/api/user/' + options.id)\n      .then((r) => r.json())\n      .then(setData);\n  }, [options]);\n  return <pre>{JSON.stringify(data)}</pre>;\n}\n```",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "options is recreated as a brand-new object reference on every render" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "setData triggers a re-render, creating a new options reference that restarts the effect infinitely" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Fixes by depending on primitive userId (or creating options inside the effect)" },
+      { "id": "k4", "tier": "bonus", "weight": 1, "text": "Adds AbortController cleanup to avoid race conditions on fast userId changes" }
+    ],
+    "probes": {
+      "k1": "Is options === previousOptions on the next render?",
+      "k2": "What line inside the effect causes the next render?",
+      "k3": "How would you change the dependency array cleanly?"
+    },
+    "stretch": "What race condition still happens if userId switches quickly from 1 to 2 and response 1 arrives last?",
+    "redFlags": ["Claims useEffect always runs only once by default", "Suggests removing userId from deps completely"],
+    "modelAnswer": "Each render creates a new `options` object reference. React sees `[options]` changed, runs the effect, calls `setData`, which triggers another render and another new `options` object — infinite loop. Fix by depending on primitive `userId` (and moving `options` inside the effect), and add AbortController cleanup to drop stale responses.",
+    "hints": ["Compare object identity across renders.", "Look at what calls setData and what sits in the dependency array.", "An object literal created during render is never === to the previous render's copy."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]]
+  },
+  {
+    "id": "rqa-fe-m-02",
+    "roleTags": ["frontend", "full-stack"],
+    "phase": "applied",
+    "competency": "react.closures",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "What is a stale closure in React hooks, and how does it show up in a timer or WebSocket listener?",
+    "screen": "Explain why a setInterval callback inside useEffect(..., []) keeps logging count = 0.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Callback captures state/prop values from the render in which it was created" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "With empty deps, the listener never refreshes, so it keeps reading outdated values" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Fixes via functional state updater (prev => prev + 1), proper deps + cleanup, or a ref" }
+    ],
+    "probes": {
+      "k1": "Which value of count does the interval callback close over?",
+      "k2": "Why didn't updating count update the variable inside that callback?",
+      "k3": "Give two clean fixes without causing leaked intervals."
+    },
+    "stretch": "When is a ref preferable to putting a rapidly changing value in the effect dependency array?",
+    "redFlags": ["Thinks useState variables mutate in place across closures"],
+    "modelAnswer": "Each render has its own constant snapshot of state. An effect with [] captures the first render's value inside its closure, so later state updates aren't visible to the old callback. Fix with functional updaters (`setCount(c => c + 1)`), re-subscribing with deps + cleanup, or storing the latest value/handler in a ref.",
+    "hints": ["Think of each render as a snapshot with its own const values.", "What does setCount(c => c + 1) read instead of the closed-over count?", "Refs hold a mutable .current box across renders."],
+    "hintReveals": [[], ["k1"], ["k1", "k3"]]
+  },
+  {
+    "id": "rqa-fe-m-03",
+    "roleTags": ["frontend", "full-stack"],
+    "phase": "applied",
+    "competency": "js.coding",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "Write a JavaScript function `countByStatus` on your screen and explain how you handle null entries.",
+    "screen": "Implement `countByStatus(tasks)` returning counts per `status` string, ignoring null entries or non-string statuses.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Iterates once and accumulates counts accurately" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Safely skips null entries, missing status, and non-array input" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Avoids mutating input array and handles empty list" }
+    ],
+    "probes": {
+      "k1": "How do you increment a status you haven't seen yet?",
+      "k2": "What happens if a task has status: undefined or is null?",
+      "k3": "What is the time and space complexity?"
+    },
+    "stretch": "How would you also compute the percentage share per status in the same pass or right after?",
+    "redFlags": ["Assumes every task object always has a valid string status"],
+    "modelAnswer": "Return {} if !Array.isArray(tasks). Initialize counts = Object.create(null) (or {}), loop through items, skip if !task || typeof task.status !== 'string' || !task.status, increment counts[task.status] = (counts[task.status] || 0) + 1. Runs in O(n) time and O(k) space where k is distinct statuses.",
+    "hints": ["Check Array.isArray(tasks) first.", "Guard with typeof task?.status === 'string'.", "Use (counts[s] || 0) + 1."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]],
+    "code": {
+      "language": "javascript",
+      "starterCode": "/**\n * Count tasks by their string `status`.\n * Ignore null/undefined entries or non-string / empty statuses.\n */\nfunction countByStatus(tasks) {\n  // Write your solution here\n  return {};\n}\n",
+      "entry": "countByStatus",
+      "visibleTests": [
+        { "name": "Counts mixed statuses", "args": [[{ "status": "done" }, { "status": "open" }, { "status": "done" }]], "expected": { "done": 2, "open": 1 } },
+        { "name": "Handles empty list", "args": [[]], "expected": {} }
+      ],
+      "hiddenTests": [
+        { "name": "Skips invalid entries", "args": [[null, { "status": "" }, { "status": 123 }, { "status": "open" }]], "expected": { "open": 1 } }
+      ],
+      "expectedComplexity": "O(n) time, O(k) space"
+    }
+  },
+  {
+    "id": "rqa-fe-m-04",
+    "roleTags": ["frontend", "full-stack"],
+    "phase": "tradeoffs",
+    "competency": "react.perf",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "Should you wrap every component and function in React.memo and useCallback? What trade-offs decide when memoization helps?",
+    "screen": "Explain costs of premature memoization vs profiling-driven optimization.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Memoization has overhead (memory, dependency comparisons, complexity) and is not free" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Helps mainly when child renders are measurably expensive or references drive effects/memoized subtrees" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Recommends structural fixes first (colocating state, children prop composition) and React DevTools profiling" }
+    ],
+    "probes": {
+      "k1": "What happens when a component gets a brand-new inline object prop every render anyway?",
+      "k2": "Give one clear case where useCallback genuinely prevents work.",
+      "k3": "How can moving state lower in the tree beat React.memo?"
+    },
+    "stretch": "Why does React.memo become useless if you pass `children` containing freshly created JSX each render?",
+    "redFlags": ["Advocates wrapping every component in memo by default"],
+    "modelAnswer": "Don't memoize blindly. Every memo/useCallback adds comparison work, memory, and stale-dep risk. Optimize structurally first (push state down, compose via children), profile with React DevTools, and apply React.memo/useCallback only where re-renders are genuinely expensive or referential identity is required by effects/lists.",
+    "hints": ["Think about what memo checks on every single render.", "Pushing state down often avoids re-renders with zero hooks.", "Measure before adding useCallback everywhere."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]]
+  },
+  {
+    "id": "rqa-fe-s-01",
+    "roleTags": ["frontend", "full-stack"],
+    "phase": "tradeoffs",
+    "competency": "react.arch",
+    "difficulty": 3,
+    "scored": true,
+    "spoken": "How do you architect streaming markdown AI responses in React so 50 tokens per second never freezes the browser?",
+    "screen": "Consider rendering frequency, scroll ergonomics, code/diagram parsing, and cancellation.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Throttles/batches UI flushes (e.g., requestAnimationFrame or ~50ms buffer) instead of full tree re-render per byte" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Isolates completed historical messages via memoization so only active streaming bubble updates" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Defers heavy parsing (Mermaid/syntax highlighting) during partial tokens and supports AbortController cancel" }
+    ],
+    "probes": {
+      "k1": "If 100 tiny SSE chunks arrive inside one second, what does naive setState do?",
+      "k2": "Why shouldn't earlier messages re-parse markdown on every incoming token?",
+      "k3": "How do you avoid auto-scroll fighting a user who scrolled up to read?"
+    },
+    "stretch": "How do you recover gracefully if a stream closes mid-JSON or mid-Mermaid diagram?",
+    "redFlags": ["Re-renders entire chat list and re-runs Mermaid synchronously on every chunk"],
+    "modelAnswer": "Batch chunks into a ref/frame buffer, update only the active streaming message bubble (memoizing finished messages), defer heavy parsers like Mermaid until balanced fences or completion, use AbortController to cancel cleanly, and only auto-scroll when the user is pinned near the bottom.",
+    "hints": ["Separate completed messages from the active streaming message.", "Batch frequent chunks with rAF or short timers.", "Skip heavy SVG/diagram parsing while syntax is still incomplete."],
+    "hintReveals": [[], ["k2"], ["k1", "k3"]]
+  },
+  {
+    "id": "rqa-be-j-01",
+    "roleTags": ["backend", "full-stack"],
+    "phase": "fundamentals",
+    "competency": "node.eventloop",
+    "difficulty": 1,
+    "scored": true,
+    "spoken": "What happens in a Node.js Express server if one route runs a heavy synchronous CPU loop for five seconds?",
+    "screen": "Explain single-threaded event loop blocking and one way to avoid it.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Blocks the single main event loop thread so all other concurrent requests stall" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Distinguishes I/O-bound work (handled asynchronously) from CPU-bound work (blocks JS thread)" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Suggests worker_threads, offloading to a queue/separate service, or async chunking" }
+    ],
+    "probes": {
+      "k1": "Can Node serve a simple GET /health check while that loop runs?",
+      "k2": "Why doesn't a database query block Node the same way a loop does?",
+      "k3": "What built-in Node feature runs heavy JS work off the main thread?"
+    },
+    "stretch": "Why does bcrypt hashing use async callbacks instead of hashSync inside Express handlers?",
+    "redFlags": ["Claims Express spawns a new JS thread per incoming request"],
+    "modelAnswer": "Node executes JS on one main event loop thread. A 5-second synchronous CPU loop prevents timers, callbacks, and all other HTTP requests (even /health) from executing until it ends. Unlike async I/O, CPU work must be offloaded to worker_threads, a background worker queue, or chunked asynchronously.",
+    "hints": ["Node has one main JavaScript thread.", "Async I/O waits outside JS; synchronous loops hold the CPU.", "Think worker_threads or background queues."],
+    "hintReveals": [[], ["k1"], ["k1", "k3"]]
+  },
+  {
+    "id": "rqa-be-j-02",
+    "roleTags": ["backend", "full-stack"],
+    "phase": "fundamentals",
+    "competency": "security.validation",
+    "difficulty": 1,
+    "scored": true,
+    "spoken": "Why do we validate request bodies on the backend even when the React frontend already has form validation?",
+    "screen": "Explain trust boundaries and what server-side validation protects against.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Client validation can be bypassed completely using curl, Postman, or browser DevTools" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Protects database integrity, business rules, and prevents injection/crash bugs" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Mentions schema allow-listing (e.g., Zod) so unexpected fields like role='admin' are stripped" }
+    ],
+    "probes": {
+      "k1": "How can an attacker skip your React form checks?",
+      "k2": "What happens if someone passes role: 'admin' inside a registration payload?",
+      "k3": "Why keep frontend validation at all then?"
+    },
+    "stretch": "Why is allow-listing expected fields safer than block-listing bad fields?",
+    "redFlags": ["Claims frontend validation provides real security"],
+    "modelAnswer": "Frontend validation is strictly UX — anyone can bypass React via curl, Postman, or scripts. Server-side schema validation (e.g., Zod) enforces the real trust boundary: types, bounds, required fields, and allow-listing so attackers can't inject unexpected fields like role: 'admin' or crash handlers.",
+    "hints": ["Anyone can call your API without using your UI.", "Think mass assignment like sending role: 'admin'.", "Frontend = UX; backend = security."],
+    "hintReveals": [[], ["k1"], ["k1", "k3"]]
+  },
+  {
+    "id": "rqa-be-m-01",
+    "roleTags": ["backend", "full-stack"],
+    "phase": "applied",
+    "competency": "node.async",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "Look at the Express snippet on your screen. Why might this route leak hanging promises or crash Express, and how would you fix it?",
+    "screen": "Review this AI-style async helper:\n```js\nrouter.post('/upload', async (req, res) => {\n  items.forEach(async (item) => {\n    await saveToDb(item);\n  });\n  res.json({ saved: true });\n});\n```",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "forEach does not await async callbacks — res.json fires before DB writes finish" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Rejected promises inside forEach become unhandled rejections instead of hitting route error handling" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Fixes with for...of (sequential) or Promise.all/allSettled(items.map(...)) inside try/catch or asyncHandler" },
+      { "id": "k4", "tier": "bonus", "weight": 1, "text": "Notes bounding concurrency for large arrays to avoid overwhelming DB connections" }
+    ],
+    "probes": {
+      "k1": "When does res.json actually execute relative to saveToDb?",
+      "k2": "What happens if saveToDb throws on item #2?",
+      "k3": "When would you pick Promise.allSettled over Promise.all?"
+    },
+    "stretch": "If items has 10,000 records, why shouldn't you blindly run Promise.all on all 10,000?",
+    "redFlags": ["Claims forEach waits for await statements inside its callback"],
+    "modelAnswer": "Array.prototype.forEach ignores returned promises, so res.json({ saved: true }) returns immediately while saves run in the background, and errors escape try/catch as unhandled rejections. Replace with for...of (sequential) or Promise.all/allSettled(items.map(...)) wrapped in error handling. For large lists, batch or limit concurrency.",
+    "hints": ["Does forEach inspect the return value of its callback?", "Errors thrown after res.json can't send a 500 response.", "Compare for...of vs Promise.all(map)."],
+    "hintReveals": [[], ["k1"], ["k1", "k3"]]
+  },
+  {
+    "id": "rqa-be-m-02",
+    "roleTags": ["backend", "full-stack"],
+    "phase": "applied",
+    "competency": "node.webhooks",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "Why must a payment webhook route use express.raw instead of express.json when verifying an HMAC signature?",
+    "screen": "Explain how signature verification works and why parsing JSON first breaks it.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "HMAC is computed over the exact raw request bytes sent by the gateway" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Parsing and re-stringifying JSON can change whitespace or key order, breaking signature match" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Mentions mounting raw parser only on the webhook route before global express.json() and using timingSafeEqual" }
+    ],
+    "probes": {
+      "k1": "What input did the payment provider hash when generating X-Signature?",
+      "k2": "Why doesn't JSON.stringify(req.body) guarantee the same hash?",
+      "k3": "Where in app.js middleware order must the raw parser sit?"
+    },
+    "stretch": "Why use crypto.timingSafeEqual instead of === when comparing HMAC signatures?",
+    "redFlags": ["Suggests disabling signature verification behind HTTPS"],
+    "modelAnswer": "Gateways compute HMAC-SHA256 over the exact raw payload bytes. If express.json runs first, req.body is already parsed and re-stringifying may alter whitespace/ordering, invalidating the signature. Mount express.raw() exclusively on the webhook route before express.json(), verify using timingSafeEqual, and keep processing idempotent via a unique paymentId index.",
+    "hints": ["HMAC hashes exact bytes, not logical JSON equality.", "Middleware order matters: raw before json().", "Check whitespace/key-order differences."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]]
+  },
+  {
+    "id": "rqa-be-m-03",
+    "roleTags": ["backend", "full-stack"],
+    "phase": "tradeoffs",
+    "competency": "db.modeling",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "In MongoDB, when do you embed related documents inside a parent record versus referencing them in another collection?",
+    "screen": "Give concrete criteria using size, growth, read patterns, and updates.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Embed small, bounded data that is always read/updated together (1:few)" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Reference unbounded growing data (e.g., logs, huge chat histories) or shared entities to avoid 16MB doc limit and bloat" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Notes trade-off: embedding gives atomic single-doc reads/writes; referencing avoids duplication and update anomalies" }
+    ],
+    "probes": {
+      "k1": "Would you embed 3 address tags or 50,000 usage logs?",
+      "k2": "What hard MongoDB limit hits unbounded embedded arrays?",
+      "k3": "What happens when shared author info changes across 1,000 embedded posts?"
+    },
+    "stretch": "How would you model a chat app where conversations can exceed 10,000 messages?",
+    "redFlags": ["Always embeds everything including unbounded logs", "Says MongoDB has no schema limits"],
+    "modelAnswer": "Embed bounded data read together (small metadata, 1-to-few subdocs) for single-query speed and atomicity. Reference unbounded arrays (usage logs, transactions, long messages) and frequently updated shared records so you stay far under the 16MB document cap and avoid updating copies everywhere.",
+    "hints": ["Think about the 16MB MongoDB document limit.", "Read together + bounded = embed.", "Unbounded growth or shared updates = reference."],
+    "hintReveals": [[], ["k1", "k2"], ["k1", "k2", "k3"]]
+  },
+  {
+    "id": "rqa-be-s-01",
+    "roleTags": ["backend", "full-stack"],
+    "phase": "tradeoffs",
+    "competency": "arch.concurrency",
+    "difficulty": 3,
+    "scored": true,
+    "spoken": "Two payment signals — redirect verification and webhook — arrive at the exact same millisecond. How do you guarantee a wallet is credited exactly once?",
+    "screen": "Design concurrency-safe idempotency in MongoDB without trusting client flags.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Enforces uniqueness in the database (unique index on paymentId/idempotency key), not just an if-exists check" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Performs atomic state transition (findOneAndUpdate with status != success or catches E11000) before crediting" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Credits wallet ($inc) only for the single winner that acquired the transition lock (ideally inside a DB transaction)" }
+    ],
+    "probes": {
+      "k1": "Why does findOne() followed by create() fail under concurrency?",
+      "k2": "What MongoDB error code signals a duplicate unique key winner/loser?",
+      "k3": "What if the process crashes right between marking transaction success and crediting the wallet?"
+    },
+    "stretch": "How does a MongoDB multi-document transaction or outbox pattern close the crash-between-writes gap?",
+    "redFlags": ["Uses only an in-memory Set or boolean flag", "Relies on check-then-insert without unique constraint"],
+    "modelAnswer": "Never use check-then-insert alone — both racers pass the check. Place a unique index on paymentId in MongoDB. Use an atomic conditional transition (`status: { $ne: 'success' }` -> `'success'`) or catch duplicate-key E11000 so only one request wins the lock. Wrap transaction update and wallet `$inc` in a MongoDB session/transaction so crashes can't leave half-applied credits.",
+    "hints": ["Both requests can pass findOne() before either writes.", "Let the database unique index pick exactly one winner.", "Wrap ledger status + wallet $inc in a transaction if possible."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]]
+  },
+  {
+    "id": "rqa-fs-j-04",
+    "roleTags": ["full-stack", "frontend", "backend"],
+    "phase": "applied",
+    "competency": "js.coding",
+    "difficulty": 1,
+    "scored": true,
+    "spoken": "Write a JavaScript function `isPalindrome` that ignores case and non-alphanumeric characters.",
+    "screen": "Implement `isPalindrome(text)`. Return `true` or `false`. Ignore spaces, punctuation, and letter casing.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Normalizes text by lowercasing and stripping non-alphanumeric chars" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Correctly checks palindrome symmetry (two pointers or reverse compare)" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Handles empty string / non-string gracefully" }
+    ],
+    "probes": {
+      "k1": "How do you ignore spaces and commas?",
+      "k2": "Compare two-pointer memory usage vs split-reverse-join.",
+      "k3": "What should an empty string return?"
+    },
+    "stretch": "Can you solve it in O(1) extra space without allocating a cleaned string copy?",
+    "redFlags": ["Fails case-insensitivity", "Mutates non-existent string methods"],
+    "modelAnswer": "Guard non-strings, strip non-alphanumeric chars and lowercase (`const clean = text.toLowerCase().replace(/[^a-z0-9]/g, '')`), then compare left/right pointers moving inward. Returns true in O(n) time (and O(1) extra space if skipping non-alnum chars in place).",
+    "hints": ["Lowercase first and remove /[^a-z0-9]/g.", "Compare start and end pointers moving inward.", "Empty string reads the same forward and backward."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]],
+    "code": {
+      "language": "javascript",
+      "starterCode": "/**\n * Return true if `text` is a palindrome ignoring case and non-alphanumeric characters.\n */\nfunction isPalindrome(text) {\n  // Write your solution here\n  return false;\n}\n",
+      "entry": "isPalindrome",
+      "visibleTests": [
+        { "name": "Sentence with punctuation", "args": ["A man, a plan, a canal: Panama"], "expected": true },
+        { "name": "Non-palindrome", "args": ["hello world"], "expected": false }
+      ],
+      "hiddenTests": [
+        { "name": "Empty string", "args": [""], "expected": true },
+        { "name": "Digits included", "args": ["1a2b2a1"], "expected": true },
+        { "name": "Non-string returns false", "args": [null], "expected": false }
+      ],
+      "expectedComplexity": "O(n) time"
+    }
+  },
+  {
+    "id": "rqa-fs-j-05",
+    "roleTags": ["full-stack", "frontend", "backend"],
+    "phase": "tradeoffs",
+    "competency": "arch.tradeoffs",
+    "difficulty": 1,
+    "scored": true,
+    "spoken": "What is the difference between pagination with skip/limit and cursor-based pagination?",
+    "screen": "Explain why skip/limit gets slower on deep pages and when cursor pagination is better.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Offset/skip scans and discards previous rows, slowing down on large offsets" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Cursor pagination seeks directly after the last seen indexed value (e.g., createdAt + _id)" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Notes offset allows jumping to page N easily while cursors handle inserts without duplicates/skips" }
+    ],
+    "probes": {
+      "k1": "What work does skip(10000).limit(20) do?",
+      "k2": "Why can offset pagination duplicate an item when new rows arrive?",
+      "k3": "When is plain page-number offset still totally fine?"
+    },
+    "stretch": "Why add `_id` as a tie-breaker alongside `createdAt` in a cursor?",
+    "redFlags": ["Claims skip(10000) jumps straight to row 10000 in O(1)"],
+    "modelAnswer": "Skip/limit scans and discards prior rows, getting slower at high offsets, and shifts results if new items arrive. Cursor pagination filters by an indexed last-seen key (like createdAt + _id tie-breaker) for constant-time feeds without duplicates. Offset is still simpler for small admin tables that need direct page numbers.",
+    "hints": ["Think about counting past 10,000 rows every time.", "What happens when someone inserts a new item on page 1 while you're on page 2?", "Admin tables like page numbers; infinite feeds love cursors."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]]
+  },
+  {
+    "id": "rqa-be-m-04",
+    "roleTags": ["backend", "full-stack"],
+    "phase": "fundamentals",
+    "competency": "node.errors",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "Why use a centralized Express error-handling middleware instead of returning res.status(500) in every controller?",
+    "screen": "Explain consistency, security (no stack leaks), logging, and thin controllers.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Guarantees uniform JSON error shape across every route" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Prevents leaking raw stack traces or secrets in production and centralizes logging/DB ErrorLog writes" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Keeps controllers clean by throwing typed ApiErrors passed via next(err)" }
+    ],
+    "probes": {
+      "k1": "How does Express recognize an error middleware function?",
+      "k2": "What should you strip before sending a 500 error to a client?",
+      "k3": "How does asyncHandler keep routes concise?"
+    },
+    "stretch": "How do you distinguish operational errors (400/404) from unexpected programmer bugs (500) when logging?",
+    "redFlags": ["Sends raw err.stack to clients in production"],
+    "modelAnswer": "A 4-arg Express middleware `(err, req, res, next)` guarantees one consistent error schema, strips sensitive stacks/details in production, writes structured logs / ErrorLog docs once for 5xx errors, and lets controllers stay thin by throwing typed ApiErrors.",
+    "hints": ["Think about the 4-argument signature in Express.", "You don't want duplicate try/catch formatting or leaked stack traces.", "Central place for logging 5xx errors."],
+    "hintReveals": [[], ["k1", "k2"], ["k1", "k2", "k3"]]
+  },
+  {
+    "id": "rqa-fe-j-03",
+    "roleTags": ["frontend", "full-stack"],
+    "phase": "applied",
+    "competency": "web.a11y",
+    "difficulty": 1,
+    "scored": true,
+    "spoken": "What breaks for users if you build a clickable button using a plain div with an onClick handler?",
+    "screen": "List keyboard, screen-reader, and focus differences between `<div>` and `<button>`.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Not keyboard-focusable (Tab) and ignores Enter/Space activation by default" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Screen readers do not announce it as an interactive button role" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Loses native disabled handling and form submit/button semantics" }
+    ],
+    "probes": {
+      "k1": "How does a keyboard-only user trigger a div onClick?",
+      "k2": "What does a screen reader hear on a bare div?",
+      "k3": "Why is using native <button type='button'> better than piling ARIA onto a div?"
+    },
+    "stretch": "Why does omitting `type='button'` inside a `<form>` sometimes cause surprising page reloads?",
+    "redFlags": ["Thinks adding cursor: pointer makes a div accessible"],
+    "modelAnswer": "A clickable div lacks Tab focus, Enter/Space key activation, disabled state handling, and the button role for screen readers. Always use a native `<button type='button'>` (or `type='submit'`) instead of reconstructing accessibility manually.",
+    "hints": ["Unplug your mouse and try pressing Tab then Enter.", "Think about what assistive tech announces.", "Native HTML gives focus, role, and keys for free."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]]
+  },
+  {
+    "id": "rqa-fs-m-05",
+    "roleTags": ["full-stack", "frontend", "backend"],
+    "phase": "applied",
+    "competency": "js.coding",
+    "difficulty": 2,
+    "scored": true,
+    "spoken": "There's a JavaScript chunking task on your screen. Walk me through how you guard invalid chunk sizes before coding.",
+    "screen": "Implement `chunkArray(items, size)` returning contiguous chunks of up to `size` items without mutating `items`.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Splits array into contiguous slices of length `size` (last chunk may be smaller)" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Guards invalid size (<=0 or non-finite) and non-array inputs without infinite loops" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Does not mutate the original input array" }
+    ],
+    "probes": {
+      "k1": "What happens if size is 0 or negative in a naive for-loop?",
+      "k2": "How does slice handle the final shorter chunk?",
+      "k3": "What is the time complexity?"
+    },
+    "stretch": "How does chunking help when batch-upserting vectors to a rate-limited API?",
+    "redFlags": ["Infinite loop when size <= 0", "Uses splice() mutating caller input"],
+    "modelAnswer": "Guard `!Array.isArray(items) || !Number.isInteger(size) || size <= 0` returning []. Loop `i = 0; i < items.length; i += size` and push `items.slice(i, i + size)`. Slice handles the final partial chunk cleanly without mutating the input array. O(n) time and space.",
+    "hints": ["Check size <= 0 first so the loop never stalls.", "Increment index i by size each step.", "Use slice(i, i + size) so input stays untouched."],
+    "hintReveals": [[], ["k2"], ["k1", "k3"]],
+    "code": {
+      "language": "javascript",
+      "starterCode": "/**\n * Split `items` into chunks of up to `size` items without mutating `items`.\n * Return [] for invalid `items` or `size <= 0`.\n */\nfunction chunkArray(items, size) {\n  // Write your solution here\n  return [];\n}\n",
+      "entry": "chunkArray",
+      "visibleTests": [
+        { "name": "Splits evenly and remainder", "args": [[1, 2, 3, 4, 5], 2], "expected": [[1, 2], [3, 4], [5]] },
+        { "name": "Invalid size returns empty", "args": [[1, 2, 3], 0], "expected": [] }
+      ],
+      "hiddenTests": [
+        { "name": "Chunk larger than array", "args": [[1, 2], 10], "expected": [[1, 2]] },
+        { "name": "Negative size safe", "args": [[1, 2, 3], -2], "expected": [] },
+        { "name": "Empty array", "args": [[], 3], "expected": [] }
+      ],
+      "expectedComplexity": "O(n) time, O(n) space"
+    }
+  },
+  {
+    "id": "rqa-fs-s-03",
+    "roleTags": ["full-stack", "frontend", "backend"],
+    "phase": "tradeoffs",
+    "competency": "arch.ai_judgment",
+    "difficulty": 3,
+    "scored": true,
+    "spoken": "An AI coding tool wrote a working feature quickly, but you have five minutes to review before merging. What high-impact things do you inspect first?",
+    "screen": "Prioritize security, correctness, scope, and failure modes over formatting.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Checks trust boundaries: auth/authorization scoping (userId), input validation, secret exposure" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Checks concurrency, idempotency, error handling, and silent failure/hallucinated APIs" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Checks tests assert real behavior (not mocked pass-throughs) and diffs match minimal scope" }
+    ],
+    "probes": {
+      "k1": "What AI-generated auth mistake happens most often in multi-user APIs?",
+      "k2": "Why can AI-written tests give false confidence?",
+      "k3": "How do you verify an AI didn't invent a deprecated or nonexistent config flag?"
+    },
+    "stretch": "Give an example where 'working on happy path' hides a catastrophic production bug.",
+    "redFlags": ["Focuses only on prettier formatting or variable naming", "Says if it compiles and tests pass, merge immediately"],
+    "modelAnswer": "Treat AI output like an unvetted PR: (1) trust boundaries — userId scoping, server-side validation, secrets; (2) failure modes — race conditions, non-atomic writes, fake fallbacks, unhandled 429/500s; (3) real dependency/API verification (no hallucinated flags); and (4) tests that check edge cases rather than mocking away the bug.",
+    "hints": ["Start with security and data integrity, not style.", "Watch for silent fallbacks and fake green tests.", "Verify every package option or API flag actually exists."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]]
+  },
+  {
+    "id": "rqa-be-s-02",
+    "roleTags": ["backend", "full-stack"],
+    "phase": "tradeoffs",
+    "competency": "arch.tradeoffs",
+    "difficulty": 3,
+    "scored": true,
+    "spoken": "Your app calls an LLM API whose free tier is capped tightly. How do you balance cost, latency, and answer quality?",
+    "screen": "Discuss model routing, prompt size control, caching, and graceful degradation.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Moves deterministic logic (state, scoring math, routing) into code instead of burning LLM calls" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Bounds prompt size (sliding window, curated summaries/manifests) rather than resending full history" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Uses model tiering/fallback, caching, and honest retry states on 429 exhaustion" }
+    ],
+    "probes": {
+      "k1": "Which parts of an AI workflow should never use an LLM call?",
+      "k2": "Why does resending full transcript history hurt both credits and quality?",
+      "k3": "What should happen gracefully when the primary model hits 429?"
+    },
+    "stretch": "Why is putting two conflicting jobs inside one call risky, yet sometimes cheaper than two calls?",
+    "redFlags": ["Assumes unlimited free LLM calls", "Suggests retrying 429 forever"],
+    "modelAnswer": "Offload state, validation, math, and static content to code/banks. Keep contexts linear with sliding windows and compact briefs instead of full dumps. Route heavy reasoning selectively or fall back to cheaper models on 429, cache extracted digests, and expose honest Retry states instead of fabricating responses.",
+    "hints": ["Ask: does this step actually require an LLM?", "Quadratic token burn comes from resending full history.", "Combine fallback routing with caching."],
+    "hintReveals": [[], ["k1"], ["k1", "k2"]]
+  },
+  {
+    "id": "rqa-fe-s-02",
+    "roleTags": ["frontend", "full-stack"],
+    "phase": "applied",
+    "competency": "security.frontend",
+    "difficulty": 3,
+    "scored": true,
+    "spoken": "How do you safely execute user-submitted JavaScript in the browser without putting your main app session at risk?",
+    "screen": "Explain isolation boundaries: opaque-origin iframe sandbox, Web Worker, CSP, and timeouts.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Never runs untrusted code on the main window origin (cookies, localStorage, DOM tokens exposed)" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Isolates inside a sandboxed iframe (`sandbox='allow-scripts'`, no `allow-same-origin`) + Web Worker" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Enforces a hard kill timeout for infinite loops and strict CSP (`default-src 'none'`) blocking network access" }
+    ],
+    "probes": {
+      "k1": "Why is adding `allow-same-origin` alongside `allow-scripts` dangerous?",
+      "k2": "What stops `while(true){}` from freezing the user's tab?",
+      "k3": "How do you pass test inputs/outputs across the boundary safely?"
+    },
+    "stretch": "Why must client-side test results still be labeled 'self-run' instead of authoritative grading?",
+    "redFlags": ["Suggests plain eval() on the main app page is safe"],
+    "modelAnswer": "Never run untrusted JS on the main origin — eval/Function can read in-memory state, DOM, and auth tokens. Isolate it inside a `<iframe sandbox='allow-scripts'>` (opaque origin, NO allow-same-origin) with a CSP blocking network (`default-src 'none'`), spawn a Blob Web Worker, kill on a hard timer (~3s), and communicate via validated postMessage. Label results 'self-run' since users control their own browser.",
+    "hints": ["Separate the execution origin from your app origin.", "Adding allow-same-origin lets the iframe remove its own sandbox.", "Web Workers can be forcefully terminated on infinite loops."],
+    "hintReveals": [[], ["k2"], ["k1", "k3"]]
+  },
+  {
+    "id": "rqa-be-j-03",
+    "roleTags": ["backend", "full-stack"],
+    "phase": "fundamentals",
+    "competency": "http.rest",
+    "difficulty": 1,
+    "scored": true,
+    "spoken": "What does it mean for an HTTP endpoint to be idempotent, and why does that matter on slow networks?",
+    "screen": "Compare POST vs PUT/DELETE idempotency and duplicate retries.",
+    "keypoints": [
+      { "id": "k1", "tier": "must", "weight": 3, "text": "Calling an idempotent operation multiple times produces the same final state as calling it once" },
+      { "id": "k2", "tier": "must", "weight": 3, "text": "Prevents duplicate side effects (double orders, duplicate messages) when clients retry after timeouts" },
+      { "id": "k3", "tier": "should", "weight": 2, "text": "Shows how a client-generated idempotency key (like turnId) makes POST safe to retry" }
+    ],
+    "probes": {
+      "k1": "Is charging a credit card idempotent by default?",
+      "k2": "What happens if a phone drops signal right after the server saves a message?",
+      "k3": "How can a POST route safely ignore a retried request?"
+    },
+    "stretch": "Why return the cached result of the original request instead of throwing a 500 on duplicate key?",
+    "redFlags": ["Confuses idempotent with read-only"],
+    "modelAnswer": "Idempotent means repeating the exact request yields the same server state as sending it once. On flaky networks, clients retry timeouts; without idempotency, POST requests create duplicate rows or double-charge. Adding a unique client-generated idempotency key (e.g., turnId or order key) lets the server safely ignore repeats.",
+    "hints": ["Think about pressing Pay twice on slow Wi-Fi.", "PUT/DELETE target a fixed state; raw POST usually appends.", "A unique client ID lets the server recognize duplicates."],
+    "hintReveals": [[], ["k1"], ["k1", "k3"]]
+  }
+]
