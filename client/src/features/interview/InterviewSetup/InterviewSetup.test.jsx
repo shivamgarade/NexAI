@@ -32,13 +32,69 @@ describe('InterviewSetup Component', () => {
     expect(defaultProps.onDifficultyChange).toHaveBeenCalledWith('senior');
   });
 
-  it('triggers onStart when Enter Simulation Arena is clicked', () => {
-    render(<InterviewSetup {...defaultProps} />);
-    const startBtn = screen.getByRole('button', {
+  it('triggers onStart for live and simulation CTAs with accurate button labels', () => {
+    const { rerender } = render(<InterviewSetup {...defaultProps} isSimulation={false} />);
+    const liveStartBtn = screen.getByRole('button', {
+      name: /Start Technical Interview/i,
+    });
+    fireEvent.click(liveStartBtn);
+    expect(defaultProps.onStart).toHaveBeenCalledTimes(1);
+
+    rerender(<InterviewSetup {...defaultProps} isSimulation />);
+    const simStartBtn = screen.getByRole('button', {
       name: /Enter Simulation Arena/i,
     });
-    fireEvent.click(startBtn);
-    expect(defaultProps.onStart).toHaveBeenCalled();
+    fireEvent.click(simStartBtn);
+    expect(defaultProps.onStart).toHaveBeenCalledTimes(2);
+  });
+
+  it('pluralizes session count accurately for 0, 1, and multiple sessions', () => {
+    const { rerender } = render(<InterviewSetup {...defaultProps} sessions={[]} />);
+    expect(screen.getByText('0 sessions')).toBeInTheDocument();
+
+    rerender(
+      <InterviewSetup
+        {...defaultProps}
+        sessions={[
+          {
+            _id: 's1',
+            role: 'Frontend React',
+            difficulty: 'mid',
+            topic: 'Hooks',
+            status: 'completed',
+            scorecard: { overallScore: 88 },
+            createdAt: new Date().toISOString(),
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText('1 session')).toBeInTheDocument();
+
+    rerender(
+      <InterviewSetup
+        {...defaultProps}
+        sessions={[
+          {
+            _id: 's1',
+            role: 'Frontend React',
+            difficulty: 'mid',
+            topic: 'Hooks',
+            status: 'completed',
+            scorecard: { overallScore: 88 },
+            createdAt: new Date().toISOString(),
+          },
+          {
+            _id: 's2',
+            role: 'Node.js Backend',
+            difficulty: 'senior',
+            topic: 'Event Loop',
+            status: 'in_progress',
+            createdAt: new Date().toISOString(),
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText('2 sessions')).toBeInTheDocument();
   });
 
   it('renders voice engine options and triggers onVoiceEngineChange', () => {

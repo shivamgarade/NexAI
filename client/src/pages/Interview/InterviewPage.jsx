@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CreditCard, Mic, Menu } from 'lucide-react';
-import { PageHeader } from '@/components/common/PageHeader';
+import { CreditCard, Mic, Menu, Zap } from 'lucide-react';
 import { IconButton } from '@/components/ui/IconButton';
 import {
   InterviewSetup,
@@ -10,6 +9,7 @@ import {
 } from '@/features/interview';
 import { useInterviewStore } from '@/store/interviewStore';
 import { useAuthStore } from '@/store/authStore';
+import { useWalletStore } from '@/store/walletStore';
 import { useUiStore } from '@/store/uiStore';
 import { ROUTES } from '@/constants/routes';
 import { cn } from '@/lib/utils/cn';
@@ -19,7 +19,13 @@ export default function InterviewPage() {
   const navigate = useNavigate();
   const setDrawerOpen = useUiStore((state) => state.setDrawerOpen);
   const user = useAuthStore((state) => state.user);
+  const governance = useWalletStore((state) => state.governance);
+  const fetchWallet = useWalletStore((state) => state.fetchWallet);
+
   const creditsRemaining = user?.wallet?.creditsRemaining ?? 0;
+  const isQuotaMode = governance?.billingEnforcementMode !== 'credit_strict';
+  const quotaRemaining = governance?.dailyRequestsRemaining ?? 1500;
+  const quotaLimit = governance?.dailyGeminiQuotaLimit ?? 1500;
 
   const {
     currentSession,
@@ -58,7 +64,8 @@ export default function InterviewPage() {
 
   useEffect(() => {
     fetchSessions();
-  }, [fetchSessions]);
+    fetchWallet();
+  }, [fetchSessions, fetchWallet]);
 
   const handleStart = () => {
     startInterview({
@@ -76,17 +83,29 @@ export default function InterviewPage() {
 
   const isArenaActive = Boolean(currentSession && !scorecard);
 
-  // Lock outer window scroll when inside active interview arena
+  // Lock outer window scroll only on desktop split-cockpit view so mobile/tablet can scroll naturally
   useEffect(() => {
-    if (isArenaActive) {
-      document.body.style.overflow = 'hidden';
-    } else {
+    if (!isArenaActive || typeof window === 'undefined') {
       document.body.style.overflow = '';
+      return undefined;
     }
+
+    const mediaQuery = window.matchMedia('(min-width: 1024px)');
+    const syncOverflow = () => {
+      document.body.style.overflow = mediaQuery.matches ? 'hidden' : '';
+    };
+    syncOverflow();
+    mediaQuery.addEventListener?.('change', syncOverflow);
+
     return () => {
+      mediaQuery.removeEventListener?.('change', syncOverflow);
       document.body.style.overflow = '';
     };
   }, [isArenaActive]);
+
+  const quotaTooltip = isQuotaMode
+    ? `Daily Quota: ${quotaRemaining.toLocaleString()} / ${quotaLimit.toLocaleString()} calls remaining. Click to view usage.`
+    : `Wallet Credits: ${creditsRemaining.toLocaleString()} remaining. Click to recharge.`;
 
   return (
     <div className={cn(styles.pageContainer, isArenaActive && styles.arenaPageContainer)}>
@@ -110,16 +129,31 @@ export default function InterviewPage() {
             </div>
 
             <div className={styles.actionsGroup}>
-              <div
+              <button
+                type="button"
                 className={styles.creditPill}
                 onClick={handleRechargeClick}
-                role="button"
-                tabIndex={0}
-                title="Wallet Credits"
+                title={quotaTooltip}
+                aria-label={quotaTooltip}
               >
-                <CreditCard size={13} />
-                <span>{creditsRemaining} credits</span>
-              </div>
+                {isQuotaMode ? (
+                  <>
+                    <Zap size={13} className={styles.quotaIcon} />
+                    <span>
+                      {quotaRemaining.toLocaleString()} / {quotaLimit.toLocaleString()}
+                      <span className={styles.quotaSuffix}> daily</span>
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <CreditCard size={13} />
+                    <span>
+                      {creditsRemaining.toLocaleString()}{' '}
+                      {creditsRemaining === 1 ? 'credit' : 'credits'}
+                    </span>
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </header>

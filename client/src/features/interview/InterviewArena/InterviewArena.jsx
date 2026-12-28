@@ -9,9 +9,7 @@ import {
   Square,
   Award,
   Copy,
-  Check,
   Bot,
-  User,
   Clock,
   ArrowLeft,
   Plus,
@@ -21,16 +19,13 @@ import {
   ChevronUp,
   Code2,
   Sparkles,
-  AlertCircle,
-  X,
   FastForward,
   FileText,
-  Terminal,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { Card } from '@/components/ui/Card';
 import { InterviewCodeEditor, STARTER_TEMPLATES } from '../InterviewCodeEditor/InterviewCodeEditor';
+import { useWalletStore } from '@/store/walletStore';
 import { toast } from '@/components/ui/Toast';
 import { MarkdownRenderer } from '@/features/chat/MarkdownRenderer/MarkdownRenderer';
 import {
@@ -132,9 +127,10 @@ export function InterviewArena({
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isPastTurnsOpen, setIsPastTurnsOpen] = useState(false);
   const [showConcludeConfirm, setShowConcludeConfirm] = useState(false);
-  const [hasCopiedTranscript, setHasCopiedTranscript] = useState(false);
   const [isSpeechSupported, setIsSpeechSupported] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const governance = useWalletStore((state) => state.governance);
+  const isQuotaMode = governance?.billingEnforcementMode !== 'credit_strict';
 
   const recognitionRef = useRef(null);
   const textareaRef = useRef(null);
@@ -429,9 +425,7 @@ export function InterviewArena({
 
     try {
       await navigator.clipboard.writeText(transcriptText);
-      setHasCopiedTranscript(true);
       toast.success('Complete interview transcript copied to clipboard');
-      setTimeout(() => setHasCopiedTranscript(false), 2000);
     } catch {
       toast.error('Failed to copy transcript');
     }
@@ -489,7 +483,7 @@ export function InterviewArena({
               aria-label="Back to Setup"
             >
               <ArrowLeft size={14} />
-              <span>Setup</span>
+              <span className={styles.backBtnLabel}>Setup</span>
             </button>
           )}
 
@@ -522,8 +516,15 @@ export function InterviewArena({
               <Clock size={12} />
               <span>{formatTimer(elapsedSeconds)}</span>
             </div>
-            <span className={styles.creditEstimateNotice} title="Estimated session credit consumption">
-              ~{estimatedCreditsUsed} cr
+            <span
+              className={styles.creditEstimateNotice}
+              title={
+                isQuotaMode
+                  ? 'Running in Daily Quota mode'
+                  : 'Estimated session credit consumption'
+              }
+            >
+              {isQuotaMode ? 'Quota Mode' : `~${estimatedCreditsUsed} cr`}
             </span>
           </div>
         </div>
@@ -635,9 +636,14 @@ export function InterviewArena({
           {/* Active Question Card */}
           <div className={styles.problemCard}>
             <div className={styles.problemHeader}>
-              <div className={styles.topicPill}>
-                <Sparkles size={12} />
-                <span>{parsedQuestion.topicTag}</span>
+              <div className={styles.problemMetaLeft}>
+                <span className={styles.questionBadge}>
+                  Question {questionNumber} of {BENCHMARK_QUESTIONS_TOTAL}
+                </span>
+                <div className={styles.topicPill}>
+                  <Sparkles size={12} />
+                  <span>{parsedQuestion.topicTag}</span>
+                </div>
               </div>
 
               {/* Compact Audio Status Bar */}
@@ -909,13 +915,23 @@ export function InterviewArena({
       {/* 3. Conclude Confirmation Modal Dialog                         */}
       {/* ------------------------------------------------------------- */}
       {showConcludeConfirm && (
-        <div className={styles.modalBackdrop} onClick={() => setShowConcludeConfirm(false)}>
-          <div className={styles.confirmModal} onClick={(e) => e.stopPropagation()}>
+        <div
+          className={styles.modalBackdrop}
+          onClick={() => setShowConcludeConfirm(false)}
+          role="presentation"
+        >
+          <div
+            className={styles.confirmModal}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="conclude-modal-title"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className={styles.confirmHeader}>
               <div className={styles.confirmIconWrap}>
                 <Award size={18} className={styles.confirmAwardIcon} />
               </div>
-              <h3>Conclude Technical Interview?</h3>
+              <h3 id="conclude-modal-title">Conclude Technical Interview?</h3>
             </div>
             <p className={styles.confirmBody}>
               Are you ready to submit your interview session for comprehensive AI competency

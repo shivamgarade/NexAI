@@ -191,17 +191,17 @@ export function InterviewSetup({
               </div>
             </div>
 
-            {/* Compact Voice & Engine Settings */}
+            {/* Compact Voice & Mode Settings */}
             <div className={styles.optionsRow}>
               <div className={styles.voiceSection}>
-                <span className={styles.optionLabel}>Voice:</span>
-                <div className={styles.voiceToggleGroup} role="radiogroup" aria-label="Voice Engine">
+                <span className={styles.optionLabel}>Voice Engine</span>
+                <div className={styles.voiceToggleGroup} role="group" aria-label="Voice Engine">
                   <button
                     type="button"
                     className={cn(styles.optionPill, voiceEngine === 'edge' && styles.optionPillActive)}
                     onClick={() => onVoiceEngineChange && onVoiceEngineChange('edge')}
                     aria-pressed={voiceEngine === 'edge'}
-                    title="Free, ultra-fast browser voice"
+                    title="Free, ultra-fast neural voice"
                   >
                     <Zap size={12} />
                     <span>Edge Neural (Free)</span>
@@ -220,15 +220,19 @@ export function InterviewSetup({
               </div>
 
               {onToggleSimulation && (
-                <button
-                  type="button"
-                  className={cn(styles.simToggleBtn, isSimulation && styles.simActive)}
-                  onClick={onToggleSimulation}
-                  title="Toggle Zero-Token Simulation mode"
-                >
-                  <Zap size={12} />
-                  <span>{isSimulation ? 'Simulation Mode' : 'Live AI'}</span>
-                </button>
+                <div className={styles.modeSection}>
+                  <span className={styles.optionLabel}>Mode</span>
+                  <button
+                    type="button"
+                    className={cn(styles.simToggleBtn, isSimulation && styles.simActive)}
+                    onClick={onToggleSimulation}
+                    aria-pressed={isSimulation}
+                    title="Toggle Zero-Token Simulation mode"
+                  >
+                    <Zap size={12} />
+                    <span>{isSimulation ? 'Simulation Mode' : 'Live AI'}</span>
+                  </button>
+                </div>
               )}
             </div>
 
@@ -242,7 +246,6 @@ export function InterviewSetup({
                 disabled={!role.trim() || !topic.trim() || isStarting}
                 loading={isStarting}
                 leftIcon={<Play size={16} />}
-                aria-label="Enter Simulation Arena"
               >
                 {isSimulation ? 'Enter Simulation Arena' : 'Start Technical Interview'}
               </Button>
@@ -259,7 +262,9 @@ export function InterviewSetup({
                 <h3 className={styles.historyTitle}>Recent Interviews</h3>
               </div>
               <div className={styles.historyStats}>
-                <span className={styles.statsBadge}>{sessions.length} sessions</span>
+                <span className={styles.statsBadge}>
+                  {sessions.length} {sessions.length === 1 ? 'session' : 'sessions'}
+                </span>
                 {avgScore !== null && (
                   <span className={styles.statsBadge}>Avg: {avgScore}%</span>
                 )}
@@ -282,6 +287,12 @@ export function InterviewSetup({
                       key={sess._id}
                       className={styles.sessionItem}
                       onClick={() => onSelectSession(sess._id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onSelectSession(sess._id);
+                        }
+                      }}
                       role="button"
                       tabIndex={0}
                     >
