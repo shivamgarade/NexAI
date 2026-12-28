@@ -348,6 +348,8 @@ export const listItems = asyncHandler(async (req, res) => {
       filter.type = 'document';
     } else if (tab === 'files') {
       filter.type = 'file';
+    } else if (tab === 'images') {
+      filter.type = 'image';
     } else if (tab === 'interviews') {
       filter.type = 'interview';
     }
@@ -374,7 +376,7 @@ export const listItems = asyncHandler(async (req, res) => {
   }
 
   // Run queries in parallel: items, total count, distinct tags, and tab breakdown counts
-  const [items, total, allTags, countAll, countNotes, countDocs, countFiles, countInterviews] =
+  const [items, total, allTags, countAll, countNotes, countDocs, countFiles, countImages, countInterviews] =
     await Promise.all([
       LibraryItem.find(filter).sort(sortObj).skip(skip).limit(numericLimit).lean(),
       LibraryItem.countDocuments(filter),
@@ -383,6 +385,7 @@ export const listItems = asyncHandler(async (req, res) => {
       LibraryItem.countDocuments({ userId: req.user._id, type: { $in: ['link', 'note'] } }),
       LibraryItem.countDocuments({ userId: req.user._id, type: 'document' }),
       LibraryItem.countDocuments({ userId: req.user._id, type: 'file' }),
+      LibraryItem.countDocuments({ userId: req.user._id, type: 'image' }),
       LibraryItem.countDocuments({ userId: req.user._id, type: 'interview' }),
     ]);
 
@@ -399,6 +402,7 @@ export const listItems = asyncHandler(async (req, res) => {
         notes_links: countNotes,
         documents: countDocs,
         files: countFiles,
+        images: countImages,
         interviews: countInterviews,
       },
     },
@@ -599,6 +603,8 @@ export const searchItems = asyncHandler(async (req, res) => {
       typeFilter = 'file';
     } else if (tab === 'interviews') {
       typeFilter = 'interview';
+    } else if (tab === 'images') {
+      typeFilter = 'image';
     }
   } else if (type) {
     typeFilter = type;

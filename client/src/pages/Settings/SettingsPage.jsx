@@ -29,6 +29,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useChatStore } from '@/store/chatStore';
 import { useWalletStore } from '@/store/walletStore';
 import { MemoryManager } from '@/features/memory';
+import { ImageSettingsSection } from '@/features/images';
 import { ROUTES } from '@/constants/routes';
 import { cn } from '@/lib/utils/cn';
 import styles from './SettingsPage.module.scss';
@@ -416,6 +417,12 @@ export default function SettingsPage() {
                   </div>
                 </Card.Body>
               </Card>
+
+              <Card padding="md" className={styles.sectionCard}>
+                <Card.Body className={styles.cardBody}>
+                  <ImageSettingsSection mode="config" />
+                </Card.Body>
+              </Card>
             </div>
           )}
 
@@ -523,6 +530,12 @@ export default function SettingsPage() {
                   >
                     View Detailed Wallet &amp; Ledger
                   </Button>
+                </Card.Body>
+              </Card>
+
+              <Card padding="md" className={styles.sectionCard}>
+                <Card.Body className={styles.cardBody}>
+                  <ImageSettingsSection mode="quota" />
                 </Card.Body>
               </Card>
             </div>

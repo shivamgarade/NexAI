@@ -1,6 +1,7 @@
 import { env } from '../config/env.js';
 import { getGeminiClient, getModelName } from '../config/gemini.js';
 import { GeneratedImage } from '../models/GeneratedImage.js';
+import { LibraryItem } from '../models/LibraryItem.js';
 import { UsageLog } from '../models/UsageLog.js';
 import { storageService } from './storage.service.js';
 import { deductCredits } from './credit.service.js';
@@ -575,6 +576,40 @@ export async function generateAndStoreImage({
     creditsDeducted,
     neuronsEstimated: result.neuronsEstimated,
   });
+
+  // Automatically catalog every generated image into the user's Library Images tab
+  if (userId) {
+    try {
+      const safeTitle = prompt.slice(0, 80).trim() || 'Generated Image';
+      const libraryItem = await LibraryItem.create({
+        userId,
+        type: 'image',
+        title: safeTitle,
+        summary: `Generated with ${result.provider} (${result.model}) at ${width}×${height}.`,
+        content: prompt,
+        url: uploaded.url,
+        category: 'other',
+        fileFormat: result.ext,
+        fileName,
+        mimeType: result.mimeType,
+        size: uploaded.size || result.buffer.length,
+        tags: Array.from(new Set(['ai-generated', 'image', result.provider])),
+        imageMeta: {
+          provider: result.provider,
+          model: result.model,
+          width,
+          height,
+          aspectRatio,
+          seed: result.seed,
+          generatedImageId: record._id,
+        },
+      });
+      record.libraryItemId = libraryItem._id;
+      await record.save();
+    } catch (libErr) {
+      logger.warn({ err: libErr.message }, 'Failed to auto-save generated image to Library');
+    }
+  }
 
   return {
     image: record,

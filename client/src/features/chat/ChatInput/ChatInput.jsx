@@ -25,6 +25,7 @@ import { ModelSelectorPopover } from '../ModelSelector';
 import { AttachContextPopover } from './AttachContextPopover';
 import { AttachedContextPreview } from './AttachedContextPreview';
 import { useChatStore, AVAILABLE_MODELS, MORE_MODELS } from '@/store/chatStore';
+import { useAuthStore } from '@/store/authStore';
 import { useSkillStore } from '@/store/skillStore';
 import { useSpeechRecognition } from '@/hooks/useSpeechRecognition';
 import { libraryApi } from '@/lib/api/library.api';
@@ -64,9 +65,11 @@ export function ChatInput({ prefillValue, onClearPrefill }) {
 
   const [input, setInput] = useState('');
   const [attachedContexts, setAttachedContexts] = useState([]);
+  const defaultImageRatio = useAuthStore((state) => state.user?.settings?.imageAspectRatio) || '1:1';
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [isAttachModalOpen, setIsAttachModalOpen] = useState(false);
   const [isImageMode, setIsImageMode] = useState(false);
+  const [imageAspectRatio, setImageAspectRatio] = useState(defaultImageRatio);
   const [selectedPromptForVariables, setSelectedPromptForVariables] = useState(null);
   const textareaRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -370,12 +373,14 @@ export function ChatInput({ prefillValue, onClearPrefill }) {
       textareaRef.current.style.height = '24px';
     }
     const enabledTools = isImageMode ? ['generate_image'] : undefined;
+    const chosenRatio = isImageMode ? imageAspectRatio : undefined;
     if (isImageMode) {
       setIsImageMode(false);
     }
     await sendMessage(messageToSend, attachments, {
       skill: activeSkill,
       ...(enabledTools ? { enabledTools } : {}),
+      ...(chosenRatio ? { imageAspectRatio: chosenRatio } : {}),
     });
   };
 
@@ -675,7 +680,9 @@ export function ChatInput({ prefillValue, onClearPrefill }) {
           <div className={styles.activeSkillPill}>
             <ImagePlus size={13} className={styles.activeSkillIcon} />
             <span className={styles.activeSkillName}>Create Image</span>
-            <span className={styles.activeSkillTools}>• Free-tier FLUX</span>
+            <span className={styles.activeSkillTools}>
+              • {imageAspectRatio === '1:1-fast' ? '512px Fast' : imageAspectRatio}
+            </span>
             <button
               type="button"
               className={styles.activeSkillRemoveBtn}
@@ -740,7 +747,9 @@ export function ChatInput({ prefillValue, onClearPrefill }) {
               onSelect={(item) => setAttachedContexts((prev) => [...prev, item])}
               onUploadLocal={() => fileInputRef.current?.click()}
               onOpenSkills={() => setIsPickerOpen(true)}
-              onToggleImageMode={() => {
+              selectedImageRatio={isImageMode ? imageAspectRatio : defaultImageRatio}
+              onToggleImageMode={(ratio) => {
+                setImageAspectRatio(ratio || defaultImageRatio);
                 setIsImageMode(true);
                 setTimeout(() => textareaRef.current?.focus(), 0);
               }}

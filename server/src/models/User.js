@@ -54,6 +54,16 @@ const userSchema = new mongoose.Schema(
         type: Boolean,
         default: true,
       },
+      imageProvider: {
+        type: String,
+        enum: ['auto', 'cloudflare', 'nvidia', 'gemini'],
+        default: 'auto',
+      },
+      imageAspectRatio: {
+        type: String,
+        enum: ['1:1', '1:1-fast', '16:9', '9:16', '4:3', '3:4'],
+        default: '1:1',
+      },
       thinkingLevel: {
         type: String,
         enum: ['off', 'dynamic', 'low', 'medium', 'high'],

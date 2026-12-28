@@ -74,6 +74,7 @@ const messageSchema = new mongoose.Schema(
         url: { type: String, required: true },
         provider: { type: String, default: 'cloudflare' },
         model: { type: String, default: '' },
+        aspectRatio: { type: String, default: '1:1' },
         width: { type: Number, default: 1024 },
         height: { type: Number, default: 1024 },
         mimeType: { type: String, default: 'image/png' },

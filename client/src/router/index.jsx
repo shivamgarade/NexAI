@@ -17,7 +17,6 @@ const PromptsPage = lazy(() => import('@/pages/Prompts/PromptsPage'));
 const SkillsPage = lazy(() => import('@/pages/Skills/SkillsPage'));
 const AutomationsPage = lazy(() => import('@/pages/Automations/AutomationsPage'));
 const InterviewPage = lazy(() => import('@/pages/Interview/InterviewPage'));
-const ImagesPage = lazy(() => import('@/pages/Images/ImagesPage'));
 const SchemaPage = lazy(() => import('@/pages/Schema/SchemaPage'));
 const ProjectPage = lazy(() => import('@/pages/Project/ProjectPage'));
 const ProjectsGalleryPage = lazy(() => import('@/pages/Project/ProjectsGalleryPage'));
@@ -43,7 +42,7 @@ const appChildren = [
   { path: ROUTES.PROMPTS, element: <Navigate to={`${ROUTES.LIBRARY}?tab=prompts`} replace /> },
   { path: ROUTES.AUTOMATIONS, element: <Navigate to={`${ROUTES.LIBRARY}?tab=skills`} replace /> },
   { path: ROUTES.INTERVIEW, element: <InterviewPage /> },
-  { path: ROUTES.IMAGES, element: <ImagesPage /> },
+  { path: ROUTES.IMAGES, element: <Navigate to={`${ROUTES.LIBRARY}?tab=images`} replace /> },
   { path: ROUTES.SCHEMA, element: <Navigate to={ROUTES.CHAT} replace /> },
   { path: ROUTES.PROJECT_ID, element: <ProjectPage /> },
   { path: ROUTES.PROJECTS, element: <ProjectsGalleryPage /> },

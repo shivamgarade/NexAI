@@ -38,6 +38,88 @@
   animation: viewFadeIn 0.12s ease-out;
 }
 
+.ratioPickerGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-1) var(--space-1);
+}
+
+.ratioOptionBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-1);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: all var(--duration-fast) var(--ease-standard);
+
+  &:hover {
+    border-color: var(--color-accent);
+    color: var(--color-text-primary);
+    background-color: var(--color-bg-hover);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.ratioOptionActive {
+  border-color: var(--color-accent);
+  background-color: color-mix(in srgb, var(--color-accent) 14%, var(--color-bg-surface));
+  color: var(--color-accent-text);
+}
+
+.ratioGlyph {
+  display: block;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+}
+
+.ratioGlyph_1_1,
+.ratioGlyph_1_1_fast {
+  width: 14px;
+  height: 14px;
+}
+
+.ratioGlyph_16_9 {
+  width: 18px;
+  height: 10px;
+}
+
+.ratioGlyph_9_16 {
+  width: 10px;
+  height: 18px;
+}
+
+.ratioGlyph_4_3 {
+  width: 16px;
+  height: 12px;
+}
+
+.ratioGlyph_3_4 {
+  width: 12px;
+  height: 16px;
+}
+
+.ratioOptionLabel {
+  font-size: 11px;
+  font-weight: var(--weight-medium);
+}
+
+.ratioHint {
+  margin: var(--space-1) var(--space-2) var(--space-1);
+  font-size: 10.5px;
+  line-height: var(--leading-normal);
+  color: var(--color-text-muted);
+}
+
 @keyframes viewFadeIn {
   from {
     opacity: 0.6;
