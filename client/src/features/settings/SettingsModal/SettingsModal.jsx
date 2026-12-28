@@ -42,16 +42,16 @@ import { cn } from '@/lib/utils/cn';
 import styles from './SettingsModal.module.scss';
 
 const LIGHT_PRESETS = {
-  'Legacy Light': { bg: '#F9F9F9', fg: '#101010', accent: '#007ACC' },
-  'Pure White': { bg: '#FFFFFF', fg: '#0F172A', accent: '#4F46E5' },
+  'Default Light': { bg: '#F5F5F5', fg: '#141414', accent: '#2563EB' },
+  'Pure White': { bg: '#FFFFFF', fg: '#141414', accent: '#2563EB' },
   'Soft Cream': { bg: '#FBFBFB', fg: '#1C1917', accent: '#059669' },
   'GitHub Light': { bg: '#F6F8FA', fg: '#1F2328', accent: '#0969DA' },
   'Solarized Light': { bg: '#FDF6E3', fg: '#002B36', accent: '#268BD2' },
 };
 
 const DARK_PRESETS = {
-  'Default Dark': { bg: '#070708', fg: '#FFFFFF', accent: '#A2FF00' },
-  'Obsidian OLED': { bg: '#000000', fg: '#EDEDED', accent: '#8B5CF6' },
+  'Default Dark': { bg: '#0C0C0C', fg: '#FFFFFF', accent: '#2563EB' },
+  'Obsidian OLED': { bg: '#000000', fg: '#F5F5F5', accent: '#2563EB' },
   'Tokyo Night': { bg: '#1A1B26', fg: '#C0CAF5', accent: '#7AA2F7' },
   'Monokai Pro': { bg: '#2D2A2E', fg: '#FCFCFA', accent: '#FFD866' },
   'Nord Midnight': { bg: '#2E3440', fg: '#ECEFF4', accent: '#88C0D0' },
@@ -75,16 +75,19 @@ export function SettingsModal() {
   const [isDarkCodePreviewOpen, setIsDarkCodePreviewOpen] = useState(false);
 
   const customColors = user?.settings?.customColors || {};
-  const lightBg = customColors.lightBg || '#F9F9F9';
-  const lightFg = customColors.lightFg || '#101010';
-  const lightAccent = customColors.lightAccent || '#007ACC';
+  const lightBg = customColors.lightBg || '#F5F5F5';
+  const lightFg = customColors.lightFg || '#141414';
+  const lightAccent = customColors.lightAccent || '#2563EB';
 
-  const darkBg = customColors.darkBg || '#070708';
+  const isLegacyDarkAccent =
+    typeof customColors.darkAccent === 'string' &&
+    customColors.darkAccent.trim().toUpperCase() === '#A2FF00';
+  const darkBg = customColors.darkBg || '#0C0C0C';
   const darkFg = customColors.darkFg || '#FFFFFF';
-  const darkAccent = customColors.darkAccent || '#A2FF00';
+  const darkAccent = !isLegacyDarkAccent && customColors.darkAccent ? customColors.darkAccent : '#2563EB';
 
   const handleLightPresetChange = (presetName) => {
-    const preset = LIGHT_PRESETS[presetName] || LIGHT_PRESETS['Legacy Light'];
+    const preset = LIGHT_PRESETS[presetName] || LIGHT_PRESETS['Default Light'];
     updateSettings({
       themePresetLight: presetName,
       customColors: {
@@ -793,7 +796,12 @@ export function SettingsModal() {
                       </div>
                       <select
                         className={styles.nativeDropdown}
-                        value={user?.settings?.themePresetLight || 'Legacy Light'}
+                        value={
+                      user?.settings?.themePresetLight &&
+                      LIGHT_PRESETS[user.settings.themePresetLight]
+                        ? user.settings.themePresetLight
+                        : 'Default Light'
+                    }
                         onChange={(e) => handleLightPresetChange(e.target.value)}
                         aria-label="Light theme preset"
                       >

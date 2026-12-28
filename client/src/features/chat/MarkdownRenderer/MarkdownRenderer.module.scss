@@ -85,18 +85,18 @@
 
   .inlineCode {
     padding: 2px 6px;
-    border-radius: 6px;
-    background-color: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-bg-elevated);
+    border: 1px solid var(--color-border);
     font-family: var(--font-mono);
     font-size: 0.88em;
-    color: #f87171;
+    color: var(--color-accent-text);
     word-break: break-word;
 
     :global([data-theme='light']) & {
-      background-color: rgba(0, 0, 0, 0.05);
-      border-color: rgba(0, 0, 0, 0.08);
-      color: #dc2626;
+      background-color: var(--color-bg-hover);
+      border-color: var(--color-border);
+      color: var(--color-accent-text);
     }
   }
 

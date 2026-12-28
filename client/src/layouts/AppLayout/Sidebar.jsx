@@ -599,7 +599,7 @@ export function Sidebar({ onItemClick, isMobile = false }) {
                       <Folder
                         size={14}
                         className={styles.itemIcon}
-                        style={{ color: proj.color || '#8b5cf6' }}
+                        style={{ color: proj.color || 'var(--color-accent-text)' }}
                       />
                       <span className={styles.itemTitle}>{proj.name}</span>
                       <div
@@ -767,7 +767,7 @@ export function Sidebar({ onItemClick, isMobile = false }) {
                                   </span>
                                   <Folder
                                     size={13}
-                                    style={{ color: proj.color || '#8b5cf6' }}
+                                    style={{ color: proj.color || 'var(--color-accent-text)' }}
                                     className={styles.groupFolderIcon}
                                   />
                                   <span className={styles.groupName}>{proj.name}</span>
