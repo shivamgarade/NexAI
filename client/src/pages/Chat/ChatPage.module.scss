@@ -132,12 +132,13 @@
     var(--color-bg-app) 55%,
     var(--color-bg-app) 100%
   );
-  padding: var(--space-2) 0 max(var(--space-2), env(safe-area-inset-bottom, 0px));
-  margin-top: calc(-1 * var(--space-12));
+  padding: var(--space-2) 0 max(var(--space-1), env(safe-area-inset-bottom, 0px));
+  margin-top: calc(-1 * var(--space-10));
   pointer-events: none;
 
   @include up(md) {
     padding: var(--space-2) 0 calc(var(--space-6) + var(--space-1));
+    margin-top: calc(-1 * var(--space-12));
     transform: translateZ(0);
     will-change: transform;
   }

@@ -34,9 +34,15 @@ export default function App() {
     import('virtual:pwa-register')
       .then(({ registerSW }) => {
         if (cancelled) return;
-        registerSW({
+        const updateSW = registerSW({
           onNeedRefresh() {
-            toast.info('A new version of NexAI is available. Refresh when ready to update.', 8000);
+            toast.info('A new version of NexAI is available.', {
+              duration: 0,
+              action: {
+                label: 'Update',
+                onClick: () => updateSW(true),
+              },
+            });
           },
         });
       })

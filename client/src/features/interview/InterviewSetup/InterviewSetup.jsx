@@ -107,7 +107,7 @@ export function InterviewSetup({
     <div className={styles.setupContainer}>
       <div className={styles.mainGrid}>
         <div className={styles.configColumn}>
-          <Card className={styles.setupCard} padding="lg">
+          <Card className={styles.setupCard} padding="none">
             <div className={styles.headerArea}>
               <h2 className={styles.title}>Start Practice Interview</h2>
               <p className={styles.subtitle}>
@@ -118,7 +118,7 @@ export function InterviewSetup({
             {/* Interview Type */}
             <div className={styles.formGroup}>
               <label className={styles.groupLabel}>Interview Type</label>
-              <div className={styles.segmentedControl}>
+              <div className={cn(styles.segmentedControl, styles.segmentedTwo)}>
                 {INTERVIEW_TYPES.map((t) => {
                   const active = interviewType === t.id;
                   return (
@@ -131,11 +131,11 @@ export function InterviewSetup({
                     >
                       <span className={styles.segmentInner}>
                         {t.id === 'capstone_viva' ? (
-                          <GraduationCap size={14} />
+                          <GraduationCap size={14} className={styles.segmentIcon} />
                         ) : (
-                          <BookOpen size={14} />
+                          <BookOpen size={14} className={styles.segmentIcon} />
                         )}
-                        {t.label}
+                        <span className={styles.segmentLabel}>{t.label}</span>
                       </span>
                     </button>
                   );
@@ -146,7 +146,7 @@ export function InterviewSetup({
             {/* Mode: Strict vs Coach */}
             <div className={styles.formGroup}>
               <label className={styles.groupLabel}>Session Mode</label>
-              <div className={styles.segmentedControl}>
+              <div className={cn(styles.segmentedControl, styles.segmentedTwo)}>
                 {INTERVIEW_MODES.map((m) => {
                   const active = mode === m.id;
                   return (
@@ -158,8 +158,12 @@ export function InterviewSetup({
                       title={m.desc}
                     >
                       <span className={styles.segmentInner}>
-                        {m.id === 'strict' ? <ShieldCheck size={14} /> : <Award size={14} />}
-                        {m.label}
+                        {m.id === 'strict' ? (
+                          <ShieldCheck size={14} className={styles.segmentIcon} />
+                        ) : (
+                          <Award size={14} className={styles.segmentIcon} />
+                        )}
+                        <span className={styles.segmentLabel}>{m.label}</span>
                       </span>
                     </button>
                   );
@@ -353,7 +357,7 @@ export function InterviewSetup({
 
         {/* Recent Sessions */}
         <div className={styles.historyColumn}>
-          <Card className={styles.historyCard} padding="lg">
+          <Card className={styles.historyCard} padding="none">
             <div className={styles.historyHeader}>
               <div className={styles.historyTitleWrap}>
                 <Clock size={16} />

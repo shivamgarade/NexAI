@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Menu, MessageSquareDashed, Check, SquarePen, MoreHorizontal, Edit2 } from 'lucide-react';
+import { Menu, MessageSquareDashed, Check, SquarePen, MoreHorizontal, Edit2, Zap } from 'lucide-react';
 import { useUiStore } from '@/store/uiStore';
 import { useChatStore } from '@/store/chatStore';
+import { useWalletStore } from '@/store/walletStore';
 import { useIsCoarsePointer } from '@/hooks/useIsMobile';
 import { IconButton } from '@/components/ui/IconButton';
 import { Sheet } from '@/components/ui/Sheet';
@@ -14,6 +15,9 @@ export function Topbar() {
   const navigate = useNavigate();
   const isCoarsePointer = useIsCoarsePointer();
   const setDrawerOpen = useUiStore((state) => state.setDrawerOpen);
+  const storeGovernance = useWalletStore((state) => state.governance);
+  const quotaRemaining = storeGovernance?.dailyRequestsRemaining ?? 1500;
+  const quotaLimit = storeGovernance?.dailyGeminiQuotaLimit ?? 1500;
   const location = useLocation();
   const {
     chats,
@@ -181,7 +185,7 @@ export function Topbar() {
         </div>
 
         {/* In-place Editable Chat Title (plain text on touch to avoid accidental renames) */}
-        {chatTitle && (
+        {chatTitle ? (
           <div
             className={cn(
               styles.chatTitleWrap,
@@ -226,11 +230,27 @@ export function Topbar() {
               <span className={styles.tempBadge}>Ephemeral</span>
             )}
           </div>
+        ) : (
+          (isChatRoute || location.pathname === '/') && (
+            <span className={styles.mobileBrandTitle}>NexAI</span>
+          )
         )}
       </div>
 
       {/* Right Group */}
       <div className={styles.rightGroup}>
+        {!targetChatId && !isTemporaryChat && (isChatRoute || location.pathname === '/') && (
+          <button
+            type="button"
+            className={styles.mobileQuotaPill}
+            onClick={() => navigate(ROUTES.WALLET)}
+            title={`Daily Quota: ${quotaRemaining.toLocaleString()} / ${quotaLimit.toLocaleString()} calls remaining`}
+            aria-label="View quota and wallet"
+          >
+            <Zap size={12} className={styles.mobileQuotaIcon} />
+            <span>{quotaRemaining.toLocaleString()}</span>
+          </button>
+        )}
         {isChatRoute && targetChatId && !isTemporaryChat && (
           <IconButton
             icon={<SquarePen size={17} />}
