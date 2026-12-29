@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { MessageSquare, MessageSquareDashed } from 'lucide-react';
 import { ChatHero, MessageThread, ChatInput } from '@/features/chat';
 import { useChatStore } from '@/store/chatStore';
+import { useComposerHeight } from '@/hooks/useComposerHeight';
 import { ROUTES } from '@/constants/routes';
 import { cn } from '@/lib/utils/cn';
 import styles from './ChatPage.module.scss';
@@ -18,6 +19,7 @@ export default function ChatPage() {
     messages,
     isLoadingMessages,
     fetchChats,
+    fetchMessages,
     selectChat,
     createChat,
     sendMessage,
@@ -26,6 +28,28 @@ export default function ChatPage() {
   } = useChatStore();
 
   const [prefillPrompt, setPrefillPrompt] = useState('');
+  const activeWorkspaceRef = useRef(null);
+  const inputAreaRef = useRef(null);
+  const wasStreamingWhileHiddenRef = useRef(false);
+  useComposerHeight(inputAreaRef, activeWorkspaceRef);
+
+  // Recover server-saved reply if backgrounding the app interrupted an active SSE stream
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      const store = useChatStore.getState();
+      if (document.visibilityState === 'hidden') {
+        wasStreamingWhileHiddenRef.current = Boolean(store.isStreaming);
+      } else if (document.visibilityState === 'visible' && wasStreamingWhileHiddenRef.current) {
+        wasStreamingWhileHiddenRef.current = false;
+        if (!store.isStreaming && chatId && !store.isTemporaryChat) {
+          fetchMessages(chatId);
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [chatId, fetchMessages]);
 
   // Handle prefill prompt from navigation state (e.g. Prompt Vault "Use in Chat")
   useEffect(() => {
@@ -98,7 +122,7 @@ export default function ChatPage() {
           onClearInitialPrompt={() => setPrefillPrompt('')}
         />
       ) : (
-        <div className={styles.activeWorkspace}>
+        <div ref={activeWorkspaceRef} className={styles.activeWorkspace}>
           {/* Ephemeral alert banner for active temporary chat thread */}
           {isTemporaryChat && (
             <div className={styles.temporaryChatBanner}>
@@ -118,7 +142,7 @@ export default function ChatPage() {
           </div>
 
           {/* Pinned bottom composer */}
-          <div className={styles.inputArea}>
+          <div ref={inputAreaRef} className={styles.inputArea}>
             <ChatInput prefillValue={prefillPrompt} onClearPrefill={() => setPrefillPrompt('')} />
           </div>
         </div>

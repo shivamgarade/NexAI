@@ -1,25 +1,32 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { useLocation } from 'react-router-dom';
-import { Menu, MessageSquareDashed, Check } from 'lucide-react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { Menu, MessageSquareDashed, Check, SquarePen, MoreHorizontal, Edit2 } from 'lucide-react';
 import { useUiStore } from '@/store/uiStore';
 import { useChatStore } from '@/store/chatStore';
+import { useIsCoarsePointer } from '@/hooks/useIsMobile';
 import { IconButton } from '@/components/ui/IconButton';
+import { Sheet } from '@/components/ui/Sheet';
+import { ROUTES } from '@/constants/routes';
 import { cn } from '@/lib/utils/cn';
 import styles from './Topbar.module.scss';
 
 export function Topbar() {
+  const navigate = useNavigate();
+  const isCoarsePointer = useIsCoarsePointer();
   const setDrawerOpen = useUiStore((state) => state.setDrawerOpen);
   const location = useLocation();
   const {
     chats,
     activeChatId,
     isTemporaryChat,
+    selectChat,
     startTemporaryChat,
     clearTemporaryChat,
     updateChatTitle,
   } = useChatStore();
 
   const [isEditing, setIsEditing] = useState(false);
+  const [isChatMenuOpen, setIsChatMenuOpen] = useState(false);
   const [titleInput, setTitleInput] = useState('');
   const [justSaved, setJustSaved] = useState(false);
   const inputRef = useRef(null);
@@ -173,25 +180,25 @@ export function Topbar() {
           />
         </div>
 
-        {/* In-place Editable Chat Title */}
+        {/* In-place Editable Chat Title (plain text on touch to avoid accidental renames) */}
         {chatTitle && (
           <div
             className={cn(
               styles.chatTitleWrap,
               isTemporaryChat && styles.temporaryTitle,
-              !isTemporaryChat && currentChat && styles.isEditable,
+              !isTemporaryChat && currentChat && !isCoarsePointer && styles.isEditable,
               isEditing && styles.isEditing
             )}
-            onClick={!isEditing && !isTemporaryChat && currentChat ? handleStartEditing : undefined}
-            role={!isTemporaryChat && currentChat && !isEditing ? 'button' : undefined}
-            tabIndex={!isTemporaryChat && currentChat && !isEditing ? 0 : undefined}
-            onKeyDown={!isTemporaryChat && currentChat && !isEditing ? (e) => {
+            onClick={!isEditing && !isTemporaryChat && currentChat && !isCoarsePointer ? handleStartEditing : undefined}
+            role={!isTemporaryChat && currentChat && !isEditing && !isCoarsePointer ? 'button' : undefined}
+            tabIndex={!isTemporaryChat && currentChat && !isEditing && !isCoarsePointer ? 0 : undefined}
+            onKeyDown={!isTemporaryChat && currentChat && !isEditing && !isCoarsePointer ? (e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
                 handleStartEditing();
               }
             } : undefined}
-            title={!isTemporaryChat && currentChat && !isEditing ? 'Click to rename chat' : undefined}
+            title={!isTemporaryChat && currentChat && !isEditing && !isCoarsePointer ? 'Click to rename chat' : undefined}
           >
             {isEditing ? (
               <input
@@ -224,6 +231,29 @@ export function Topbar() {
 
       {/* Right Group */}
       <div className={styles.rightGroup}>
+        {isChatRoute && targetChatId && !isTemporaryChat && (
+          <IconButton
+            icon={<SquarePen size={17} />}
+            label="New chat"
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              selectChat(null);
+              navigate(ROUTES.CHAT);
+            }}
+            className={styles.newChatMobileBtn}
+          />
+        )}
+        {isCoarsePointer && isChatRoute && currentChat && !isTemporaryChat && (
+          <IconButton
+            icon={<MoreHorizontal size={18} />}
+            label="Chat options"
+            size="sm"
+            variant="ghost"
+            onClick={() => setIsChatMenuOpen(true)}
+            className={styles.newChatMobileBtn}
+          />
+        )}
         {(isTemporaryChat || (!targetChatId && (isChatRoute || location.pathname === '/'))) && (
           <button
             type="button"
@@ -236,6 +266,39 @@ export function Topbar() {
           </button>
         )}
       </div>
+
+      <Sheet
+        open={isChatMenuOpen}
+        onClose={() => setIsChatMenuOpen(false)}
+        title="Chat options"
+        side="bottom"
+      >
+        <div className={styles.mobileSheetActions}>
+          <button
+            type="button"
+            className={styles.mobileSheetBtn}
+            onClick={() => {
+              setIsChatMenuOpen(false);
+              handleStartEditing();
+            }}
+          >
+            <Edit2 size={16} />
+            <span>Rename chat</span>
+          </button>
+          <button
+            type="button"
+            className={styles.mobileSheetBtn}
+            onClick={() => {
+              setIsChatMenuOpen(false);
+              selectChat(null);
+              navigate(ROUTES.CHAT);
+            }}
+          >
+            <SquarePen size={16} />
+            <span>New chat</span>
+          </button>
+        </div>
+      </Sheet>
     </header>
   );
 }

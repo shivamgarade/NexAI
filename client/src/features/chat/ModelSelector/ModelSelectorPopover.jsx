@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import PropTypes from 'prop-types';
 import { Check, ChevronRight, ChevronLeft, AlertTriangle } from 'lucide-react';
+import { Sheet } from '@/components/ui/Sheet';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { useChatStore, AVAILABLE_MODELS, MORE_MODELS, EFFORT_LEVELS } from '@/store/chatStore';
 import { cn } from '@/lib/utils/cn';
 import styles from './ModelSelectorPopover.module.scss';
@@ -16,6 +18,7 @@ export function ModelSelectorPopover({ open, onClose, anchorRef, placement = 'to
   // Navigation state: 'root' | 'effort' | 'models'
   const [currentView, setCurrentView] = useState('root');
   const popoverRef = useRef(null);
+  const isMobile = useIsMobile();
 
   // All known models
   const allModels = useMemo(() => [...AVAILABLE_MODELS, ...MORE_MODELS], []);
@@ -40,6 +43,8 @@ export function ModelSelectorPopover({ open, onClose, anchorRef, placement = 'to
       return;
     }
 
+    if (isMobile) return undefined;
+
     const handleClickOutside = (e) => {
       if (
         popoverRef.current &&
@@ -63,7 +68,7 @@ export function ModelSelectorPopover({ open, onClose, anchorRef, placement = 'to
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [open, onClose, anchorRef]);
+  }, [open, onClose, anchorRef, isMobile]);
 
   if (!open) return null;
 
@@ -77,14 +82,8 @@ export function ModelSelectorPopover({ open, onClose, anchorRef, placement = 'to
     setCurrentView('root');
   };
 
-  return (
-    <div
-      className={cn(styles.popoverWrapper, styles[placement])}
-      ref={popoverRef}
-      role="dialog"
-      aria-label="Select AI Model and Effort"
-    >
-      <div className={styles.compactCard}>
+  const cardContent = (
+    <div className={cn(styles.compactCard, isMobile && styles.sheetCard)}>
         {/* VIEW 1: ROOT VIEW */}
         {currentView === 'root' && (
           <div className={styles.viewContent}>
@@ -234,7 +233,25 @@ export function ModelSelectorPopover({ open, onClose, anchorRef, placement = 'to
             </div>
           </div>
         )}
-      </div>
+    </div>
+  );
+
+  if (isMobile) {
+    return (
+      <Sheet open={open} onClose={onClose} title="Model & effort" side="bottom">
+        {cardContent}
+      </Sheet>
+    );
+  }
+
+  return (
+    <div
+      className={cn(styles.popoverWrapper, styles[placement])}
+      ref={popoverRef}
+      role="dialog"
+      aria-label="Select AI Model and Effort"
+    >
+      {cardContent}
     </div>
   );
 }

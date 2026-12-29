@@ -159,8 +159,8 @@
 }
 
 .segmentBtn {
-  padding: var(--space-2);
-  font-size: 0.8125rem;
+  padding: var(--space-2) var(--space-1);
+  font-size: 0.75rem;
   font-weight: 500;
   color: var(--color-text-secondary);
   background: transparent;
@@ -168,7 +168,13 @@
   border-radius: var(--radius-sm);
   cursor: pointer;
   text-align: center;
+  min-width: 0;
   transition: all var(--duration-fast) var(--ease-standard);
+
+  @include up(sm) {
+    padding: var(--space-2);
+    font-size: 0.8125rem;
+  }
 
   &:hover {
     color: var(--color-text-primary);
@@ -430,6 +436,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-2);
   margin-bottom: 2px;
 }
 

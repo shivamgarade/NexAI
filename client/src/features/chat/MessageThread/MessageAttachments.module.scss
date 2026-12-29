@@ -218,7 +218,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 180px;
+  max-width: 100%;
 }
 
 .pdfMeta {
@@ -393,7 +393,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 180px;
+  max-width: 100%;
 }
 
 .genericMeta {
@@ -404,7 +404,7 @@
 /* 6. Lightbox Preview Modal */
 .lightboxModal {
   max-width: 90vw !important;
-  max-height: 90vh !important;
+  max-height: 90dvh !important;
   width: auto !important;
   padding: var(--space-4) !important;
 }

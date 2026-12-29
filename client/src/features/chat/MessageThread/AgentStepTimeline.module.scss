@@ -179,7 +179,11 @@
 // Citations block (minimal neutral pill design, no aggressive green)
 .citationsContainer {
   margin-top: 10px;
-  padding-left: 32px;
+  padding-left: var(--space-3);
+
+  @include up(sm) {
+    padding-left: 32px;
+  }
 }
 
 .citationsLabel {
@@ -199,7 +203,9 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 8px;
+  padding: 4px 10px;
+  min-height: 28px;
+  max-width: 100%;
   border-radius: var(--radius-sm, 6px);
   background: var(--color-bg-surface, rgba(255, 255, 255, 0.04));
   border: 1px solid var(--color-border, rgba(255, 255, 255, 0.08));
@@ -207,6 +213,10 @@
   font-size: 11px;
   text-decoration: none;
   transition: all var(--duration-fast) var(--ease-standard);
+
+  @media (pointer: coarse) {
+    min-height: var(--size-touch, 44px);
+  }
 
   &:hover {
     background: var(--color-bg-hover, rgba(255, 255, 255, 0.08));

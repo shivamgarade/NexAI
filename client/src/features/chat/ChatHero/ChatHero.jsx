@@ -25,6 +25,8 @@ import { useChatStore, AVAILABLE_MODELS, MORE_MODELS } from '@/store/chatStore';
 import { useSkillStore } from '@/store/skillStore';
 import { useAuthStore } from '@/store/authStore';
 import { useSpeechRecognition } from '@/hooks/useSpeechRecognition';
+import { useIsCoarsePointer, useIsMobile } from '@/hooks/useIsMobile';
+import { useWakeLock } from '@/hooks/useWakeLock';
 import { libraryApi } from '@/lib/api/library.api';
 import { toast } from '@/store/uiStore';
 import { getGreetingContext } from './greetingHelper';
@@ -33,27 +35,11 @@ import { NexAiLogo } from '@/components/ui/NexAiLogo';
 import styles from './ChatHero.module.scss';
 
 
-const STARTER_PROMPTS = [
-  {
-    icon: <HelpCircle size={17} />,
-    title: 'Explain a Concept',
-    prompt: 'Explain quantum computing in simple, intuitive terms.',
-  },
-  {
-    icon: <Code2 size={17} />,
-    title: 'Code Assistance',
-    prompt: 'Write a Python script to parse and transform a CSV dataset.',
-  },
-  {
-    icon: <Mail size={17} />,
-    title: 'Professional Writing',
-    prompt: 'Draft a polite follow-up email after a job interview.',
-  },
-  {
-    icon: <Server size={17} />,
-    title: 'System Architecture',
-    prompt: 'Design a scalable caching strategy for an API using Redis.',
-  },
+const QUICK_STARTERS = [
+  { label: 'Summarize', prompt: 'Summarize this text into concise bullet points:\n\n' },
+  { label: 'Write code', prompt: 'Write clean, well-structured code to ' },
+  { label: 'Brainstorm', prompt: 'Brainstorm practical ideas for ' },
+  { label: 'Explain', prompt: 'Explain this concept simply with an example: ' },
 ];
 
 export function ChatHero({ onSendPrompt, initialPrompt, onClearInitialPrompt }) {
@@ -75,8 +61,11 @@ export function ChatHero({ onSendPrompt, initialPrompt, onClearInitialPrompt }) 
   } = useChatStore();
 
   const [isModelPopoverOpen, setIsModelPopoverOpen] = useState(false);
+  const isCoarsePointer = useIsCoarsePointer();
+  const isMobile = useIsMobile();
   const modelButtonRef = useRef(null);
   const attachButtonRef = useRef(null);
+  useWakeLock(isVoiceMode);
 
   const currentModelObj =
     AVAILABLE_MODELS.find((m) => m.id === selectedModel) ||
@@ -168,9 +157,11 @@ export function ChatHero({ onSendPrompt, initialPrompt, onClearInitialPrompt }) 
       const currentVal = interim ? (base ? `${base} ${interim}` : interim) : base;
       setInput(currentVal);
       latestInputRef.current = currentVal;
-      if (textareaRef.current) {
-        textareaRef.current.focus();
-      }
+      requestAnimationFrame(() => {
+        if (textareaRef.current) {
+          textareaRef.current.scrollTop = textareaRef.current.scrollHeight;
+        }
+      });
 
       // Hands-Free Conversational Turn: Reset silence pause countdown on interim speech
       if (useChatStore.getState().isVoiceMode) {
@@ -195,9 +186,11 @@ export function ChatHero({ onSendPrompt, initialPrompt, onClearInitialPrompt }) 
       baseTextRef.current = updated;
       setInput(updated);
       latestInputRef.current = updated;
-      if (textareaRef.current) {
-        textareaRef.current.focus();
-      }
+      requestAnimationFrame(() => {
+        if (textareaRef.current) {
+          textareaRef.current.scrollTop = textareaRef.current.scrollHeight;
+        }
+      });
 
       // Hands-Free Conversational Turn: Reset silence pause countdown on final utterance chunk
       if (useChatStore.getState().isVoiceMode) {
@@ -249,6 +242,8 @@ export function ChatHero({ onSendPrompt, initialPrompt, onClearInitialPrompt }) 
       }
     } else if (errCode === 'audio-capture') {
       toast.error('No microphone detected. Please connect an audio input device.');
+    } else if (errCode === 'ios-timeout') {
+      toast.error('Voice input stayed silent. Try again, open in Safari, or type.');
     } else if (errCode !== 'no-speech' && errCode !== 'aborted') {
       toast.error(`Voice error: ${errCode}`);
     }
@@ -301,6 +296,7 @@ export function ChatHero({ onSendPrompt, initialPrompt, onClearInitialPrompt }) 
       toggleVoiceMode();
     } else {
       baseTextRef.current = '';
+      textareaRef.current?.blur();
       toggleVoiceMode();
       startListening();
     }
@@ -329,16 +325,16 @@ export function ChatHero({ onSendPrompt, initialPrompt, onClearInitialPrompt }) 
     toggleListening();
   };
 
-  // Adjust textarea height dynamically with smooth auto-grow up to 220px (compact 26px initial line)
+  // Adjust textarea height dynamically (capped tighter on mobile so keyboard leaves thread visible)
   useEffect(() => {
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
       const scrollH = textareaRef.current.scrollHeight;
       const minH = 26;
-      const maxH = 220;
+      const maxH = isMobile ? 140 : 220;
       textareaRef.current.style.height = `${Math.min(Math.max(scrollH, minH), maxH)}px`;
     }
-  }, [input]);
+  }, [input, isMobile]);
 
   const handleSubmit = (e) => {
     e?.preventDefault();
@@ -423,12 +419,14 @@ export function ChatHero({ onSendPrompt, initialPrompt, onClearInitialPrompt }) 
   });
 
   const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.nativeEvent?.isComposing) {
       if (isPickerOpen) {
         return;
       }
-      e.preventDefault();
-      handleSubmit();
+      if (e.metaKey || e.ctrlKey || (!isCoarsePointer && !e.shiftKey)) {
+        e.preventDefault();
+        handleSubmit();
+      }
     } else if (e.key === 'Backspace') {
       if (input === '/' || input === '@' || (input.startsWith('/') && input.length <= 1) || (input.startsWith('@') && input.length <= 1)) {
         setIsPickerOpen(false);
@@ -735,18 +733,21 @@ export function ChatHero({ onSendPrompt, initialPrompt, onClearInitialPrompt }) 
               <textarea
                 ref={textareaRef}
                 rows={1}
+                enterKeyHint={isCoarsePointer ? 'enter' : 'send'}
                 value={input}
                 onChange={handleInputChange}
                 onClick={handleInputClick}
                 onKeyDown={handleKeyDown}
                 placeholder={
                   isImageMode
-                    ? 'Describe the image you want to create...'
+                    ? 'Describe an image...'
                     : activeSkill
                       ? `Ask ${activeSkill.title}...`
-                      : isSimulation
-                        ? 'Simulation Mode (0 tokens) — How can I help you today? (\'/\' for skills)'
-                        : "How can I help you today? ('/' for skills)"
+                      : isMobile
+                        ? 'Message NexAI...'
+                        : isSimulation
+                          ? 'Simulation Mode (0 tokens) — How can I help you today? (\'/\' for skills)'
+                          : "How can I help you today? ('/' for skills)"
                 }
                 className={styles.inputField}
                 aria-label="Ask NexAI anything"
@@ -807,7 +808,7 @@ export function ChatHero({ onSendPrompt, initialPrompt, onClearInitialPrompt }) 
                   />
                 </div>
 
-                {/* Real-time Voice Conversation Toggle (ChatGPT / Claude / Gemini style) */}
+                {/* Real-time Voice Conversation Toggle (disabled when speech recognition unsupported) */}
                 <button
                   type="button"
                   className={cn(
@@ -816,12 +817,15 @@ export function ChatHero({ onSendPrompt, initialPrompt, onClearInitialPrompt }) 
                     isAiSpeaking && styles.aiSpeaking
                   )}
                   onClick={handleToggleVoiceMode}
+                  disabled={!isVoiceSupported && !isAiSpeaking}
                   title={
                     isAiSpeaking
                       ? 'NexAI is speaking (Click to interrupt)'
-                      : isVoiceMode
-                        ? 'Hands-free Voice Conversation Active (Click to turn off)'
-                        : 'Turn on Hands-Free Voice Conversation Mode'
+                      : !isVoiceSupported
+                        ? 'Voice mode not supported in this browser'
+                        : isVoiceMode
+                          ? 'Hands-free Voice Conversation Active (Click to turn off)'
+                          : 'Turn on Hands-Free Voice Conversation Mode'
                   }
                   aria-label="Toggle voice conversation mode"
                 >
@@ -859,6 +863,7 @@ export function ChatHero({ onSendPrompt, initialPrompt, onClearInitialPrompt }) 
                   <button
                     type="submit"
                     className={styles.sendBtn}
+                    onMouseDown={(e) => e.preventDefault()}
                     title="Send prompt (Enter)"
                     aria-label="Send prompt"
                   >
@@ -869,6 +874,26 @@ export function ChatHero({ onSendPrompt, initialPrompt, onClearInitialPrompt }) 
             </div>
           </form>
         </div>
+
+        {/* Compact single-row mobile starter pills (fill input, never auto-send) */}
+        {!input && (
+          <div className={styles.starterPillsRow} aria-label="Quick starters">
+            {QUICK_STARTERS.map((starter) => (
+              <button
+                key={starter.label}
+                type="button"
+                className={styles.starterPill}
+                onClick={() => {
+                  setInput(starter.prompt);
+                  baseTextRef.current = starter.prompt;
+                  textareaRef.current?.focus();
+                }}
+              >
+                {starter.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
         {/* Clean Centered Disclaimer & Voice Mode Indicator outside the input card */}

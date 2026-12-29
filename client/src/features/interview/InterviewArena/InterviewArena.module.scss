@@ -22,14 +22,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 50px;
-  padding: 6px var(--space-3);
+  min-height: calc(50px + env(safe-area-inset-top, 0px));
+  padding: max(6px, env(safe-area-inset-top, 0px)) max(var(--space-3), env(safe-area-inset-right, 0px)) 6px max(var(--space-3), env(safe-area-inset-left, 0px));
   background-color: var(--color-bg-surface);
   border-bottom: 1px solid var(--color-border);
   flex-shrink: 0;
   gap: var(--space-2);
 
   @include up(md) {
+    min-height: 50px;
     padding: 0 var(--space-4);
     gap: var(--space-3);
   }
@@ -56,8 +57,10 @@
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
+  flex: 1 1 auto;
 
   @include up(md) {
+    flex: 0 1 auto;
     gap: var(--space-3);
   }
 }
@@ -98,7 +101,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 160px;
+  max-width: 110px;
 
   @include up(sm) {
     max-width: 240px;
@@ -205,7 +208,12 @@
 .topBarRight {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-1);
+  flex-shrink: 0;
+
+  @include up(sm) {
+    gap: 8px;
+  }
 }
 
 .buddyTriggerBtn {
@@ -678,12 +686,19 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 38px;
+  gap: var(--space-2);
+  min-height: 38px;
   padding: 0 var(--space-3);
   background-color: var(--color-bg-elevated);
   border-bottom: 1px solid var(--color-border);
   flex-shrink: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
   user-select: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .tabGroup {
@@ -802,6 +817,10 @@
   user-select: text;
   @include custom-scrollbar;
 
+  @include down(sm) {
+    font-size: var(--text-md);
+  }
+
   &::placeholder {
     color: var(--color-text-muted);
   }
@@ -813,7 +832,7 @@
   align-items: center;
   justify-content: space-between;
   min-height: 52px;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3) max(var(--space-2), env(safe-area-inset-bottom, 0px));
   gap: var(--space-2);
   flex-wrap: wrap;
   background-color: var(--color-bg-elevated);
@@ -1000,6 +1019,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: var(--space-3);
   margin-top: var(--space-3);
   padding: var(--space-3);

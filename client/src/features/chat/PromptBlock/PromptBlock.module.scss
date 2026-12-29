@@ -26,6 +26,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   padding: 8px 14px;
   background-color: var(--color-bg-elevated);
   border-bottom: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);

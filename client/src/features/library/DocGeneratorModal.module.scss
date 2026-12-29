@@ -3,14 +3,26 @@
 .modalContainer {
   max-width: 680px;
   width: 90vw;
+
+  @include down(sm) {
+    width: 100%;
+    max-width: 100%;
+  }
 }
 
 .wideContainer {
   max-width: 1150px;
   width: 96vw;
   max-height: 92vh;
+  max-height: 92dvh;
   display: flex;
   flex-direction: column;
+
+  @include down(sm) {
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+  }
 }
 
 .modalTitle {
@@ -207,10 +219,12 @@
   flex: 1;
   min-height: 520px;
   max-height: 65vh;
+  max-height: 65dvh;
 
   @media (max-width: 860px) {
     grid-template-columns: 1fr;
-    min-height: 400px;
+    min-height: 0;
+    max-height: 60dvh;
   }
 }
 
@@ -241,6 +255,7 @@
   display: flex;
   gap: var(--space-2);
   align-items: flex-end;
+  flex-wrap: wrap;
 }
 
 .inputGroup {
@@ -372,11 +387,15 @@
   background: var(--color-bg-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  padding: var(--space-6);
+  padding: var(--space-4);
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+
+  @include up(sm) {
+    padding: var(--space-6);
+  }
 }
 
 .sheetTop {
@@ -494,5 +513,6 @@
 .primaryActions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-2);
 }

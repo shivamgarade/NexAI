@@ -53,18 +53,20 @@
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--color-border);
-  padding: var(--space-2) 0;
+  padding: max(var(--space-2), env(safe-area-inset-top, 0px)) 0 var(--space-2);
 }
 
 .commandRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   width: 100%;
   gap: var(--space-3);
   padding: 0 var(--space-4);
 
   @include up(md) {
+    flex-wrap: nowrap;
     padding: 0 var(--space-6);
   }
 }

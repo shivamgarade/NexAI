@@ -60,7 +60,11 @@
 
 .searchWrapper {
   flex: 1;
-  min-width: 260px;
+  min-width: 0;
+
+  @include up(sm) {
+    min-width: 260px;
+  }
 }
 
 .searchInput {
@@ -135,14 +139,24 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: var(--space-4);
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+
+  @include up(sm) {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--space-4);
+  }
 }
 
 .skeletonGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: var(--space-4);
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+
+  @include up(sm) {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--space-4);
+  }
 }
 
 .skeletonCard {
