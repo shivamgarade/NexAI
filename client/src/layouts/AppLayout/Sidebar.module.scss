@@ -118,6 +118,15 @@
       min-height: 36px;
     }
 
+    .titleToggleBtn {
+      min-height: 36px;
+      flex: 1 1 auto;
+    }
+
+    .sectionBlock {
+      margin-bottom: var(--space-2);
+    }
+
     .footerSection {
       padding-bottom: max(var(--space-3), env(safe-area-inset-bottom, 0px));
     }
@@ -952,6 +961,33 @@
 
   p {
     margin: 0;
+  }
+}
+
+.emptyActionHint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 34px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+
+  &:hover {
+    color: var(--color-text-primary);
+    border-color: var(--color-accent);
+    background-color: var(--color-bg-hover);
   }
 }
 

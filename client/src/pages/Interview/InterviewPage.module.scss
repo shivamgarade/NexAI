@@ -60,13 +60,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   width: 100%;
-  gap: var(--space-3);
-  padding: 0 var(--space-4);
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
 
   @include up(md) {
-    flex-wrap: nowrap;
+    gap: var(--space-3);
     padding: 0 var(--space-6);
   }
 }

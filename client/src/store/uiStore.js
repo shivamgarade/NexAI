@@ -85,10 +85,10 @@ export const useUiStore = create((set, get) => ({
 
   setDrawerOpen: (isDrawerOpen) => set({ isDrawerOpen }),
 
-  addToast: ({ message, tone = 'info', duration = 4000 }) => {
+  addToast: ({ message, tone = 'info', duration = 4000, action }) => {
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2);
     set((state) => ({
-      toasts: [...state.toasts, { id, message, tone }],
+      toasts: [...state.toasts, { id, message, tone, action }],
     }));
 
     if (duration > 0) {
@@ -110,5 +110,11 @@ export const toast = {
     useUiStore.getState().addToast({ message, tone: 'success', duration }),
   error: (message, duration) =>
     useUiStore.getState().addToast({ message, tone: 'error', duration }),
-  info: (message, duration) => useUiStore.getState().addToast({ message, tone: 'info', duration }),
+  info: (message, durationOrOptions) => {
+    const opts =
+      typeof durationOrOptions === 'object' && durationOrOptions !== null
+        ? durationOrOptions
+        : { duration: durationOrOptions };
+    useUiStore.getState().addToast({ message, tone: 'info', ...opts });
+  },
 };

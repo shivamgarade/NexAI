@@ -6,7 +6,11 @@
   width: 100%;
   max-width: var(--content-max);
   margin: 0 auto;
-  padding-bottom: var(--space-8);
+  padding-bottom: var(--space-6);
+
+  @include up(md) {
+    padding-bottom: var(--space-8);
+  }
 }
 
 .imagesGrid {
@@ -124,9 +128,13 @@
   display: grid;
   grid-template-columns: 1fr;
   gap: var(--space-3);
-  min-height: 480px;
+  min-height: 200px;
   align-content: start;
   transition: opacity var(--duration-fast) ease-out;
+
+  @include up(md) {
+    min-height: 480px;
+  }
 
   @include up(sm) {
     grid-template-columns: repeat(2, 1fr);

@@ -3,7 +3,7 @@ import { useUiStore } from '@/store/uiStore';
 import { cn } from '@/lib/utils/cn';
 import styles from './Toast.module.scss';
 
-export function Toast({ id, message, tone = 'info', onDismiss }) {
+export function Toast({ id, message, tone = 'info', action, onDismiss }) {
   const icons = {
     success: <CheckCircle size={18} color="var(--color-success)" />,
     error: <AlertCircle size={18} color="var(--color-danger)" />,
@@ -12,18 +12,32 @@ export function Toast({ id, message, tone = 'info', onDismiss }) {
 
   return (
     <div className={cn(styles.toast, styles[tone])} role="status">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+      <div className={styles.body}>
         {icons[tone]}
         <span>{message}</span>
       </div>
-      <button
-        type="button"
-        onClick={() => onDismiss?.(id)}
-        className={styles.closeButton}
-        aria-label="Dismiss notification"
-      >
-        <X size={14} />
-      </button>
+      <div className={styles.actions}>
+        {action?.label && (
+          <button
+            type="button"
+            className={styles.actionButton}
+            onClick={() => {
+              onDismiss?.(id);
+              action.onClick?.();
+            }}
+          >
+            {action.label}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => onDismiss?.(id)}
+          className={styles.closeButton}
+          aria-label="Dismiss notification"
+        >
+          <X size={14} />
+        </button>
+      </div>
     </div>
   );
 }
