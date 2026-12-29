@@ -4,8 +4,14 @@
   max-width: 800px;
   width: 92vw;
   max-height: 90vh;
+  max-height: 90dvh;
   display: flex;
   flex-direction: column;
+
+  @include down(sm) {
+    width: 100%;
+    max-width: 100%;
+  }
 }
 
 .modalTitle {

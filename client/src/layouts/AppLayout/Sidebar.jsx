@@ -483,7 +483,16 @@ export function Sidebar({ onItemClick, isMobile = false }) {
                 }}
                 className={styles.headerActionBtn}
               />
-              {!isMobile && (
+              {isMobile ? (
+                <IconButton
+                  icon={<X size={18} />}
+                  label="Close navigation"
+                  size="sm"
+                  variant="ghost"
+                  onClick={onItemClick}
+                  className={styles.headerActionBtn}
+                />
+              ) : (
                 <IconButton
                   icon={<PanelLeftClose size={18} />}
                   label="Collapse sidebar"

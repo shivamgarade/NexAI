@@ -5,8 +5,16 @@
   width: 92vw;
   height: 540px;
   max-height: calc(100vh - var(--space-8));
+  max-height: calc(100dvh - var(--space-8));
   display: flex;
   flex-direction: column;
+
+  @include down(sm) {
+    width: 100%;
+    max-width: 100%;
+    height: 85dvh;
+    max-height: 90dvh;
+  }
 
   > div:nth-child(2) {
     flex: 1;
@@ -105,6 +113,10 @@
   outline: none;
   font-size: var(--text-sm);
   color: var(--color-text-primary);
+
+  @include down(sm) {
+    font-size: var(--text-md);
+  }
 
   &::placeholder {
     color: var(--color-text-muted);
@@ -420,6 +432,11 @@
   transform: translateX(4px);
   transition: all var(--duration-fast) var(--ease-standard);
   flex-shrink: 0;
+
+  @media (hover: none), (pointer: coarse) {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 // ── Skeletons ───────────────────────────────────────────────────────────────

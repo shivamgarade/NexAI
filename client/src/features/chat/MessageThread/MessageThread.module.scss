@@ -13,13 +13,14 @@
 .scrollArea {
   flex: 1;
   overflow-y: auto;
-  overscroll-behavior-y: contain;
-  padding: 0 var(--space-4) calc(var(--space-24) + var(--space-12));
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 0 max(var(--space-3), env(safe-area-inset-left, 0px)) calc(var(--composer-height, 96px) + var(--space-8)) max(var(--space-3), env(safe-area-inset-right, 0px));
   display: flex;
   flex-direction: column;
 
   @include up(md) {
-    padding: 0 var(--space-6) calc(var(--space-24) + var(--space-12));
+    padding: 0 var(--space-6) calc(var(--composer-height, 96px) + var(--space-12));
   }
 }
 
@@ -180,8 +181,12 @@
     flex-direction: row-reverse;
 
     .messageContentWrapper {
-      max-width: min(85%, 720px);
+      max-width: min(92%, 720px);
       align-items: flex-end;
+
+      @include up(sm) {
+        max-width: min(85%, 720px);
+      }
     }
 
     .metaHeader {
@@ -194,6 +199,21 @@
   }
 
   &.assistantRow {
+    @include down(md) {
+      flex-direction: column;
+      gap: var(--space-1);
+
+      .avatarWrapper {
+        width: 22px;
+        height: 22px;
+      }
+
+      .avatarLogo {
+        width: 20px;
+        height: 20px;
+      }
+    }
+
     .messageContentWrapper {
       max-width: 100%;
       flex: 1 1 auto;
@@ -265,8 +285,9 @@
 .metaHeader {
   display: flex;
   align-items: center;
-  height: 28px;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  min-height: 24px;
+  gap: var(--space-1) var(--space-2);
   margin-bottom: var(--space-1);
 }
 
@@ -312,6 +333,7 @@
 
     .userText {
       white-space: pre-wrap;
+      overflow-wrap: anywhere;
       font-size: var(--text-sm);
       line-height: var(--leading-normal);
       font-weight: var(--weight-regular);
@@ -501,6 +523,7 @@
 .actionToolbar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-1);
   margin-top: var(--space-1);
   padding: 0 var(--space-1);
@@ -509,6 +532,11 @@
   transition:
     opacity var(--duration-fast) var(--ease-standard),
     transform var(--duration-fast) var(--ease-standard);
+
+  @media (hover: none), (pointer: coarse) {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .actionBtn {
@@ -525,6 +553,11 @@
   cursor: pointer;
   transition: all var(--duration-fast) var(--ease-standard);
 
+  @media (pointer: coarse) {
+    width: var(--size-touch, 44px);
+    height: var(--size-touch, 44px);
+  }
+
   &:hover {
     background-color: var(--color-bg-elevated);
     border-color: var(--color-border);
@@ -538,6 +571,39 @@
 
 .copiedIcon {
   color: var(--color-success);
+}
+
+.mobileActionSheet {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2) var(--space-3) var(--space-4);
+  gap: var(--space-1);
+}
+
+.mobileActionSheetBtn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--size-touch, 44px);
+  padding: 0 var(--space-3);
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  cursor: pointer;
+
+  &:active {
+    background-color: var(--color-bg-hover);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
 }
 
 .thinkingActionBtn {
@@ -627,19 +693,29 @@
 
 .floatingControls {
   position: absolute;
-  bottom: calc(var(--space-12) + var(--space-4));
+  bottom: calc(var(--composer-height, 96px) + var(--space-2));
   left: 50%;
   transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  z-index: var(--z-sticky);
+  z-index: var(--z-fab, 250);
+
+  @include down(md) {
+    left: auto;
+    right: var(--space-3);
+    transform: none;
+  }
 }
 
 .stopButton {
   box-shadow: var(--shadow-md);
   background-color: var(--color-bg-surface);
   border: 1px solid var(--color-border);
+
+  @include down(md) {
+    display: none;
+  }
 
   &:hover {
     border-color: var(--color-danger);
@@ -660,6 +736,11 @@
   box-shadow: var(--shadow-md);
   cursor: pointer;
   transition: all var(--duration-fast) var(--ease-standard);
+
+  @media (pointer: coarse) {
+    width: var(--size-touch, 44px);
+    height: var(--size-touch, 44px);
+  }
 
   &:hover {
     background-color: var(--color-bg-hover);

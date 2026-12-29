@@ -5,6 +5,7 @@
   inset: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   z-index: 99999;
   background-color: rgba(6, 8, 14, 0.94);
   backdrop-filter: blur(12px);
@@ -31,22 +32,29 @@
 
 .header {
   position: absolute;
-  top: var(--space-4);
-  left: var(--space-4);
-  right: var(--space-4);
+  top: max(var(--space-4), env(safe-area-inset-top, 0px));
+  left: max(var(--space-3), env(safe-area-inset-left, 0px));
+  right: max(var(--space-3), env(safe-area-inset-right, 0px));
   z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-lg);
   background-color: color-mix(in srgb, var(--color-bg-elevated) 85%, transparent);
   border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  gap: var(--space-3);
+  gap: var(--space-2);
   pointer-events: auto;
+
+  @include up(sm) {
+    left: var(--space-4);
+    right: var(--space-4);
+    padding: var(--space-2) var(--space-4);
+    gap: var(--space-3);
+  }
 }
 
 .headerLeft {
@@ -80,7 +88,11 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 320px;
+  max-width: 120px;
+
+  @include up(sm) {
+    max-width: 320px;
+  }
 
   @include up(md) {
     max-width: 480px;
@@ -221,6 +233,7 @@
   inset: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -286,7 +299,7 @@
 /* Floating Status Hint at the Bottom */
 .footerHint {
   position: absolute;
-  bottom: var(--space-4);
+  bottom: max(var(--space-4), env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 20;
@@ -294,6 +307,8 @@
   align-items: center;
   gap: var(--space-2);
   padding: 6px 14px;
+  max-width: calc(100vw - var(--space-6));
+  text-align: center;
   border-radius: var(--radius-full);
   background-color: color-mix(in srgb, var(--color-bg-elevated) 80%, transparent);
   border: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);

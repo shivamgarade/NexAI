@@ -4,11 +4,15 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: 0 var(--space-3);
+  padding: 0 max(var(--space-2), env(safe-area-inset-left, 0px)) 0 max(var(--space-2), env(safe-area-inset-right, 0px));
   background-color: transparent;
   max-width: 1040px;
   margin: 0 auto;
   width: 100%;
+
+  @include up(sm) {
+    padding: 0 var(--space-3);
+  }
 
   @include up(md) {
     padding: 0 var(--space-5);
@@ -61,14 +65,17 @@
   border-radius: var(--radius-xl);
   background-color: var(--color-bg-surface);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  transform: translateZ(0);
-  padding: 6px 10px;
+  padding: var(--space-2) var(--space-3);
   gap: var(--space-1);
   transition:
     border-color var(--duration-fast) var(--ease-standard),
     box-shadow var(--duration-fast) var(--ease-standard);
+
+  @include up(md) {
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    transform: translateZ(0);
+  }
 
   &.composerFormDragging {
     border-color: var(--color-accent) !important;
@@ -129,9 +136,32 @@
 
 .composerInputRow {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  gap: var(--space-1);
   width: 100%;
+}
+
+.toolbarRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+}
+
+.toolbarLeft {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.modelText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .attachAnchorWrapper {
@@ -176,14 +206,38 @@
 .inlineActions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-2);
   flex-shrink: 0;
+}
+
+@media (pointer: coarse) {
+  .addBtn,
+  .voiceModeBtn,
+  .micBtn,
+  .sendBtn,
+  .stopBtn {
+    width: var(--size-touch, 44px);
+    height: var(--size-touch, 44px);
+  }
+
+  .sendBtn,
+  .stopBtn {
+    padding: var(--space-1);
+    background-clip: content-box;
+  }
+
+  .modelPillLink {
+    min-height: var(--size-touch, 44px);
+    min-width: 0;
+    max-width: 100%;
+  }
 }
 
 .composerFooter {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   width: 100%;
   margin-top: 6px;
   padding: 0 4px;
@@ -201,6 +255,10 @@
   font-size: 11.5px;
   color: var(--color-text-muted);
   line-height: 1.3;
+
+  @include down(md) {
+    display: none;
+  }
 }
 
 .voiceStatusPill {
@@ -315,6 +373,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   width: 100%;
   padding-top: 2px;
 }
@@ -324,6 +384,7 @@
   align-items: center;
   gap: var(--space-1);
   flex-shrink: 0;
+  min-width: 0;
 }
 
 .rightControls {
@@ -331,6 +392,7 @@
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
+  margin-left: auto;
 }
 
 .toolBtn {
@@ -613,13 +675,21 @@
   resize: none;
   outline: none;
   min-height: 24px;
-  max-height: 220px;
+  max-height: min(140px, calc(var(--app-height, 100dvh) * 0.3));
   overflow-y: auto;
   word-break: break-word;
   overflow-wrap: break-word;
   white-space: pre-wrap;
   box-sizing: border-box;
   @include custom-scrollbar;
+
+  @include up(sm) {
+    max-height: 220px;
+  }
+
+  @include down(sm) {
+    font-size: var(--text-md);
+  }
 
   &::placeholder {
     color: var(--color-text-muted);

@@ -58,8 +58,8 @@
   position: absolute;
   top: -6px;
   right: -6px;
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   border-radius: var(--radius-full);
   background-color: var(--color-bg-elevated);
   border: 1px solid var(--color-border);
@@ -71,6 +71,17 @@
   padding: 0;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
   transition: all var(--duration-fast) var(--ease-standard);
+
+  @media (pointer: coarse) {
+    width: 24px;
+    height: 24px;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -10px;
+    }
+  }
 
   &:hover {
     color: var(--color-danger);
@@ -116,11 +127,12 @@
 }
 
 .chipRemoveBtn {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   border-radius: var(--radius-full);
   background: transparent;
   border: none;
@@ -129,6 +141,17 @@
   padding: 0;
   flex-shrink: 0;
   transition: color var(--duration-fast) var(--ease-standard);
+
+  @media (pointer: coarse) {
+    width: 24px;
+    height: 24px;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -10px;
+    }
+  }
 
   &:hover {
     color: var(--color-danger);

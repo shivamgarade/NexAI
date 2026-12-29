@@ -24,6 +24,8 @@ import {
   Database,
 } from 'lucide-react';
 import { useSkillStore } from '@/store/skillStore';
+import { Sheet } from '@/components/ui/Sheet';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { cn } from '@/lib/utils/cn';
 import styles from './SlashSkillsPopover.module.scss';
 
@@ -41,6 +43,7 @@ export const SlashSkillsPopover = forwardRef(function SlashSkillsPopover(
   const [currentView, setCurrentView] = useState('root');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const popoverRef = useRef(null);
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     if (open) {
@@ -50,9 +53,9 @@ export const SlashSkillsPopover = forwardRef(function SlashSkillsPopover(
     }
   }, [open, fetchSkills]);
 
-  // Handle click outside to close popover
+  // Handle click outside to close popover on desktop
   useEffect(() => {
-    if (!open) return;
+    if (!open || isMobile) return undefined;
 
     const handleClickOutside = (e) => {
       if (popoverRef.current && !popoverRef.current.contains(e.target)) {
@@ -64,7 +67,7 @@ export const SlashSkillsPopover = forwardRef(function SlashSkillsPopover(
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [open, onClose]);
+  }, [open, onClose, isMobile]);
 
   // Clean query: strip leading slash if present
   const cleanQuery = useMemo(() => {
@@ -251,14 +254,8 @@ export const SlashSkillsPopover = forwardRef(function SlashSkillsPopover(
     return 'All Skills';
   };
 
-  return (
-    <div
-      className={styles.popoverWrapper}
-      ref={popoverRef}
-      role="dialog"
-      aria-label="Slash Skills Menu"
-    >
-      <div className={styles.compactCard}>
+  const cardContent = (
+    <div className={cn(styles.compactCard, isMobile && styles.sheetCard)}>
         {/* If user typed a search query after slash (e.g. /web), show live search results */}
         {cleanQuery ? (
           <div className={styles.viewContent}>
@@ -456,7 +453,25 @@ export const SlashSkillsPopover = forwardRef(function SlashSkillsPopover(
             <kbd className={styles.hintKbd}>Esc</kbd> Close
           </span>
         </div>
-      </div>
+    </div>
+  );
+
+  if (isMobile) {
+    return (
+      <Sheet open={open} onClose={onClose} title="Slash skills" side="bottom">
+        {cardContent}
+      </Sheet>
+    );
+  }
+
+  return (
+    <div
+      className={styles.popoverWrapper}
+      ref={popoverRef}
+      role="dialog"
+      aria-label="Slash Skills Menu"
+    >
+      {cardContent}
     </div>
   );
 });

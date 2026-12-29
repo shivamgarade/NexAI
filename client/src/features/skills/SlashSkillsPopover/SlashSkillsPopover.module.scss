@@ -6,6 +6,38 @@
   left: 8px;
   z-index: 1000;
   animation: compactPopIn 0.14s ease-out;
+
+  @include down(sm) {
+    position: fixed;
+    inset: 0;
+    background-color: rgb(0 0 0 / 0.6);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: var(--z-modal);
+    animation: fadeInSkillsSheet var(--duration-fast) var(--ease-standard);
+  }
+}
+
+@keyframes fadeInSkillsSheet {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUpSkillsSheet {
+  from {
+    transform: translateY(100%);
+    opacity: 0.5;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
 
 @keyframes compactPopIn {
@@ -31,6 +63,32 @@
   padding: 6px;
   box-sizing: border-box;
   overflow: hidden;
+
+  @include down(sm) {
+    width: 100%;
+    max-width: 520px;
+    max-height: 82dvh;
+    overflow-y: auto;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    padding: var(--space-3) var(--space-3) max(var(--space-4), env(safe-area-inset-bottom, 16px));
+    animation: slideUpSkillsSheet var(--duration-base) cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  &.sheetCard {
+    width: 100%;
+    max-width: 100%;
+    max-height: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+    padding: var(--space-2) var(--space-3) var(--space-4);
+    animation: none;
+  }
 }
 
 .viewContent {
@@ -407,6 +465,10 @@
   margin-top: 5px;
   border-top: 1px solid var(--color-border);
   gap: 4px;
+
+  @include down(sm) {
+    display: none;
+  }
 }
 
 .hintItem {

@@ -131,8 +131,8 @@ export function Dropdown({ trigger, items = [], align = 'right', className, port
               right: 'auto',
               width: 'max-content',
               minWidth: '185px',
-              maxWidth: '260px',
-              maxHeight: 'calc(100vh - 24px)',
+              maxWidth: 'min(260px, calc(100vw - 24px))',
+              maxHeight: 'calc(100dvh - 24px)',
               overflowY: 'auto',
               zIndex: 9999,
             }

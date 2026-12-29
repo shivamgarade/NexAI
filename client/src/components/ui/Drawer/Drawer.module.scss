@@ -40,7 +40,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-4) var(--space-5);
+  padding: max(var(--space-4), env(safe-area-inset-top, 0px)) var(--space-5) var(--space-4);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -71,13 +71,14 @@
 
 .body {
   flex: 1 1 auto;
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-4) var(--space-5) max(var(--space-4), env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   @include custom-scrollbar;
 }
 
 .footer {
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-4) var(--space-5) max(var(--space-4), env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--color-border);
   background-color: var(--color-bg-elevated);
 }

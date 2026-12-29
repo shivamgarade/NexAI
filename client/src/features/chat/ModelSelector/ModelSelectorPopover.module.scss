@@ -61,6 +61,17 @@
     padding: var(--space-4) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom, 16px));
     animation: slideUpSheet var(--duration-base) cubic-bezier(0.16, 1, 0.3, 1);
   }
+
+  &.sheetCard {
+    width: 100%;
+    max-width: 100%;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+    padding: var(--space-2) var(--space-3) var(--space-4);
+    animation: none;
+  }
 }
 
 @keyframes slideUpSheet {

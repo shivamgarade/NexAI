@@ -29,6 +29,8 @@ import { getCodeCompletions } from '@/lib/interview/codeCompletions';
 import { runJavaScriptInSandbox } from '@/lib/interview/jsSandbox';
 import styles from './InterviewCodeEditor.module.scss';
 
+const MOBILE_CODE_SYMBOLS = ['{', '}', '(', ')', ';', '=>', '[', ']', '"'];
+
 export const STARTER_TEMPLATES = {
   javascript: `/**
  * Solution implementation
@@ -282,6 +284,25 @@ export function InterviewCodeEditor({
     const caret = e.target.selectionStart ?? nextValue.length;
     onChange(nextValue);
     refreshSuggestions(nextValue, caret);
+  };
+
+  const handleInsertSymbol = (symbol) => {
+    const textarea = textareaRef.current;
+    const currentValue = code || '';
+    const start = textarea?.selectionStart ?? currentValue.length;
+    const end = textarea?.selectionEnd ?? start;
+    const updated = currentValue.slice(0, start) + symbol + currentValue.slice(end);
+    const nextCaret = start + symbol.length;
+
+    onChange(updated);
+    closeSuggestions();
+
+    requestAnimationFrame(() => {
+      if (textareaRef.current) {
+        textareaRef.current.focus();
+        textareaRef.current.selectionStart = textareaRef.current.selectionEnd = nextCaret;
+      }
+    });
   };
 
   const handleKeyDown = (e) => {
@@ -630,6 +651,22 @@ export function InterviewCodeEditor({
           </div>
         </div>
       )}
+
+      {/* Compact mobile/touch symbol row to reduce keyboard switching */}
+      <div className={styles.mobileSymbolBar} role="toolbar" aria-label="Code symbols">
+        {MOBILE_CODE_SYMBOLS.map((sym) => (
+          <button
+            key={sym}
+            type="button"
+            className={styles.mobileSymbolBtn}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleInsertSymbol(sym)}
+            aria-label={`Insert ${sym}`}
+          >
+            {sym}
+          </button>
+        ))}
+      </div>
 
       {/* Editor Canvas: Gutter + Prism Highlight Overlay + Transparent Textarea */}
       <div className={styles.editorCanvas}>

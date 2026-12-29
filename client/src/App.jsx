@@ -5,12 +5,21 @@ import { router } from './router';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { ToastViewport } from './components/ui/Toast';
 import { useAuthStore } from './store/authStore';
-import { useUiStore } from './store/uiStore';
+import { useUiStore, toast } from './store/uiStore';
 import { normalizePaletteId } from './constants/palettes';
+import { useVisualViewport } from './hooks/useVisualViewport';
 
 const LEGACY_DEFAULT_ACCENTS = new Set(['#A2FF00', '#007ACC', '#2563EB']);
 
+function syncThemeColorMeta() {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (!meta) return;
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--color-bg-app').trim();
+  if (bg) meta.setAttribute('content', bg);
+}
+
 export default function App() {
+  useVisualViewport();
   const checkAuth = useAuthStore((state) => state.checkAuth);
   const user = useAuthStore((state) => state.user);
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
@@ -18,6 +27,26 @@ export default function App() {
   useEffect(() => {
     checkAuth();
   }, [checkAuth]);
+
+  // Register prompt-mode service worker so updates never reload mid-stream or mid-interview
+  useEffect(() => {
+    let cancelled = false;
+    import('virtual:pwa-register')
+      .then(({ registerSW }) => {
+        if (cancelled) return;
+        registerSW({
+          onNeedRefresh() {
+            toast.info('A new version of NexAI is available. Refresh when ready to update.', 8000);
+          },
+        });
+      })
+      .catch(() => {
+        // Safe no-op when virtual PWA module is unavailable (e.g. unit tests)
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Synchronize live appearance tokens (theme, colors, font, layout) from user preferences
   useEffect(() => {
@@ -136,6 +165,8 @@ export default function App() {
     } else {
       accentTokens.forEach((token) => rootStyle.removeProperty(token));
     }
+
+    syncThemeColorMeta();
   }, [user?.settings]);
 
   const content = (

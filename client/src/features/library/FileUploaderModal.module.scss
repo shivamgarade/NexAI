@@ -3,6 +3,11 @@
 .modalContainer {
   max-width: 440px;
   width: 92vw;
+
+  @include down(sm) {
+    width: 100%;
+    max-width: 100%;
+  }
 }
 
 .form {

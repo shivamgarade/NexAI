@@ -43,7 +43,15 @@ export function useSpeechRecognition({
   const errorCountRef = useRef(0);
   const lastErrorTimeRef = useRef(0);
   const retryTimeoutRef = useRef(null);
+  const watchdogTimeoutRef = useRef(null);
   const spawnRecognitionRef = useRef(null);
+
+  const clearWatchdog = useCallback(() => {
+    if (watchdogTimeoutRef.current) {
+      clearTimeout(watchdogTimeoutRef.current);
+      watchdogTimeoutRef.current = null;
+    }
+  }, []);
 
   useEffect(() => {
     isListeningRef.current = isListening;
@@ -74,6 +82,7 @@ export function useSpeechRecognition({
       clearTimeout(retryTimeoutRef.current);
       retryTimeoutRef.current = null;
     }
+    clearWatchdog();
 
     if (recognitionRef.current) {
       try {
@@ -87,7 +96,7 @@ export function useSpeechRecognition({
     if (wasActive && soundFeedback) {
       playMicStopSound();
     }
-  }, [isListening, soundFeedback]);
+  }, [isListening, soundFeedback, clearWatchdog]);
 
   const startListening = useCallback(async () => {
     if (!isSupported) {
@@ -110,6 +119,7 @@ export function useSpeechRecognition({
       clearTimeout(retryTimeoutRef.current);
       retryTimeoutRef.current = null;
     }
+    clearWatchdog();
 
     isUserActiveRef.current = true;
     pendingInterimRef.current = '';
@@ -161,6 +171,7 @@ export function useSpeechRecognition({
         };
 
         recognition.onresult = (event) => {
+          clearWatchdog();
           let finalChunk = '';
           let interimChunk = '';
 
@@ -209,6 +220,7 @@ export function useSpeechRecognition({
         };
 
         recognition.onerror = (event) => {
+          clearWatchdog();
           // 'no-speech' is triggered when the user pauses naturally while dictating.
           // Do not abort or set listening to false for 'no-speech' or 'aborted'.
           if (event.error === 'no-speech' || event.error === 'aborted') {
@@ -257,6 +269,7 @@ export function useSpeechRecognition({
         };
 
         recognition.onend = () => {
+          clearWatchdog();
           // If user is still dictating and no repeated errors occurred, auto-restart with a fresh instance
           if (isUserActiveRef.current && errorCountRef.current < 2) {
             try {
@@ -284,7 +297,27 @@ export function useSpeechRecognition({
 
         recognitionRef.current = recognition;
         recognition.start();
+
+        // Guard against iOS installed PWA silent-dictation hangs (no result, no-speech, error, or end)
+        clearWatchdog();
+        watchdogTimeoutRef.current = setTimeout(() => {
+          watchdogTimeoutRef.current = null;
+          if (!isUserActiveRef.current) return;
+          isUserActiveRef.current = false;
+          try {
+            recognition.abort();
+          } catch {
+            // ignore
+          }
+          if (recognitionRef.current === recognition) {
+            recognitionRef.current = null;
+          }
+          setIsListening(false);
+          setError('ios-timeout');
+          onErrorRef.current?.('ios-timeout');
+        }, 10000);
       } catch (err) {
+        clearWatchdog();
         const errMsg = err?.message || 'Failed to start speech recognition';
         setError(errMsg);
         onErrorRef.current?.(errMsg);
@@ -296,7 +329,7 @@ export function useSpeechRecognition({
 
     spawnRecognitionRef.current = spawnRecognition;
     spawnRecognition();
-  }, [isSupported, continuous, lang, soundFeedback]);
+  }, [isSupported, continuous, lang, soundFeedback, clearWatchdog]);
 
   const toggleListening = useCallback(() => {
     if (isListening || isUserActiveRef.current) {
@@ -313,6 +346,7 @@ export function useSpeechRecognition({
       if (retryTimeoutRef.current) {
         clearTimeout(retryTimeoutRef.current);
       }
+      clearWatchdog();
       if (recognitionRef.current) {
         try {
           recognitionRef.current.abort();
@@ -321,7 +355,7 @@ export function useSpeechRecognition({
         }
       }
     };
-  }, []);
+  }, [clearWatchdog]);
 
   return {
     isSupported,

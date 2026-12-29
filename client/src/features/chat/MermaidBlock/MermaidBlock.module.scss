@@ -290,6 +290,11 @@
   pointer-events: none;
   opacity: 0;
   transition: all var(--duration-fast) var(--ease-standard);
+
+  @media (hover: none) {
+    opacity: 0.92;
+    transform: translate(-50%, 0);
+  }
 }
 
 .loadingPlaceholder {

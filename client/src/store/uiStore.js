@@ -15,8 +15,19 @@ if (typeof document !== 'undefined') {
 
 const initialSidebarCollapsed =
   typeof window !== 'undefined'
-    ? localStorage.getItem('nexai_sidebar_collapsed') === 'true'
+    ? (window.matchMedia?.('(max-width: 1099px)')?.matches ||
+        localStorage.getItem('nexai_sidebar_collapsed') === 'true')
     : false;
+
+function syncMetaThemeColor() {
+  if (typeof document === 'undefined') return;
+  window.requestAnimationFrame(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) return;
+    const bg = getComputedStyle(document.documentElement).getPropertyValue('--color-bg-app').trim();
+    if (bg) meta.setAttribute('content', bg);
+  });
+}
 
 export const useUiStore = create((set, get) => ({
   theme: initialTheme,
@@ -52,6 +63,7 @@ export const useUiStore = create((set, get) => ({
             : 'light'
           : theme;
       document.documentElement.dataset.theme = effectiveTheme;
+      syncMetaThemeColor();
     }
     set({ theme });
   },
@@ -61,6 +73,7 @@ export const useUiStore = create((set, get) => ({
     if (typeof window !== 'undefined') {
       localStorage.setItem('nexai_palette', normalized);
       document.documentElement.dataset.palette = normalized;
+      syncMetaThemeColor();
     }
     set({ palette: normalized });
   },

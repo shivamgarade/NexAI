@@ -188,6 +188,57 @@
   }
 }
 
+.mobileSymbolBar {
+  display: none;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  background-color: var(--color-bg-elevated);
+  border-bottom: 1px solid var(--color-border);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  flex-shrink: 0;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  @include down(sm) {
+    display: flex;
+  }
+
+  @media (pointer: coarse) {
+    display: flex;
+  }
+}
+
+.mobileSymbolBtn {
+  flex: none;
+  min-width: 38px;
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  touch-action: manipulation;
+
+  &:active {
+    background-color: var(--color-bg-hover);
+    border-color: var(--color-accent);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
 /* Editor Canvas: Gutter + Prism Highlight Overlay + Textarea */
 .editorCanvas {
   display: flex;
@@ -210,11 +261,20 @@
   user-select: none;
   overflow: hidden;
   flex-shrink: 0;
+
+  @include down(sm) {
+    width: 36px;
+    line-height: 24px;
+  }
 }
 
 .lineNumber {
   height: 22px;
   padding-right: 8px;
+
+  @include down(sm) {
+    height: 24px;
+  }
 }
 
 .codeSurface {
@@ -239,6 +299,11 @@
   overflow: hidden;
   color: var(--color-text-primary);
   letter-spacing: 0;
+
+  @include down(sm) {
+    font-size: var(--text-md);
+    line-height: 24px;
+  }
 
   /* Theme-aware syntax palette using semantic CSS variables (no hard-coded hex) */
   :global {
@@ -316,6 +381,11 @@
   overflow: auto;
   letter-spacing: 0;
   @include custom-scrollbar;
+
+  @include down(sm) {
+    font-size: var(--text-md);
+    line-height: 24px;
+  }
 
   &::selection {
     background-color: color-mix(in srgb, var(--color-accent) 32%, transparent);
@@ -485,7 +555,8 @@
 .metricsRow {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
   color: var(--color-text-muted);
   font-size: 11px;
   margin-bottom: 6px;
@@ -499,6 +570,10 @@
   margin-left: auto;
   font-family: var(--font-sans);
   font-style: italic;
+
+  @include down(sm) {
+    margin-left: 0;
+  }
 }
 
 .infoBox {
@@ -549,6 +624,7 @@
 .testCaseItem {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-2);
   padding: 3px var(--space-2);
   border-radius: var(--radius-sm);

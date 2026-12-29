@@ -35,6 +35,15 @@
     height: calc(100dvh - var(--space-6));
     max-height: 100dvh;
   }
+
+  @include down(sm) {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border: none;
+  }
 }
 
 .innerSidebar {
@@ -54,6 +63,10 @@
 
 .sidebarHeader {
   padding: var(--space-4) var(--space-4) var(--space-3);
+
+  @include down(sm) {
+    padding-top: max(var(--space-4), env(safe-area-inset-top, 0px));
+  }
 }
 
 .sidebarTitle {
@@ -76,7 +89,13 @@
   @include down(md) {
     flex-direction: row;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
     padding: 0 var(--space-2) var(--space-2);
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
 }
 
@@ -272,6 +291,7 @@
 
   @include down(md) {
     padding: var(--space-4);
+    padding-bottom: max(var(--space-4), env(safe-area-inset-bottom, 0px));
   }
 }
 

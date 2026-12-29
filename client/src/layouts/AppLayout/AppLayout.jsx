@@ -2,7 +2,7 @@ import { Suspense, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
-import { Drawer } from '@/components/ui/Drawer';
+import { Sheet } from '@/components/ui/Sheet';
 import { Spinner } from '@/components/ui/Spinner';
 import { CommandPalette } from '@/features/command-palette';
 import { SaveItemModal } from '@/features/library';
@@ -51,18 +51,16 @@ export function AppLayout() {
   }, [toggleSidebarCollapsed]);
 
   useEffect(() => {
-    let prevWidth = window.innerWidth;
-    const handleResize = () => {
-      const currentWidth = window.innerWidth;
-      // Auto-collapse when crossing below 1100px threshold
-      if (currentWidth < 1100 && prevWidth >= 1100) {
-        setSidebarCollapsed(true);
-      }
-      prevWidth = currentWidth;
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(max-width: 1099px)');
+    if (mq.matches) {
+      setSidebarCollapsed(true);
+    }
+    const handleChange = (e) => {
+      setSidebarCollapsed(e.matches);
     };
-
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    mq.addEventListener('change', handleChange);
+    return () => mq.removeEventListener('change', handleChange);
   }, [setSidebarCollapsed]);
 
   const isChatRoute =
@@ -84,8 +82,8 @@ export function AppLayout() {
         <Sidebar />
       </div>
 
-      {/* Mobile Drawer Sidebar */}
-      <Drawer
+      {/* Mobile Drawer Sidebar (Native top-layer dialog with swipe-to-close) */}
+      <Sheet
         open={isDrawerOpen}
         onClose={() => setDrawerOpen(false)}
         title="NexAI"
@@ -94,7 +92,7 @@ export function AppLayout() {
         className={styles.mobileNavDrawer}
       >
         <Sidebar onItemClick={() => setDrawerOpen(false)} isMobile />
-      </Drawer>
+      </Sheet>
 
       <div className={styles.mainWrapper}>
         {!hasDedicatedHeader && <Topbar />}

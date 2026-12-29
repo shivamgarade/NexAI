@@ -6,6 +6,7 @@ export * from './Select';
 export * from './Card';
 export * from './Modal';
 export * from './Drawer';
+export * from './Sheet';
 export * from './Badge';
 export * from './Tag';
 export * from './TagInput';

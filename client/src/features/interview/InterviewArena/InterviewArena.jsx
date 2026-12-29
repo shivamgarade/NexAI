@@ -35,6 +35,7 @@ import { InterviewCodeEditor, STARTER_TEMPLATES } from '../InterviewCodeEditor/I
 import { InterviewBuddyDrawer } from '../InterviewBuddy/InterviewBuddyDrawer';
 import { useWalletStore } from '@/store/walletStore';
 import { useSpeechRecognition } from '@/hooks/useSpeechRecognition';
+import { useWakeLock } from '@/hooks/useWakeLock';
 import { toast } from '@/components/ui/Toast';
 import { MarkdownRenderer } from '@/features/chat/MarkdownRenderer/MarkdownRenderer';
 import {
@@ -93,6 +94,7 @@ export function InterviewArena({
 
   const governance = useWalletStore((state) => state.governance);
   const isQuotaMode = governance?.billingEnforcementMode !== 'credit_strict';
+  useWakeLock(!isWrapped);
 
   const textareaRef = useRef(null);
   const menuRef = useRef(null);
@@ -145,6 +147,10 @@ export function InterviewArena({
       handleCandidateActivity();
     },
     onError: (msg) => {
+      if (msg === 'ios-timeout') {
+        toast.error('Voice input stayed silent. Try again, open in Safari, or type.');
+        return;
+      }
       toast.error(msg || 'Microphone error');
     },
   });

@@ -42,6 +42,8 @@
   display: flex;
   justify-content: center;
   width: 100%;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .switchText {
@@ -51,6 +53,8 @@
   color: var(--color-text-secondary);
 
   a {
+    display: inline-block;
+    padding: var(--space-2) var(--space-1);
     color: var(--color-accent);
     font-weight: var(--weight-medium);
 
