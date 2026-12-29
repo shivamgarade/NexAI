@@ -58,9 +58,17 @@
     height: 32px;
     border-radius: var(--radius-sm);
 
+    @include down(sm) {
+      height: 38px;
+    }
+
     .input {
       font-size: var(--text-xs);
       padding: 0 var(--space-2);
+
+      @include down(sm) {
+        font-size: var(--text-md);
+      }
     }
 
     .leftIcon {
@@ -75,9 +83,17 @@
   &.size_md {
     height: 40px;
 
+    @media (pointer: coarse) {
+      height: 44px;
+    }
+
     .input {
       font-size: var(--text-sm);
       padding: 0 var(--space-3);
+
+      @include down(sm) {
+        font-size: var(--text-md);
+      }
     }
 
     .leftIcon {

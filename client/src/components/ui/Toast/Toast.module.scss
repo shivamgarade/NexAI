@@ -2,8 +2,8 @@
 
 .viewport {
   position: fixed;
-  top: calc(var(--topbar-height, 56px) + var(--space-2));
-  right: var(--space-4);
+  top: calc(var(--topbar-height, 48px) + var(--space-2) + env(safe-area-inset-top, 0px));
+  right: max(var(--space-4), env(safe-area-inset-right, 0px));
   z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
@@ -11,6 +11,13 @@
   max-width: 400px;
   width: calc(100vw - var(--space-8));
   pointer-events: none;
+
+  @include down(sm) {
+    right: max(var(--space-3), env(safe-area-inset-right, 0px));
+    left: max(var(--space-3), env(safe-area-inset-left, 0px));
+    width: auto;
+    max-width: none;
+  }
 }
 
 .toast {

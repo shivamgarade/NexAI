@@ -10,7 +10,8 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--space-3);
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
   padding: 0 var(--space-1);
 }
 
@@ -117,6 +118,7 @@
 .rowControl {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-2);
   flex-shrink: 0;
 
@@ -262,12 +264,19 @@
 .segmented {
   display: inline-flex;
   align-items: center;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
   background-color: var(--color-bg-elevated);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: 2px;
   gap: 2px;
   flex-shrink: 0;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .segmentedBtn {

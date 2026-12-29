@@ -28,6 +28,8 @@ import { useChatStore, AVAILABLE_MODELS, MORE_MODELS } from '@/store/chatStore';
 import { useAuthStore } from '@/store/authStore';
 import { useSkillStore } from '@/store/skillStore';
 import { useSpeechRecognition } from '@/hooks/useSpeechRecognition';
+import { useIsCoarsePointer, useIsMobile } from '@/hooks/useIsMobile';
+import { useWakeLock } from '@/hooks/useWakeLock';
 import { libraryApi } from '@/lib/api/library.api';
 import { storageApi } from '@/lib/api/storage.api';
 import { toast } from '@/store/uiStore';
@@ -52,7 +54,10 @@ export function ChatInput({ prefillValue, onClearPrefill }) {
   } = useChatStore();
 
   const [isModelPopoverOpen, setIsModelPopoverOpen] = useState(false);
+  const isCoarsePointer = useIsCoarsePointer();
+  const isMobile = useIsMobile();
   const modelButtonRef = useRef(null);
+  useWakeLock(isVoiceMode);
 
   const currentModelObj =
     AVAILABLE_MODELS.find((m) => m.id === selectedModel) ||
@@ -137,9 +142,11 @@ export function ChatInput({ prefillValue, onClearPrefill }) {
       const currentVal = interim ? (base ? `${base} ${interim}` : interim) : base;
       setInput(currentVal);
       latestInputRef.current = currentVal;
-      if (textareaRef.current) {
-        textareaRef.current.focus();
-      }
+      requestAnimationFrame(() => {
+        if (textareaRef.current) {
+          textareaRef.current.scrollTop = textareaRef.current.scrollHeight;
+        }
+      });
 
       // Hands-Free Conversational Turn: Reset silence pause countdown on interim speech
       if (useChatStore.getState().isVoiceMode) {
@@ -164,9 +171,11 @@ export function ChatInput({ prefillValue, onClearPrefill }) {
       baseTextRef.current = updated;
       setInput(updated);
       latestInputRef.current = updated;
-      if (textareaRef.current) {
-        textareaRef.current.focus();
-      }
+      requestAnimationFrame(() => {
+        if (textareaRef.current) {
+          textareaRef.current.scrollTop = textareaRef.current.scrollHeight;
+        }
+      });
 
       // Hands-Free Conversational Turn: Reset silence pause countdown on final utterance chunk
       if (useChatStore.getState().isVoiceMode) {
@@ -218,6 +227,8 @@ export function ChatInput({ prefillValue, onClearPrefill }) {
       }
     } else if (errCode === 'audio-capture') {
       toast.error('No microphone detected. Please connect an audio input device.');
+    } else if (errCode === 'ios-timeout') {
+      toast.error('Voice input stayed silent. Try again, open in Safari, or type.');
     } else if (errCode !== 'no-speech' && errCode !== 'aborted') {
       toast.error(`Voice error: ${errCode}`);
     }
@@ -270,6 +281,7 @@ export function ChatInput({ prefillValue, onClearPrefill }) {
       toggleVoiceMode();
     } else {
       baseTextRef.current = '';
+      textareaRef.current?.blur();
       toggleVoiceMode();
       startListening();
     }
@@ -310,15 +322,16 @@ export function ChatInput({ prefillValue, onClearPrefill }) {
     }
   }, [prefillValue, onClearPrefill]);
 
-  // Adjust height of textarea dynamically
+  // Adjust textarea height dynamically (capped tighter on mobile above virtual keyboard)
   useEffect(() => {
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
       const scrollHeight = textareaRef.current.scrollHeight;
-      const newHeight = Math.min(Math.max(scrollHeight, 24), 220);
+      const maxH = isMobile ? 140 : 220;
+      const newHeight = Math.min(Math.max(scrollHeight, 24), maxH);
       textareaRef.current.style.height = `${newHeight}px`;
     }
-  }, [input]);
+  }, [input, isMobile]);
 
   const handleSubmit = async (e) => {
     e?.preventDefault();
@@ -389,12 +402,14 @@ export function ChatInput({ prefillValue, onClearPrefill }) {
   });
 
   const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.nativeEvent?.isComposing) {
       if (isPickerOpen) {
         return;
       }
-      e.preventDefault();
-      handleSubmit();
+      if (e.metaKey || e.ctrlKey || (!isCoarsePointer && !e.shiftKey)) {
+        e.preventDefault();
+        if (!isStreaming) handleSubmit();
+      }
     } else if (e.key === 'Backspace') {
       if (input === '/' || input === '@' || (input.startsWith('/') && input.length <= 1) || (input.startsWith('@') && input.length <= 1)) {
         setIsPickerOpen(false);
@@ -728,120 +743,152 @@ export function ChatInput({ prefillValue, onClearPrefill }) {
         />
 
         <div className={styles.composerInputRow}>
-          <div className={styles.attachAnchorWrapper}>
-            <button
-              ref={attachButtonRef}
-              type="button"
-              className={cn(styles.addBtn, isAttachModalOpen && styles.addBtnActive)}
-              onClick={() => setIsAttachModalOpen((prev) => !prev)}
-              title="Add attachment"
-              aria-label="Add attachment"
-            >
-              <Plus size={18} />
-            </button>
-
-            <AttachContextPopover
-              open={isAttachModalOpen}
-              onClose={() => setIsAttachModalOpen(false)}
-              anchorRef={attachButtonRef}
-              onSelect={(item) => setAttachedContexts((prev) => [...prev, item])}
-              onUploadLocal={() => fileInputRef.current?.click()}
-              onOpenSkills={() => setIsPickerOpen(true)}
-              selectedImageRatio={isImageMode ? imageAspectRatio : defaultImageRatio}
-              onToggleImageMode={(ratio) => {
-                setImageAspectRatio(ratio || defaultImageRatio);
-                setIsImageMode(true);
-                setTimeout(() => textareaRef.current?.focus(), 0);
-              }}
-            />
-          </div>
-
           <textarea
             ref={textareaRef}
             rows={1}
+            enterKeyHint={isCoarsePointer ? 'enter' : 'send'}
             value={input}
             onChange={handleInputChange}
             onClick={handleInputClick}
             onKeyDown={handleKeyDown}
             placeholder={
               isImageMode
-                ? 'Describe the image you want to create...'
+                ? 'Describe an image...'
                 : activeSkill
                   ? `Ask ${activeSkill.title}...`
-                  : "Write a message... ('/' for skills)"
+                  : isMobile
+                    ? 'Message NexAI...'
+                    : "Write a message... ('/' for skills)"
             }
             className={styles.textarea}
             aria-label="Chat input message"
           />
 
-          <div className={styles.inlineActions}>
-            {/* Real-time Voice Conversation Toggle (ChatGPT / Claude / Gemini style) */}
-            <button
-              type="button"
-              className={cn(
-                styles.voiceModeBtn,
-                isVoiceMode && styles.voiceModeActive,
-                isAiSpeaking && styles.aiSpeaking
-              )}
-              onClick={handleToggleVoiceMode}
-              title={
-                isAiSpeaking
-                  ? 'NexAI is speaking (Click to interrupt)'
-                  : isVoiceMode
-                    ? 'Hands-free Voice Conversation Active (Click to turn off)'
-                    : 'Turn on Hands-Free Voice Conversation Mode'
-              }
-              aria-label="Toggle voice conversation mode"
-            >
-              {isAiSpeaking ? (
-                <Volume2 size={16} className={styles.pulsingVoiceIcon} />
-              ) : (
-                <AudioLines size={16} />
-              )}
-            </button>
+          <div className={styles.toolbarRow}>
+            <div className={styles.toolbarLeft}>
+              <div className={styles.attachAnchorWrapper}>
+                <button
+                  ref={attachButtonRef}
+                  type="button"
+                  className={cn(styles.addBtn, isAttachModalOpen && styles.addBtnActive)}
+                  onClick={() => setIsAttachModalOpen((prev) => !prev)}
+                  title="Add attachment"
+                  aria-label="Add attachment"
+                >
+                  <Plus size={18} />
+                </button>
 
-            <button
-              type="button"
-              className={cn(styles.micBtn, isListening && styles.listeningMic)}
-              onClick={handleToggleListening}
-              disabled={!isVoiceSupported}
-              title={
-                !isVoiceSupported
-                  ? 'Voice input not supported in this browser'
-                  : isListening
-                    ? 'Listening... Click to stop dictation'
-                    : 'Voice dictation'
-              }
-              aria-label="Voice input"
-            >
-              <Mic size={16} />
-            </button>
+                <AttachContextPopover
+                  open={isAttachModalOpen}
+                  onClose={() => setIsAttachModalOpen(false)}
+                  anchorRef={attachButtonRef}
+                  onSelect={(item) => setAttachedContexts((prev) => [...prev, item])}
+                  onUploadLocal={() => fileInputRef.current?.click()}
+                  onOpenSkills={() => setIsPickerOpen(true)}
+                  selectedImageRatio={isImageMode ? imageAspectRatio : defaultImageRatio}
+                  onToggleImageMode={(ratio) => {
+                    setImageAspectRatio(ratio || defaultImageRatio);
+                    setIsImageMode(true);
+                    setTimeout(() => textareaRef.current?.focus(), 0);
+                  }}
+                />
+              </div>
 
-            {isStreaming ? (
+              <div className={styles.popoverAnchorWrapper}>
+                <button
+                  ref={modelButtonRef}
+                  type="button"
+                  className={styles.modelPillLink}
+                  onClick={() => setIsModelPopoverOpen((prev) => !prev)}
+                  disabled={isStreaming}
+                  title={`AI Model: ${modelShortName} · Effort: ${effortName}`}
+                  aria-label="Select AI model and effort"
+                >
+                  <span className={styles.modelText}>{modelPillLabel}</span>
+                  <ChevronDown size={13} className={styles.modelChevron} />
+                </button>
+
+                <ModelSelectorPopover
+                  open={isModelPopoverOpen}
+                  onClose={() => setIsModelPopoverOpen(false)}
+                  anchorRef={modelButtonRef}
+                />
+              </div>
+            </div>
+
+            <div className={styles.inlineActions}>
               <button
                 type="button"
-                onClick={stopGeneration}
-                className={styles.stopBtn}
-                title="Stop generating"
-                aria-label="Stop generating"
+                className={cn(styles.micBtn, isListening && styles.listeningMic)}
+                onClick={handleToggleListening}
+                disabled={!isVoiceSupported}
+                title={
+                  !isVoiceSupported
+                    ? 'Voice input not supported in this browser'
+                    : isListening
+                      ? 'Listening... Click to stop dictation'
+                      : 'Voice dictation'
+                }
+                aria-label="Voice input"
               >
-                <Square size={13} fill="currentColor" />
+                <Mic size={17} />
               </button>
-            ) : hasContent ? (
-              <button
-                type="submit"
-                className={styles.sendBtn}
-                title="Send message (Enter)"
-                aria-label="Send message"
-              >
-                <CornerDownLeft size={16} />
-              </button>
-            ) : null}
+
+              {isStreaming ? (
+                <button
+                  type="button"
+                  onClick={stopGeneration}
+                  className={styles.stopBtn}
+                  onMouseDown={(e) => e.preventDefault()}
+                  title="Stop generating"
+                  aria-label="Stop generating"
+                >
+                  <Square size={13} fill="currentColor" />
+                </button>
+              ) : hasContent ? (
+                <button
+                  type="submit"
+                  className={styles.sendBtn}
+                  onMouseDown={(e) => e.preventDefault()}
+                  title="Send message (Enter)"
+                  aria-label="Send message"
+                >
+                  <CornerDownLeft size={16} />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className={cn(
+                    styles.voiceModeBtn,
+                    isVoiceMode && styles.voiceModeActive,
+                    isAiSpeaking && styles.aiSpeaking
+                  )}
+                  onClick={handleToggleVoiceMode}
+                  disabled={!isVoiceSupported && !isAiSpeaking}
+                  title={
+                    isAiSpeaking
+                      ? 'NexAI is speaking (Click to interrupt)'
+                      : !isVoiceSupported
+                        ? 'Voice mode not supported in this browser'
+                        : isVoiceMode
+                          ? 'Hands-free Voice Conversation Active (Click to turn off)'
+                          : 'Turn on Hands-Free Voice Conversation Mode'
+                  }
+                  aria-label="Toggle voice conversation mode"
+                >
+                  {isAiSpeaking ? (
+                    <Volume2 size={17} className={styles.pulsingVoiceIcon} />
+                  ) : (
+                    <AudioLines size={17} />
+                  )}
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </form>
 
-      {/* Bottom Footer: Disclaimer on left, Model Selector on right */}
+      {/* Bottom Footer: Disclaimer on desktop + live voice status pill */}
       <div className={styles.composerFooter}>
         <div className={styles.disclaimerGroup}>
           <span className={styles.disclaimerText}>
@@ -859,27 +906,6 @@ export function ChatInput({ prefillValue, onClearPrefill }) {
                     : 'Voice Conversation Ready'}
             </span>
           )}
-        </div>
-
-        <div className={styles.popoverAnchorWrapper}>
-          <button
-            ref={modelButtonRef}
-            type="button"
-            className={styles.modelPillLink}
-            onClick={() => setIsModelPopoverOpen((prev) => !prev)}
-            disabled={isStreaming}
-            title={`AI Model: ${modelShortName} · Effort: ${effortName}`}
-            aria-label="Select AI model and effort"
-          >
-            <span className={styles.modelText}>{modelPillLabel}</span>
-            <ChevronDown size={13} className={styles.modelChevron} />
-          </button>
-
-          <ModelSelectorPopover
-            open={isModelPopoverOpen}
-            onClose={() => setIsModelPopoverOpen(false)}
-            anchorRef={modelButtonRef}
-          />
         </div>
       </div>
 

@@ -5,6 +5,7 @@
   flex-direction: column;
   width: var(--sidebar-width-expanded, 260px);
   height: 100vh;
+  height: 100dvh;
   background-color: var(--color-bg-surface);
   border-right: 1px solid var(--color-border);
   flex-shrink: 0;
@@ -76,6 +77,50 @@
     width: 100%;
     height: 100%;
     border-right: none;
+
+    .navItem,
+    .chatItem,
+    .listItem {
+      min-height: var(--size-touch, 44px);
+    }
+
+    .headerActionBtn {
+      width: var(--size-touch, 44px);
+      height: var(--size-touch, 44px);
+    }
+
+    .itemMenuBtn {
+      min-width: var(--size-touch, 44px);
+      min-height: var(--size-touch, 44px);
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .chatActions {
+      opacity: 1;
+      visibility: visible;
+
+      .pinBtn {
+        display: none;
+      }
+
+      .itemMenuBtn {
+        opacity: 1;
+        visibility: visible;
+      }
+    }
+
+    .headerQuickBtn,
+    .groupQuickOpenBtn,
+    .inlineActionBtn,
+    .settingsIconBtn {
+      min-width: 36px;
+      min-height: 36px;
+    }
+
+    .footerSection {
+      padding-bottom: max(var(--space-3), env(safe-area-inset-bottom, 0px));
+    }
   }
 }
 
@@ -606,6 +651,11 @@
     opacity var(--duration-fast) var(--ease-standard),
     color var(--duration-fast) var(--ease-standard);
 
+  @media (hover: none), (pointer: coarse) {
+    opacity: 0.75;
+    visibility: visible;
+  }
+
   &:hover {
     color: var(--color-text-primary);
     background-color: var(--color-bg-hover);
@@ -657,6 +707,11 @@
     visibility: hidden;
     flex-shrink: 0;
     transition: opacity var(--duration-fast) var(--ease-standard);
+
+    @media (hover: none), (pointer: coarse) {
+      opacity: 0.85;
+      visibility: visible;
+    }
 
     .itemMenuBtn {
       padding: 0;
@@ -720,6 +775,11 @@
     visibility: hidden;
     flex-shrink: 0;
     transition: opacity var(--duration-fast) var(--ease-standard);
+
+    @media (hover: none), (pointer: coarse) {
+      opacity: 0.85;
+      visibility: visible;
+    }
 
     .itemMenuBtn {
       padding: 0;
@@ -815,6 +875,11 @@
       .itemMenuBtn {
         opacity: 0;
         visibility: hidden;
+
+        @media (hover: none), (pointer: coarse) {
+          opacity: 0.85;
+          visibility: visible;
+        }
       }
     }
 
@@ -846,6 +911,11 @@
     border: 1px solid var(--color-accent);
     border-radius: var(--radius-sm);
     outline: none;
+
+    @include down(sm) {
+      height: 32px;
+      font-size: var(--text-md);
+    }
   }
 
   .inlineActionBtn {

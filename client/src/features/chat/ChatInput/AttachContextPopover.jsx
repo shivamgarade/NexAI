@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import { libraryApi } from '@/lib/api/library.api';
 import { IMAGE_ASPECT_RATIO_OPTIONS } from '@/features/images';
+import { Sheet } from '@/components/ui/Sheet';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { cn } from '@/lib/utils/cn';
 import styles from './AttachContextPopover.module.scss';
 
@@ -93,6 +95,7 @@ export function AttachContextPopover({
   const [search, setSearch] = useState('');
   const [tabFilter, setTabFilter] = useState('all');
   const popoverRef = useRef(null);
+  const isMobile = useIsMobile();
 
   // Reset to root view whenever closed
   useEffect(() => {
@@ -102,6 +105,8 @@ export function AttachContextPopover({
       setTabFilter('all');
       return;
     }
+
+    if (isMobile) return undefined;
 
     const handleClickOutside = (e) => {
       if (
@@ -126,7 +131,7 @@ export function AttachContextPopover({
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [open, onClose, anchorRef]);
+  }, [open, onClose, anchorRef, isMobile]);
 
   // Load library items on mount / open
   useEffect(() => {
@@ -194,14 +199,8 @@ export function AttachContextPopover({
     onClose();
   };
 
-  return (
-    <div
-      className={styles.popoverWrapper}
-      ref={popoverRef}
-      role="dialog"
-      aria-label="Attach Context Menu"
-    >
-      <div className={styles.compactCard}>
+  const cardContent = (
+    <div className={cn(styles.compactCard, isMobile && styles.sheetCard)}>
         {/* VIEW 1: ROOT COMPACT VIEW */}
         {currentView === 'root' && (
           <div className={styles.viewContent}>
@@ -453,7 +452,25 @@ export function AttachContextPopover({
             </div>
           </div>
         )}
-      </div>
+    </div>
+  );
+
+  if (isMobile) {
+    return (
+      <Sheet open={open} onClose={onClose} title="Add to chat" side="bottom">
+        {cardContent}
+      </Sheet>
+    );
+  }
+
+  return (
+    <div
+      className={styles.popoverWrapper}
+      ref={popoverRef}
+      role="dialog"
+      aria-label="Attach Context Menu"
+    >
+      {cardContent}
     </div>
   );
 }

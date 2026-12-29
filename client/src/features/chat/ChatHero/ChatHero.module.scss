@@ -11,9 +11,14 @@
   width: 100%;
   height: 100%;
   overflow-y: auto;
-  padding: var(--space-6) var(--space-4);
+  -webkit-overflow-scrolling: touch;
+  padding: var(--space-4) max(var(--space-3), env(safe-area-inset-left, 0px)) max(var(--space-6), env(safe-area-inset-bottom, 0px)) max(var(--space-3), env(safe-area-inset-right, 0px));
   background: transparent;
   @include custom-scrollbar;
+
+  @include up(md) {
+    padding: var(--space-6) var(--space-4);
+  }
 }
 
 .composerDragOverlay {
@@ -64,6 +69,29 @@
   max-width: 680px;
   gap: var(--space-6);
   margin: auto 0;
+
+  @include down(sm) {
+    gap: var(--space-4);
+    margin: auto 0 0;
+
+    &:has(textarea:focus) {
+      .sparkleIcon,
+      .heroSubtitle,
+      .disclaimerWrapper {
+        display: none;
+      }
+    }
+  }
+
+  @media (max-height: 480px) {
+    gap: var(--space-3);
+
+    .sparkleIcon,
+    .heroSubtitle,
+    .starterPillsRow {
+      display: none;
+    }
+  }
 }
 
 .greetingHeader {
@@ -97,10 +125,11 @@
   .heroHeadline {
     margin: 0;
     font-family: var(--font-serif);
-    font-size: 34px;
+    font-size: clamp(24px, 7vw, 34px);
     font-weight: 500;
     letter-spacing: -0.025em;
     color: var(--color-text-primary);
+    line-height: var(--leading-tight);
   }
 
   .heroSubtitle {
@@ -279,8 +308,8 @@
   font-size: var(--text-md);
   line-height: var(--leading-normal);
   color: var(--color-text-primary);
-  min-height: 24px;
-  max-height: 220px;
+  min-height: 26px;
+  max-height: min(140px, calc(var(--app-height, 100dvh) * 0.3));
   padding: 0;
   resize: none;
   overflow-y: auto;
@@ -290,9 +319,88 @@
   box-sizing: border-box;
   @include custom-scrollbar;
 
+  @include up(sm) {
+    max-height: 220px;
+  }
+
   &::placeholder {
     color: var(--color-text-muted);
     font-size: var(--text-md);
+  }
+}
+
+.starterPillsRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 2px;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  @include up(sm) {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+}
+
+.starterPill {
+  flex: none;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+
+  @media (pointer: coarse) {
+    min-height: var(--size-touch, 44px);
+    padding: 0 var(--space-4);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: var(--color-bg-hover);
+      border-color: var(--color-accent);
+      color: var(--color-text-primary);
+    }
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+@media (pointer: coarse) {
+  .attachBtn,
+  .voiceModeBtn,
+  .micBtn,
+  .sendBtn {
+    width: var(--size-touch, 44px);
+    height: var(--size-touch, 44px);
+  }
+
+  .sendBtn {
+    padding: var(--space-1);
+    background-clip: content-box;
+  }
+
+  .modelPillLink {
+    min-height: var(--size-touch, 44px);
   }
 }
 
@@ -329,17 +437,24 @@
   color: var(--color-text-muted);
   border: 1px solid transparent;
   cursor: pointer;
+  flex-shrink: 0;
+  box-sizing: border-box;
   user-select: none;
   transition: all var(--duration-fast) var(--ease-standard);
 
   svg {
     display: block;
+    flex-shrink: 0;
   }
 
   &:hover {
     color: var(--color-text-primary);
     background-color: var(--color-bg-hover);
     border-color: var(--color-border);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
   }
 
   &.attachBtnActive {
@@ -389,6 +504,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   width: 100%;
   padding-top: 2px;
 }
@@ -398,6 +515,7 @@
   align-items: center;
   gap: var(--space-1);
   flex-shrink: 0;
+  min-width: 0;
 }
 
 .rightActions {
@@ -405,38 +523,7 @@
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
-}
-
-.attachBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  margin: 0;
-  border-radius: var(--radius-full);
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  flex-shrink: 0;
-  box-sizing: border-box;
-  transition: all var(--duration-fast) var(--ease-standard);
-
-  svg {
-    display: block;
-    flex-shrink: 0;
-  }
-
-  &:hover {
-    color: var(--color-text-primary);
-    background-color: var(--color-bg-hover);
-  }
-
-  &:focus-visible {
-    @include focus-ring;
-  }
+  margin-left: auto;
 }
 
 .toolBtn {

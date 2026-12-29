@@ -66,7 +66,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 260px;
+  max-width: 140px;
+
+  @media (min-width: 640px) {
+    max-width: 260px;
+  }
 }
 
 .header {
@@ -77,6 +81,13 @@
   margin-bottom: var(--space-6);
   padding-bottom: var(--space-4);
   border-bottom: 1px solid var(--color-border-subtle);
+
+  @media (max-width: 639px) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
 }
 
 .headerLeft {
@@ -121,6 +132,7 @@
 .headerActions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-2);
 }
 
@@ -179,6 +191,10 @@
   min-height: 52px;
   max-height: 180px;
   padding: var(--space-1) 0;
+
+  @media (max-width: 639px) {
+    font-size: var(--text-md);
+  }
 
   &::placeholder {
     color: var(--color-text-tertiary);
@@ -292,6 +308,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: var(--space-3);
 }
 
@@ -303,7 +320,11 @@
 }
 
 .chatSearchWrapper {
-  width: 220px;
+  width: 100%;
+
+  @media (min-width: 640px) {
+    width: 220px;
+  }
 }
 
 .chatsList {
@@ -483,7 +504,7 @@
 /* Sources Grid / Thumbnails matching Claude preview cards */
 .sourcesGrid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: var(--space-2);
 }
 
@@ -537,6 +558,10 @@
   padding: 2px;
   color: var(--color-text-tertiary);
   cursor: pointer;
+
+  @media (hover: none), (pointer: coarse) {
+    opacity: 0.85;
+  }
 
   &:hover {
     color: var(--color-danger, #ef4444);

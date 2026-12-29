@@ -56,6 +56,11 @@
       height: 32px;
       padding: 0 var(--space-8) 0 var(--space-3);
       font-size: var(--text-xs);
+
+      @include down(sm) {
+        height: 38px;
+        font-size: var(--text-md);
+      }
     }
 
     .chevron {
@@ -68,6 +73,11 @@
       height: 40px;
       padding: 0 var(--space-8) 0 var(--space-3);
       font-size: var(--text-sm);
+
+      @include down(sm) {
+        height: 44px;
+        font-size: var(--text-md);
+      }
     }
   }
 }

@@ -3,6 +3,11 @@
 .modal {
   width: 95vw;
   max-width: 780px;
+
+  @include down(sm) {
+    width: 100%;
+    max-width: 100%;
+  }
 }
 
 .form {

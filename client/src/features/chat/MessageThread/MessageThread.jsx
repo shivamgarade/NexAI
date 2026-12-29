@@ -18,6 +18,7 @@ import {
   Volume2,
   VolumeX,
   Loader2,
+  MoreHorizontal,
   HelpCircle,
   Code2,
   Mail,
@@ -29,6 +30,7 @@ import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ThinkingIndicator } from '@/components/ui/ThinkingIndicator';
 import { Tooltip } from '@/components/ui/Tooltip';
+import { Sheet } from '@/components/ui/Sheet';
 import { NexAiLogo } from '@/components/ui/NexAiLogo';
 import { MarkdownRenderer } from '../MarkdownRenderer';
 import { ThinkingDrawer } from '../ThinkingDrawer/ThinkingDrawer';
@@ -45,6 +47,8 @@ import { useImageStore } from '@/store/imageStore';
 import { usePromptStore } from '@/store/promptStore';
 import { useLibraryStore } from '@/store/libraryStore';
 import { toast } from '@/store/uiStore';
+import { useStickToBottom } from '@/hooks/useStickToBottom';
+import { useIsMobile } from '@/hooks/useIsMobile';
 
 import { cn } from '@/lib/utils/cn';
 import styles from './MessageThread.module.scss';
@@ -276,6 +280,8 @@ const MessageItem = React.memo(function MessageItem({
   onSaveGeneratedImage,
   savingImageIds,
 }) {
+  const isMobile = useIsMobile();
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
   const isUser = message.role === 'user';
   const hasError = Boolean(message.error);
   const messageId = message._id || `msg-${index}`;
@@ -410,7 +416,7 @@ const MessageItem = React.memo(function MessageItem({
           )}
         </div>
 
-        {/* Action Bar on hover */}
+        {/* Action Bar (condensed primary actions + overflow Sheet on mobile) */}
         {!isCurrentlyStreaming && (
           <div className={styles.actionToolbar}>
             {isUser ? (
@@ -429,16 +435,18 @@ const MessageItem = React.memo(function MessageItem({
                     )}
                   </button>
                 </Tooltip>
-                <Tooltip content="Edit prompt" side="top">
-                  <button
-                    type="button"
-                    className={styles.actionBtn}
-                    onClick={() => onEditPrompt?.(displayContent || message.content)}
-                    aria-label="Edit prompt"
-                  >
-                    <Edit3 size={15} />
-                  </button>
-                </Tooltip>
+                {!isMobile && (
+                  <Tooltip content="Edit prompt" side="top">
+                    <button
+                      type="button"
+                      className={styles.actionBtn}
+                      onClick={() => onEditPrompt?.(displayContent || message.content)}
+                      aria-label="Edit prompt"
+                    >
+                      <Edit3 size={15} />
+                    </button>
+                  </Tooltip>
+                )}
                 <Tooltip content="Resend prompt" side="top">
                   <button
                     type="button"
@@ -449,31 +457,44 @@ const MessageItem = React.memo(function MessageItem({
                     <RotateCcw size={15} />
                   </button>
                 </Tooltip>
-                <Tooltip content="Save to Prompt Vault" side="top">
+                {!isMobile ? (
+                  <>
+                    <Tooltip content="Save to Prompt Vault" side="top">
+                      <button
+                        type="button"
+                        className={styles.actionBtn}
+                        onClick={() =>
+                          onSavePrompt({
+                            title: 'Saved User Prompt',
+                            template: displayContent || message.content,
+                          })
+                        }
+                        aria-label="Save to Prompt Vault"
+                      >
+                        <BookmarkPlus size={15} />
+                      </button>
+                    </Tooltip>
+                    <Tooltip content="Save to Library" side="top">
+                      <button
+                        type="button"
+                        className={styles.actionBtn}
+                        onClick={() => onSaveToLibrary(displayContent || message.content, true)}
+                        aria-label="Save to Library"
+                      >
+                        <BookOpen size={15} />
+                      </button>
+                    </Tooltip>
+                  </>
+                ) : (
                   <button
                     type="button"
                     className={styles.actionBtn}
-                    onClick={() =>
-                      onSavePrompt({
-                        title: 'Saved User Prompt',
-                        template: displayContent || message.content,
-                      })
-                    }
-                    aria-label="Save to Prompt Vault"
+                    onClick={() => setIsMoreOpen(true)}
+                    aria-label="More message actions"
                   >
-                    <BookmarkPlus size={15} />
+                    <MoreHorizontal size={16} />
                   </button>
-                </Tooltip>
-                <Tooltip content="Save to Library" side="top">
-                  <button
-                    type="button"
-                    className={styles.actionBtn}
-                    onClick={() => onSaveToLibrary(displayContent || message.content, true)}
-                    aria-label="Save to Library"
-                  >
-                    <BookOpen size={15} />
-                  </button>
-                </Tooltip>
+                )}
               </>
             ) : (
               <>
@@ -501,42 +522,46 @@ const MessageItem = React.memo(function MessageItem({
                     <RotateCcw size={15} />
                   </button>
                 </Tooltip>
-                <Tooltip content="Save to Prompt Vault" side="top">
-                  <button
-                    type="button"
-                    className={styles.actionBtn}
-                    onClick={() =>
-                      onSavePrompt({
-                        title: 'Saved AI Response',
-                        template: message.content,
-                      })
-                    }
-                    aria-label="Save to Prompt Vault"
-                  >
-                    <BookmarkPlus size={15} />
-                  </button>
-                </Tooltip>
-                <Tooltip content="Save to Library" side="top">
-                  <button
-                    type="button"
-                    className={styles.actionBtn}
-                    onClick={() => onSaveToLibrary(message.content, false)}
-                    aria-label="Save to Library"
-                  >
-                    <BookOpen size={15} />
-                  </button>
-                </Tooltip>
-                {Boolean(message.thoughts) && (
-                  <Tooltip content="Show AI Thinking & Reasoning" side="top">
-                    <button
-                      type="button"
-                      className={cn(styles.actionBtn, styles.thinkingActionBtn)}
-                      onClick={() => onOpenThinkingDrawer(message.thoughts || message._id)}
-                      aria-label="Show AI Thinking & Reasoning"
-                    >
-                      <Brain size={15} className={styles.brainIcon} />
-                    </button>
-                  </Tooltip>
+                {!isMobile && (
+                  <>
+                    <Tooltip content="Save to Prompt Vault" side="top">
+                      <button
+                        type="button"
+                        className={styles.actionBtn}
+                        onClick={() =>
+                          onSavePrompt({
+                            title: 'Saved AI Response',
+                            template: message.content,
+                          })
+                        }
+                        aria-label="Save to Prompt Vault"
+                      >
+                        <BookmarkPlus size={15} />
+                      </button>
+                    </Tooltip>
+                    <Tooltip content="Save to Library" side="top">
+                      <button
+                        type="button"
+                        className={styles.actionBtn}
+                        onClick={() => onSaveToLibrary(message.content, false)}
+                        aria-label="Save to Library"
+                      >
+                        <BookOpen size={15} />
+                      </button>
+                    </Tooltip>
+                    {Boolean(message.thoughts) && (
+                      <Tooltip content="Show AI Thinking & Reasoning" side="top">
+                        <button
+                          type="button"
+                          className={cn(styles.actionBtn, styles.thinkingActionBtn)}
+                          onClick={() => onOpenThinkingDrawer(message.thoughts || message._id)}
+                          aria-label="Show AI Thinking & Reasoning"
+                        >
+                          <Brain size={15} className={styles.brainIcon} />
+                        </button>
+                      </Tooltip>
+                    )}
+                  </>
                 )}
                 <Tooltip
                   content={
@@ -573,7 +598,110 @@ const MessageItem = React.memo(function MessageItem({
                     )}
                   </button>
                 </Tooltip>
+                {isMobile && (
+                  <button
+                    type="button"
+                    className={styles.actionBtn}
+                    onClick={() => setIsMoreOpen(true)}
+                    aria-label="More message actions"
+                  >
+                    <MoreHorizontal size={16} />
+                  </button>
+                )}
               </>
+            )}
+
+            {isMobile && (
+              <Sheet
+                open={isMoreOpen}
+                onClose={() => setIsMoreOpen(false)}
+                title={isUser ? 'Prompt actions' : 'Response actions'}
+                side="bottom"
+              >
+                <div className={styles.mobileActionSheet}>
+                  {isUser ? (
+                    <>
+                      <button
+                        type="button"
+                        className={styles.mobileActionSheetBtn}
+                        onClick={() => {
+                          setIsMoreOpen(false);
+                          onEditPrompt?.(displayContent || message.content);
+                        }}
+                      >
+                        <Edit3 size={16} />
+                        <span>Edit prompt</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.mobileActionSheetBtn}
+                        onClick={() => {
+                          setIsMoreOpen(false);
+                          onSavePrompt({
+                            title: 'Saved User Prompt',
+                            template: displayContent || message.content,
+                          });
+                        }}
+                      >
+                        <BookmarkPlus size={16} />
+                        <span>Save to Prompt Vault</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.mobileActionSheetBtn}
+                        onClick={() => {
+                          setIsMoreOpen(false);
+                          onSaveToLibrary(displayContent || message.content, true);
+                        }}
+                      >
+                        <BookOpen size={16} />
+                        <span>Save to Library</span>
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className={styles.mobileActionSheetBtn}
+                        onClick={() => {
+                          setIsMoreOpen(false);
+                          onSavePrompt({
+                            title: 'Saved AI Response',
+                            template: message.content,
+                          });
+                        }}
+                      >
+                        <BookmarkPlus size={16} />
+                        <span>Save to Prompt Vault</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.mobileActionSheetBtn}
+                        onClick={() => {
+                          setIsMoreOpen(false);
+                          onSaveToLibrary(message.content, false);
+                        }}
+                      >
+                        <BookOpen size={16} />
+                        <span>Save to Library</span>
+                      </button>
+                      {Boolean(message.thoughts) && (
+                        <button
+                          type="button"
+                          className={styles.mobileActionSheetBtn}
+                          onClick={() => {
+                            setIsMoreOpen(false);
+                            onOpenThinkingDrawer(message.thoughts || message._id);
+                          }}
+                        >
+                          <Brain size={16} />
+                          <span>Show AI thinking</span>
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
+              </Sheet>
             )}
           </div>
         )}
@@ -622,15 +750,15 @@ export function MessageThread({ onSelectSuggestion, onEditPrompt }) {
   const createPrompt = usePromptStore((state) => state.createPrompt);
 
   const messagesEndRef = useRef(null);
+  const messageListRef = useRef(null);
   const containerRef = useRef(null);
-  const [showScrollBottom, setShowScrollBottom] = useState(false);
+  const { isAway: showScrollBottom, jumpToBottom, pinToBottom } = useStickToBottom(containerRef, messageListRef);
   const [copiedId, setCopiedId] = useState(null);
   const [speakingId, setSpeakingId] = useState(null);
   const [loadingTtsId, setLoadingTtsId] = useState(null);
   const [savePromptData, setSavePromptData] = useState(null);
   const [lightboxImage, setLightboxImage] = useState(null);
   const savingImageIds = useImageStore((state) => state.savingIds);
-  const userScrolledUpRef = useRef(false);
   const activePlaybackRef = useRef(null);
   const ttsAbortRef = useRef(null);
 
@@ -832,63 +960,18 @@ export function MessageThread({ onSelectSuggestion, onEditPrompt }) {
     }
   }, []);
 
-  // Check scroll position to determine if auto-scroll should happen (throttled with RAF)
-  const rafIdRef = useRef(null);
-  const handleScroll = useCallback(() => {
-    if (rafIdRef.current) return;
-    rafIdRef.current = requestAnimationFrame(() => {
-      rafIdRef.current = null;
-      if (!containerRef.current) return;
-      const { scrollTop, scrollHeight, clientHeight } = containerRef.current;
-      const isNearBottom = scrollHeight - scrollTop - clientHeight < 120;
-      userScrolledUpRef.current = !isNearBottom;
-      setShowScrollBottom((prev) => (!isNearBottom !== prev ? !isNearBottom : prev));
-    });
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (rafIdRef.current) {
-        cancelAnimationFrame(rafIdRef.current);
-      }
-    };
-  }, []);
-
-  const scrollToBottom = useCallback((smooth = true) => {
-    if (containerRef.current) {
-      containerRef.current.scrollTo({
-        top: containerRef.current.scrollHeight,
-        behavior: smooth ? 'smooth' : 'auto',
-      });
-    } else if (messagesEndRef.current) {
-      messagesEndRef.current.scrollIntoView({
-        behavior: smooth ? 'smooth' : 'auto',
-        block: 'end',
-      });
-    }
-  }, []);
-
-  // Auto-scroll when messages update, unless user scrolled up
-  useEffect(() => {
-    if (!userScrolledUpRef.current) {
-      scrollToBottom(false);
-    }
-  }, [messages, scrollToBottom]);
-
-  // When a new stream begins, scroll to bottom
+  // When a new stream begins, lock back to the bottom
   useEffect(() => {
     if (isStreaming) {
-      userScrolledUpRef.current = false;
-      scrollToBottom(true);
+      pinToBottom();
     }
-  }, [isStreaming, scrollToBottom]);
+  }, [isStreaming, pinToBottom]);
 
   return (
     <div className={styles.threadContainer}>
       <div
         ref={containerRef}
         className={styles.scrollArea}
-        onScroll={handleScroll}
         role="log"
         aria-live="polite"
         aria-label="Message history"
@@ -935,7 +1018,7 @@ export function MessageThread({ onSelectSuggestion, onEditPrompt }) {
             </div>
           </div>
         ) : (
-          <div className={styles.messageList}>
+          <div ref={messageListRef} className={styles.messageList}>
             {messages.map((message, index) => {
               const isLast = index === messages.length - 1;
               const isCurrentlyStreaming = isLast && isStreaming && message.role !== 'user';
@@ -991,7 +1074,7 @@ export function MessageThread({ onSelectSuggestion, onEditPrompt }) {
           <button
             type="button"
             className={styles.scrollDownButton}
-            onClick={() => scrollToBottom(true)}
+            onClick={jumpToBottom}
             aria-label="Scroll to bottom"
           >
             <ArrowDown size={16} />

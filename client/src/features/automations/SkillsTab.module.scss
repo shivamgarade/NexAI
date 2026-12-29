@@ -55,7 +55,8 @@
 .headerActions {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .geminiPillBtn {
@@ -252,8 +253,14 @@
   background: var(--color-bg-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-full);
-  min-width: 260px;
+  min-width: 0;
+  width: 100%;
   transition: border-color var(--duration-fast);
+
+  @include up(sm) {
+    width: auto;
+    min-width: 260px;
+  }
 
   &:focus-within {
     border-color: var(--color-accent);
@@ -313,8 +320,13 @@
 
 .skillsGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: var(--space-4);
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+
+  @include up(sm) {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--space-4);
+  }
 }
 
 .emptyWrap {
