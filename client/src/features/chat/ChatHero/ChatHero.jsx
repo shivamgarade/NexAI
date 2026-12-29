@@ -754,7 +754,7 @@ export function ChatHero({ onSendPrompt, initialPrompt, onClearInitialPrompt }) 
               />
             </div>
 
-            {/* Bottom Actions Toolbar: Attach (+) & Skills on left; Model Selector, Mic, Send on right */}
+            {/* Bottom Actions Toolbar: Attach (+) & Model Selector on left; Mic & single primary Voice/Send on right */}
             <div className={styles.composerBottomRow}>
               <div className={styles.bottomLeftActions}>
                 <div className={styles.attachAnchorWrapper}>
@@ -784,9 +784,7 @@ export function ChatHero({ onSendPrompt, initialPrompt, onClearInitialPrompt }) 
                     }}
                   />
                 </div>
-              </div>
 
-              <div className={styles.bottomRightActions}>
                 <div className={styles.popoverAnchorWrapper}>
                   <button
                     ref={modelButtonRef}
@@ -807,35 +805,9 @@ export function ChatHero({ onSendPrompt, initialPrompt, onClearInitialPrompt }) 
                     anchorRef={modelButtonRef}
                   />
                 </div>
+              </div>
 
-                {/* Real-time Voice Conversation Toggle (disabled when speech recognition unsupported) */}
-                <button
-                  type="button"
-                  className={cn(
-                    styles.voiceModeBtn,
-                    isVoiceMode && styles.voiceModeActive,
-                    isAiSpeaking && styles.aiSpeaking
-                  )}
-                  onClick={handleToggleVoiceMode}
-                  disabled={!isVoiceSupported && !isAiSpeaking}
-                  title={
-                    isAiSpeaking
-                      ? 'NexAI is speaking (Click to interrupt)'
-                      : !isVoiceSupported
-                        ? 'Voice mode not supported in this browser'
-                        : isVoiceMode
-                          ? 'Hands-free Voice Conversation Active (Click to turn off)'
-                          : 'Turn on Hands-Free Voice Conversation Mode'
-                  }
-                  aria-label="Toggle voice conversation mode"
-                >
-                  {isAiSpeaking ? (
-                    <Volume2 size={17} className={styles.pulsingVoiceIcon} />
-                  ) : (
-                    <AudioLines size={17} />
-                  )}
-                </button>
-
+              <div className={styles.bottomRightActions}>
                 <button
                   type="button"
                   className={cn(styles.micBtn, isListening && styles.listeningMic)}
@@ -859,7 +831,7 @@ export function ChatHero({ onSendPrompt, initialPrompt, onClearInitialPrompt }) 
                   <Mic size={17} />
                 </button>
 
-                {hasContent && (
+                {hasContent ? (
                   <button
                     type="submit"
                     className={styles.sendBtn}
@@ -868,6 +840,33 @@ export function ChatHero({ onSendPrompt, initialPrompt, onClearInitialPrompt }) 
                     aria-label="Send prompt"
                   >
                     <ArrowUp size={16} />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className={cn(
+                      styles.voiceModeBtn,
+                      isVoiceMode && styles.voiceModeActive,
+                      isAiSpeaking && styles.aiSpeaking
+                    )}
+                    onClick={handleToggleVoiceMode}
+                    disabled={!isVoiceSupported && !isAiSpeaking}
+                    title={
+                      isAiSpeaking
+                        ? 'NexAI is speaking (Click to interrupt)'
+                        : !isVoiceSupported
+                          ? 'Voice mode not supported in this browser'
+                          : isVoiceMode
+                            ? 'Hands-free Voice Conversation Active (Click to turn off)'
+                            : 'Turn on Hands-Free Voice Conversation Mode'
+                    }
+                    aria-label="Toggle voice conversation mode"
+                  >
+                    {isAiSpeaking ? (
+                      <Volume2 size={17} className={styles.pulsingVoiceIcon} />
+                    ) : (
+                      <AudioLines size={17} />
+                    )}
                   </button>
                 )}
               </div>

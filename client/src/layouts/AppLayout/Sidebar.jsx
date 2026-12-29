@@ -590,7 +590,19 @@ export function Sidebar({ onItemClick, isMobile = false }) {
 
             {isProjectsOpen && (
               <div className={styles.sectionList}>
-                {projects.map((proj) => {
+                {projects.length === 0 ? (
+                  <button
+                    type="button"
+                    className={styles.emptyActionHint}
+                    onClick={() => {
+                      setProjectToEdit(null);
+                      setIsCreateProjectOpen(true);
+                    }}
+                  >
+                    <Plus size={13} />
+                    <span>Create your first project</span>
+                  </button>
+                ) : projects.map((proj) => {
                   const projId = proj._id || proj.id;
                   const isActive = location.pathname === `/projects/${projId}`;
 
@@ -671,16 +683,18 @@ export function Sidebar({ onItemClick, isMobile = false }) {
                 </span>
               </button>
 
-              {/* Two header action icons: New Chat + 3-Dots Organize Dropdown */}
+              {/* Header action icons: New Chat (desktop only; mobile already has top CTA) + 3-Dots Organize Dropdown */}
               <div className={styles.headerRightControls}>
-                <IconButton
-                  icon={<SquarePen size={14} />}
-                  label="New chat"
-                  size="sm"
-                  variant="ghost"
-                  onClick={handleNewChat}
-                  className={styles.headerQuickBtn}
-                />
+                {!isMobile && (
+                  <IconButton
+                    icon={<SquarePen size={14} />}
+                    label="New chat"
+                    size="sm"
+                    variant="ghost"
+                    onClick={handleNewChat}
+                    className={styles.headerQuickBtn}
+                  />
+                )}
 
                 <Dropdown
                   trigger={

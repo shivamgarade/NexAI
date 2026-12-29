@@ -889,7 +889,7 @@ export function ChatInput({ prefillValue, onClearPrefill }) {
       </form>
 
       {/* Bottom Footer: Disclaimer on desktop + live voice status pill */}
-      <div className={styles.composerFooter}>
+      <div className={cn(styles.composerFooter, isVoiceMode && styles.hasVoiceStatus)}>
         <div className={styles.disclaimerGroup}>
           <span className={styles.disclaimerText}>
             NexAI is an AI workspace and can make mistakes. Please double-check responses.

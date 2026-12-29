@@ -350,6 +350,7 @@ export default function LibraryPage() {
         subtitle="Notes, docs, files, images, prompts, skills & interviews"
         primaryAction={
           <Dropdown
+            portal
             align="right"
             trigger={
               <Button
@@ -382,6 +383,7 @@ export default function LibraryPage() {
           activeTab === 'prompts' || activeTab === 'skills' ? null : (
             <>
               <Dropdown
+                portal
                 align="right"
                 trigger={
                   <Button

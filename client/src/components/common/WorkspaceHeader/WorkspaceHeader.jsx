@@ -112,19 +112,18 @@ export function WorkspaceHeader({
             </div>
 
             {titleText && (
-              <div className={styles.titleBlock}>
-                <div className={styles.headingLine}>
-                  {titleIcon && (
-                    <span className={styles.titleIconWrap} aria-hidden="true">
-                      {titleIcon}
-                    </span>
-                  )}
-                  <h1 className={styles.titleText}>{titleText}</h1>
-                </div>
-                {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
+              <div className={styles.headingLine}>
+                {titleIcon && (
+                  <span className={styles.titleIconWrap} aria-hidden="true">
+                    {titleIcon}
+                  </span>
+                )}
+                <h1 className={styles.titleText}>{titleText}</h1>
               </div>
             )}
           </div>
+
+          {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
 
           {primaryAction && <div className={styles.primaryAction}>{primaryAction}</div>}
         </div>
